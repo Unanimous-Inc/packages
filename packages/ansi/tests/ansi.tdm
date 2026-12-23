@@ -1,0 +1,42 @@
+import { bold, dim, italic, underline, red, green, yellow, blue, magenta, cyan, white, fg256, bg256, strip, sgr } from "../src/main.tdm";
+
+const ESC = String.fromCharCode(27);
+const RESET = ESC + "[0m";
+
+assert(sgr(1) === ESC + "[1m");
+assert(bold("hi") === ESC + "[1mhi" + RESET);
+assert(dim("x") === ESC + "[2mx" + RESET);
+assert(italic("x") === ESC + "[3mx" + RESET);
+assert(underline("x") === ESC + "[4mx" + RESET);
+assert(red("x") === ESC + "[31mx" + RESET);
+assert(green("x") === ESC + "[32mx" + RESET);
+assert(yellow("x") === ESC + "[33mx" + RESET);
+assert(blue("x") === ESC + "[34mx" + RESET);
+assert(magenta("x") === ESC + "[35mx" + RESET);
+assert(cyan("x") === ESC + "[36mx" + RESET);
+assert(white("x") === ESC + "[37mx" + RESET);
+assert(fg256("x", 42) === ESC + "[38;5;42mx" + RESET);
+assert(bg256("x", 200) === ESC + "[48;5;200mx" + RESET);
+
+assert(strip(bold(red("hello"))) === "hello");
+assert(strip(fg256("deep", 17)) === "deep");
+assert(strip("plain") === "plain");
+assert(strip(bold("a") + red("b")) === "ab");
+
+let threw = false;
+try {
+  fg256("x", 300);
+} catch (e) {
+  threw = true;
+}
+assert(threw);
+
+threw = false;
+try {
+  bg256("x", -1);
+} catch (e) {
+  threw = true;
+}
+assert(threw);
+
+println("ansi ok");

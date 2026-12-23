@@ -1,0 +1,61 @@
+// Version triples, ordered the way the release tags are: 4.12.0 sorts below
+// 4.13.0, and 4.13.0-SNAPSHOT-1 sorts below 4.13.0. A suffix is compared as
+// text after the triple, which is all the ordering this language's own tags
+// use.
+
+export interface Version {
+  major: number;
+  minor: number;
+  patch: number;
+  pre: string;
+}
+
+export fn valid(v: string): boolean {
+  if (v.length === 0) return false;
+  let core = v;
+  const dash = v.indexOf("-");
+  if (dash === 0) return false;
+  if (dash > 0) core = v.slice(0, dash);
+  const parts = core.split(".");
+  if (parts.length !== 3) return false;
+  for (const p of parts) {
+    if (p.length === 0) return false;
+    for (let i = 0; i < p.length; i++) {
+      const c = p.charCodeAt(i);
+      if (c < 48 || c > 57) return false;
+    }
+  }
+  return true;
+}
+
+export fn parse(v: string): Version {
+  if (!valid(v)) throw new Error("semver: not a version: '" + v + "'");
+  let core = v;
+  let pre = "";
+  const dash = v.indexOf("-");
+  if (dash > 0) {
+    core = v.slice(0, dash);
+    pre = v.slice(dash + 1);
+  }
+  const parts = core.split(".");
+  return { major: Number(parts[0]), minor: Number(parts[1]), patch: Number(parts[2]), pre: pre };
+}
+
+export fn format(v: Version): string {
+  let s = String(v.major) + "." + String(v.minor) + "." + String(v.patch);
+  if (v.pre.length > 0) s = s + "-" + v.pre;
+  return s;
+}
+
+// -1, 0 or 1: the order a version triple and its suffix decide.
+export fn compare(a: string, b: string): number {
+  const x = parse(a);
+  const y = parse(b);
+  if (x.major !== y.major) return x.major < y.major ? -1 : 1;
+  if (x.minor !== y.minor) return x.minor < y.minor ? -1 : 1;
+  if (x.patch !== y.patch) return x.patch < y.patch ? -1 : 1;
+  if (x.pre === y.pre) return 0;
+  if (x.pre.length === 0) return 1;
+  if (y.pre.length === 0) return -1;
+  return x.pre < y.pre ? -1 : 1;
+}

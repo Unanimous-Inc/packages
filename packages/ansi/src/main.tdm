@@ -1,0 +1,95 @@
+// ANSI SGR styling for a terminal: the nine attributes everything else is
+// built from, plus the 256-colour doors and a strip that takes them back out.
+//
+// Every helper wraps its text and resets, so styled pieces can be concatenated
+// without a colour leaking into the next one.
+
+const ESC: string = String.fromCharCode(27);
+const RESET: string = ESC + "[0m";
+
+export fn sgr(code: number): string {
+  return ESC + "[" + String(code) + "m";
+}
+
+fn wrap(text: string, code: number): string {
+  return ESC + "[" + String(code) + "m" + text + RESET;
+}
+
+export fn bold(text: string): string {
+  return wrap(text, 1);
+}
+
+export fn dim(text: string): string {
+  return wrap(text, 2);
+}
+
+export fn italic(text: string): string {
+  return wrap(text, 3);
+}
+
+export fn underline(text: string): string {
+  return wrap(text, 4);
+}
+
+export fn red(text: string): string {
+  return wrap(text, 31);
+}
+
+export fn green(text: string): string {
+  return wrap(text, 32);
+}
+
+export fn yellow(text: string): string {
+  return wrap(text, 33);
+}
+
+export fn blue(text: string): string {
+  return wrap(text, 34);
+}
+
+export fn magenta(text: string): string {
+  return wrap(text, 35);
+}
+
+export fn cyan(text: string): string {
+  return wrap(text, 36);
+}
+
+export fn white(text: string): string {
+  return wrap(text, 37);
+}
+
+fn colour(text: string, layer: number, index: number): string {
+  if (!Number.isInteger(index) || index < 0 || index > 255) {
+    throw new Error("ansi: colour index must be 0..255, got " + String(index));
+  }
+  return ESC + "[" + String(layer) + ";5;" + String(index) + "m" + text + RESET;
+}
+
+export fn fg256(text: string, index: number): string {
+  return colour(text, 38, index);
+}
+
+export fn bg256(text: string, index: number): string {
+  return colour(text, 48, index);
+}
+
+// Removes every SGR sequence this module produces, so a string can be measured
+// or compared by what a person reads rather than by the bytes around it.
+export fn strip(text: string): string {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] === ESC) {
+      i = i + 1;
+      while (i < text.length && text[i] !== "m") {
+        i = i + 1;
+      }
+      i = i + 1;
+      continue;
+    }
+    out = out + text[i];
+    i = i + 1;
+  }
+  return out;
+}

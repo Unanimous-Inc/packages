@@ -1,0 +1,6 @@
+# semver: parse and order X.Y.Z versions, with an optional -prerelease suffix.
+name     = "semver"
+entry    = "src/main.tdm"
+compiler = "4.9.100"
+deps     = []
+require  = []
