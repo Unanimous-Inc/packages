@@ -11,14 +11,18 @@ name's claim.
 name version url sha256
 ```
 
-Two packages are published today, both in `packages/`, both written in
-tandem and both with tests:
+Three packages are published today. The first two live in `packages/`; crush is
+published from its own repository, `Unanimous-Inc/crush`, and its tarball is a
+cut of that repository's package tree (`package.tdm`, `src/`, `tests/`):
 
 - **ansi** — SGR styling for a terminal: bold, dim, italic, underline, the usual
   eight colours, 256-colour foreground and background, and `strip` to take
   escape sequences back out.
 - **semver** — parse and order `X.Y.Z` versions, with an optional `-prerelease`
   suffix: `valid`, `parse`, `format`, `compare`.
+- **crush** — a lossless compressor: its own `.cr` container with an LZ engine
+  and a command line; a project can `import { compress, extract, list, verify }
+  from "crush"`.
 
 Three more are named for the catalog and have **no release artefact yet**, so
 `index.tdm` has no line for them and no sha256 is recorded:
