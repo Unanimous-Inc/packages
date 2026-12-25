@@ -1,7 +1,11 @@
 # packages
 
 The catalog `loki` resolves against: `index.tdm` names every published package
-version, its tarball and that tarball's sha256.
+version, its tarball and that tarball's sha256; `claims.tdm` names the GitHub
+repository that owns each package name. `scripts/verify.sh` (run by
+`.github/workflows/catalog.yml` on every pull request) recomputes every
+tarball's sha256 from `dist/` and checks the pull request author against the
+name's claim.
 
 ```
 name version url sha256
