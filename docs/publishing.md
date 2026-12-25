@@ -1,0 +1,125 @@
+# Publishing
+
+How a package enters this catalog, who may put it there, and what the registry
+verifies before it is trusted.
+
+## v1: the pull request is the registry
+
+There is no server. A publish is a pull request against `Unanimous-Inc/packages`
+that adds:
+
+- `dist/<name>-<version>.tar.gz` — the package tarball (`package.tdm`, `src/`
+  and `tests/` at the top level),
+- one line to `index.tdm`: `<name> <version> <url> <sha256>`,
+- for a name that has no owner yet, one line to `claims.tdm`:
+  `<name> <owner>/<repo>`.
+
+Merging the pull request is the act of publishing. The catalog's CI
+(`.github/workflows/catalog.yml`, `scripts/verify.sh`) is the gate: a pull
+request that fails it is not mergeable.
+
+## Who may publish a name
+
+A package name belongs to the GitHub repository that holds its source. The
+publisher names that repository in their own `package.tdm`:
+
+```toml
+source = "owner/repo"
+```
+
+— a single GitHub `owner/repo` slug, the same field `loki publish` reads.
+
+The publisher's identity is the GitHub account that opens the pull request,
+authenticated by GitHub itself: `loki publish` uses the token from
+`gh auth login` (GitHub's OAuth device flow) or `GITHUB_TOKEN`. There is no
+separate registry account or password.
+
+The registry accepts a publish of a name when the pull request author is,
+checked through the GitHub API against the claimed source repository
+`owner/repo`:
+
+1. the account `owner` itself (a personal repository), or
+2. a member of the organization `owner` (an organization member or public
+   organization member), or
+3. a collaborator with write, maintain or admin permission on `owner/repo`.
+
+An organization's private membership is visible only to a token that may read
+it: the workflow uses the repository secret `CATALOG_TOKEN` when set and the
+workflow's own `GITHUB_TOKEN` otherwise. Without that secret a publisher from an
+organization-owned repository must be a public member of the organization, or
+open the pull request from a branch of this repository (which requires push
+access here, and so passes as the catalog's own maintainer).
+
+Anyone else — an unknown account, an account in no relation to `owner/repo` —
+fails the check and the pull request names the author, the name and the source.
+
+## How the tarball is checked
+
+`loki publish <version>` builds the tarball, hashes it and states the SHA-256
+in the `index.tdm` line it proposes. The catalog CI on receipt:
+
+- recomputes `sha256sum dist/<name>-<version>.tar.gz` from the bytes committed
+  in the pull request and fails unless it equals the `sha256` on the index line
+  for that `<name> <version>`;
+- fails unless the tarball has a top-level `package.tdm`, names no path that
+  escapes the package directory, and that manifest's `name` equals `<name>`;
+- checks **every** entry in `index.tdm`, not only the new one: each must have a
+  `dist/` tarball whose bytes hash to the sha256 the line states;
+- fails on a duplicate `<name> <version>`, and unless every entry has a line in
+  `claims.tdm`.
+
+A mismatch means the pull request is refused. Consumers repeat the hash check
+at install time (`loki install` refuses a tarball whose bytes do not hash to the
+index's sha256 before unpacking it).
+
+## What makes publishing easy
+
+One command, run in the package's repository:
+
+```
+loki publish 0.2.0             # build the tarball, hash it, open the catalog PR
+loki publish 0.2.0 --dry-run   # print the tarball, sha256 and lines; send nothing
+```
+
+It needs `source` in `package.tdm`, `gh` signed in (`gh auth login` — GitHub's
+device flow), and nothing else. It tars `package.tdm`, `src/` and `tests/`,
+computes the sha256, forks `Unanimous-Inc/packages` when you have no fork yet,
+adds the tarball, the `index.tdm` line and (for a new name) the `claims.tdm`
+line on a branch of the fork, and opens the pull request with the hash already
+filled in. It refuses a version that is already published, a manifest with no
+`source` or a malformed one, and a name whose claim belongs to a different
+repository (that is a transfer, below).
+
+New index lines point at the committed tarball:
+`https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/<name>-<version>.tar.gz`,
+so no release asset has to be uploaded by someone without write access here.
+(The two seeded entries, `ansi` and `semver`, keep the release-asset URLs they
+were published with; their files under `dist/` hash to the same sha256.)
+
+## When two people claim one name
+
+`claims.tdm` is the ledger: one line per package name, `<name> <owner>/<repo>`.
+
+- **First verified owner wins.** The first pull request that adds a verified
+  claim for a name creates its line. Every later publish of that name must come
+  from the same source repository and from a verified owner of it; a pull
+  request from a different repository fails CI. If two pull requests race for an
+  unclaimed name, the first one merged wins — the other is refused as soon as
+  it is rebased onto the new `main`.
+- **A transfer is explicit.** Moving a name is a pull request that changes its
+  `claims.tdm` line to the new source repository. CI refuses that change unless
+  the current owner has approved it on the pull request — a comment
+  `/transfer approve` or an approving review from an account verified for the
+  old source — and the new owner verifies for the new source. Nothing is
+  silently reassigned.
+
+## What v1 does and does not promise
+
+- The trust anchor is GitHub's authenticated pull request author plus the
+  ownership check. There is no registry server, database or signing key to be
+  compromised.
+- A stolen GitHub token of a verified owner can publish as that owner — the
+  same power as any write to their repositories; revoke the token to stop it.
+- The sha256 binds the index line to the tarball bytes and the claim binds the
+  name to the source repository. A registry-signed attestation (OIDC, signed
+  provenance) would need a publish endpoint and is out of scope for v1.
