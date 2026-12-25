@@ -1,0 +1,214 @@
+#!/bin/sh
+# Offline cases for scripts/verify.sh: a throwaway catalog and a stub `gh`.
+#
+#   sh tests/verify-cases.sh
+#
+# The stub reads GH_PUBLIC (logins that are public members of Unanimous-Inc),
+# GH_APPROVALS (logins that left /transfer approve or an approving review) and
+# GH_COLLAB (login=permission pairs on Unanimous-Inc/packages).
+
+set -u
+here=$(cd "$(dirname "$0")/.." && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT INT TERM
+
+fails=0
+count=0
+ok() { count=$((count + 1)); printf 'ok   %s\n' "$1"; }
+bad() {
+  count=$((count + 1))
+  fails=$((fails + 1))
+  printf 'FAIL %s\n' "$1"
+  if [ -n "${2:-}" ]; then printf '     %s\n' "$2"; fi
+}
+
+mkdir -p "$work/bin"
+cat > "$work/bin/gh" <<'GH'
+#!/bin/sh
+[ "$1" = "api" ] || exit 1
+shift
+path=""
+for a in "$@"; do
+  case "$a" in
+    repos/* | orgs/*) path=$a ;;
+  esac
+done
+case "$path" in
+  orgs/Unanimous-Inc/members/*) exit 1 ;;
+  orgs/Unanimous-Inc/public_members/*)
+    who=${path##*/}
+    case " ${GH_PUBLIC:-} " in
+      *" $who "*) exit 0 ;;
+    esac
+    exit 1
+    ;;
+  repos/*/collaborators/*/permission)
+    rest=${path#repos/}
+    rest=${rest#*/collaborators/}
+    who=${rest%%/*}
+    for pair in ${GH_COLLAB:-}; do
+      login=${pair%%=*}
+      perm=${pair#*=}
+      if [ "$login" = "$who" ]; then printf '%s\n' "$perm"; exit 0; fi
+    done
+    exit 1
+    ;;
+  repos/Unanimous-Inc/packages/issues/*/comments | repos/Unanimous-Inc/packages/pulls/*/reviews)
+    for who in ${GH_APPROVALS:-}; do printf '%s\n' "$who"; done
+    exit 0
+    ;;
+esac
+exit 1
+GH
+chmod +x "$work/bin/gh"
+
+base_state() {
+  rm -rf "$work/cat" "$work/src" "$work/gh.env"
+  mkdir -p "$work/cat/dist" "$work/cat/scripts" "$work/cat/packages/demo" "$work/src/src"
+  cp "$here/scripts/verify.sh" "$work/cat/scripts/verify.sh"
+  printf 'name = "demo"\nentry = "src/lib.tdm"\nsource = "Unanimous-Inc/packages"\ndeps = []\n' > "$work/src/package.tdm"
+  printf 'export fn x(): number { return 2; }\n' > "$work/src/src/lib.tdm"
+  cp "$work/src/package.tdm" "$work/cat/packages/demo/package.tdm"
+  ( cd "$work/src" && tar -czf "$work/cat/dist/demo-0.1.0.tar.gz" package.tdm src )
+  sha=$(sha256sum "$work/cat/dist/demo-0.1.0.tar.gz" | cut -d' ' -f1)
+  printf 'demo 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/demo-0.1.0.tar.gz %s\n' "$sha" > "$work/cat/index.tdm"
+  printf '# claims\ndemo Unanimous-Inc/packages\n' > "$work/cat/claims.tdm"
+  ( cd "$work/cat" && git init -q && git add -A && git commit -qm base )
+  BASE=$(cd "$work/cat" && git rev-parse HEAD)
+  HEAD=$BASE
+}
+
+publish_version() { # name version source
+  rm -rf "$work/src"
+  mkdir -p "$work/src/src" "$work/cat/packages/$1"
+  printf 'name = "%s"\nentry = "src/lib.tdm"\nsource = "%s"\ndeps = []\n' "$1" "$3" > "$work/src/package.tdm"
+  printf 'export fn x(): number { return 2; }\n' > "$work/src/src/lib.tdm"
+  cp "$work/src/package.tdm" "$work/cat/packages/$1/package.tdm"
+  ( cd "$work/src" && tar -czf "$work/cat/dist/$1-$2.tar.gz" package.tdm src )
+  sha=$(sha256sum "$work/cat/dist/$1-$2.tar.gz" | cut -d' ' -f1)
+  printf '%s %s https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/%s-%s.tar.gz %s\n' "$1" "$2" "$1" "$2" "$sha" >> "$work/cat/index.tdm"
+}
+
+commit_head() {
+  ( cd "$work/cat" && git add -A && git commit -qm head )
+  HEAD=$(cd "$work/cat" && git rev-parse HEAD)
+}
+
+run() { # author
+  out=$(cd "$work/cat" && PATH="$work/bin:$PATH" BASE_SHA="$BASE" HEAD_SHA="$HEAD" AUTHOR="$1" PR_NUMBER=1 sh scripts/verify.sh 2>&1)
+  status=$?
+}
+
+# 1. the seeded catalog passes unchanged
+base_state
+run octocat
+if [ "$status" -eq 0 ]; then ok "an unchanged catalog passes"; else bad "unchanged catalog failed" "$out"; fi
+
+# 2. the source owner publishes a new name
+base_state
+publish_version extra 0.1.0 octocat/extra
+printf 'extra octocat/extra\n' >> "$work/cat/claims.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 0 ] && printf '%s' "$out" | grep -q 'author octocat is the source owner account octocat'; then
+  ok "the owner of a new name publishes it"
+else
+  bad "owner publish gave status $status" "$out"
+fi
+
+# 3. a stranger claiming the same name fails
+run stranger
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'author stranger does not own octocat/extra'; then
+  ok "a stranger publishing a name they do not own fails"
+else
+  bad "stranger publish gave status $status" "$out"
+fi
+
+# 4. a hash that does not match the committed bytes fails
+base_state
+publish_version extra 0.1.0 octocat/extra
+printf 'extra octocat/extra\n' >> "$work/cat/claims.tdm"
+zeroes=0000000000000000000000000000000000000000000000000000000000000000
+sed -i "s|^extra 0.1.0 .*|extra 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/extra-0.1.0.tar.gz $zeroes|" "$work/cat/index.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'sha256 mismatch for extra 0.1.0'; then
+  ok "a tarball whose sha256 differs from the index line fails"
+else
+  bad "hash mismatch gave status $status" "$out"
+fi
+
+# 5. an organisation member publishes for an organisation-owned repository
+base_state
+publish_version extra 0.1.0 Unanimous-Inc/spoke
+printf 'extra Unanimous-Inc/spoke\n' >> "$work/cat/claims.tdm"
+commit_head
+GH_PUBLIC=theo
+export GH_PUBLIC
+run theo
+if [ "$status" -eq 0 ] && printf '%s' "$out" | grep -q 'is a public member of Unanimous-Inc'; then
+  ok "a public member of the owning organisation publishes"
+else
+  bad "org public member gave status $status" "$out"
+fi
+run stranger
+if [ "$status" -eq 1 ]; then ok "a non-member of the owning organisation fails"; else bad "non-member gave status $status" "$out"; fi
+unset GH_PUBLIC
+GH_COLLAB="helper=write"
+export GH_COLLAB
+run helper
+if [ "$status" -eq 0 ] && printf '%s' "$out" | grep -q 'has write permission on Unanimous-Inc/spoke'; then
+  ok "a collaborator with write permission publishes"
+else
+  bad "collaborator gave status $status" "$out"
+fi
+unset GH_COLLAB
+
+# 6. moving a claim needs the current owner's approval
+base_state
+publish_version demo 0.2.0 other/repo
+sed -i 's|^demo Unanimous-Inc/packages$|demo other/repo|' "$work/cat/claims.tdm"
+sed -i 's|^demo Unanimous-Inc/packages$|demo other/repo|' "$work/cat/packages/demo/package.tdm"
+commit_head
+run other
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'moves demo from Unanimous-Inc/packages to other/repo'; then
+  ok "moving a claim without the current owner's approval fails"
+else
+  bad "unapproved transfer gave status $status" "$out"
+fi
+GH_APPROVALS=theo
+GH_PUBLIC=theo
+export GH_APPROVALS GH_PUBLIC
+run other
+if [ "$status" -eq 0 ] && printf '%s' "$out" | grep -q 'transfer of demo from Unanimous-Inc/packages to other/repo approved'; then
+  ok "a transfer approved by the current owner passes"
+else
+  bad "approved transfer gave status $status" "$out"
+fi
+unset GH_APPROVALS GH_PUBLIC
+
+# 7. a name with no claim fails
+base_state
+publish_version extra 0.1.0 octocat/extra
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'claims.tdm has no line for extra'; then
+  ok "an index line with no claim fails"
+else
+  bad "missing claim gave status $status" "$out"
+fi
+
+# 8. a duplicate name and version fails
+base_state
+head_sha=$(head -1 "$work/cat/index.tdm")
+printf '%s\n' "$head_sha" >> "$work/cat/index.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'lists the same name and version twice'; then
+  ok "a duplicate name/version fails"
+else
+  bad "duplicate version gave status $status" "$out"
+fi
+
+printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
+[ "$fails" -eq 0 ]

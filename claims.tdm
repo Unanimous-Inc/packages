@@ -1,0 +1,13 @@
+# The name ledger: the GitHub repository that owns each package name.
+#
+# One line per package name:
+#
+#   name owner/repo
+#
+# The first verified publish creates the line; every later publish of the name
+# must come from the same repository, proved by the pull request author owning
+# it (docs/publishing.md, scripts/verify.sh). Moving a name is an explicit
+# pull request that changes its line and carries `/transfer approve` from the
+# current owner.
+ansi    Unanimous-Inc/packages
+semver  Unanimous-Inc/packages

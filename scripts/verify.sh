@@ -1,0 +1,260 @@
+#!/bin/sh
+# Verify the catalog: every index line hashes, unpacks and has an owner, and a
+# pull request that publishes a name comes from a verified owner of the source
+# repository that claims it. No server: this script is the gate.
+#
+#   sh scripts/verify.sh
+#
+# Environment:
+#   BASE_SHA, HEAD_SHA  the pull request range; without them only the static
+#                       catalog checks run (the push-to-main case)
+#   AUTHOR              the pull request author's GitHub login
+#   PR_NUMBER           the pull request number, for transfer approvals
+#   CATALOG_REPO        owner/name of this catalog (default Unanimous-Inc/packages)
+#   CATALOG_TOKEN       API token; falls back to GH_TOKEN, then GITHUB_TOKEN
+
+set -u
+cd "$(dirname "$0")/.." || exit 1
+
+repo=${CATALOG_REPO:-Unanimous-Inc/packages}
+base=${BASE_SHA:-}
+head=${HEAD_SHA:-}
+author=${AUTHOR:-}
+pr=${PR_NUMBER:-}
+
+if [ -n "${CATALOG_TOKEN:-}" ]; then
+  GH_TOKEN=$CATALOG_TOKEN
+elif [ -z "${GH_TOKEN:-}" ]; then
+  GH_TOKEN=${GITHUB_TOKEN:-}
+fi
+export GH_TOKEN
+
+fails=0
+ok() { printf 'ok   %s\n' "$1"; }
+bad() { printf 'FAIL %s\n' "$1" >&2; fails=$((fails + 1)); }
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT INT TERM
+
+valid_sha() { printf '%s' "$1" | grep -Eq '^[0-9a-fA-F]{64}$'; }
+valid_slug() { printf '%s' "$1" | grep -Eq '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$'; }
+
+# ---- the index and the claims ledger ----------------------------------------
+
+if [ ! -f index.tdm ]; then
+  bad "index.tdm is missing"
+  : > "$tmp/index"
+else
+  awk '
+    /^[[:space:]]*#/ || NF == 0 { next }
+    NF != 4 { print "malformed index.tdm:" NR ": expected `name version url sha256`"; bad = 1; next }
+    { print $1, $2, $3, $4 }
+    END { exit bad }
+  ' index.tdm > "$tmp/index" || bad "index.tdm has a malformed line"
+fi
+
+if [ ! -f claims.tdm ]; then
+  bad "claims.tdm is missing"
+  : > "$tmp/claims"
+else
+  awk '
+    /^[[:space:]]*#/ || NF == 0 { next }
+    NF != 2 { print "malformed claims.tdm:" NR ": expected `name owner/repo`"; bad = 1; next }
+    { print $1, $2 }
+    END { exit bad }
+  ' claims.tdm > "$tmp/claims" || bad "claims.tdm has a malformed line"
+fi
+
+while read -r cname csource; do
+  if ! valid_slug "$csource"; then
+    bad "claims.tdm: $cname names '$csource', which is not owner/repo"
+  fi
+done < "$tmp/claims"
+
+dup_claims=$(cut -d' ' -f1 "$tmp/claims" | sort | uniq -d | tr '\n' ' ')
+if [ -n "$dup_claims" ]; then
+  bad "claims.tdm claims the same name twice: $dup_claims"
+fi
+
+dup_entries=$(cut -d' ' -f1,2 "$tmp/index" | sort | uniq -d | tr '\n' ' ')
+if [ -n "$dup_entries" ]; then
+  bad "index.tdm lists the same name and version twice: $dup_entries"
+else
+  ok "no duplicate name/version in index.tdm"
+fi
+
+claim_of() {
+  awk -v n="$1" '$1 == n { print $2 }' "$tmp/claims"
+}
+
+# ---- every entry: hash, layout, name, claim ---------------------------------
+
+while read -r name version url sha; do
+  tarfile="dist/$name-$version.tar.gz"
+  if ! valid_sha "$sha"; then
+    bad "$name $version: '$sha' is not a sha256"
+    continue
+  fi
+  want=$(printf '%s' "$sha" | tr 'A-Z' 'a-z')
+  if [ ! -f "$tarfile" ]; then
+    bad "$name $version: $tarfile is missing"
+    continue
+  fi
+  got=$(sha256sum "$tarfile" | cut -d' ' -f1)
+  if [ "$got" != "$want" ]; then
+    bad "sha256 mismatch for $name $version: index says $want, $tarfile hashes to $got"
+    continue
+  fi
+  ok "sha256 $name $version matches $tarfile"
+
+  unsafe=$(tar -tzf "$tarfile" 2>/dev/null | grep -E '(^/|(^|/)\.\.(/|$))' | head -1)
+  if [ -n "$unsafe" ]; then
+    bad "$tarfile names '$unsafe', a path outside the package directory"
+    continue
+  fi
+  if ! tar -tzf "$tarfile" 2>/dev/null | grep -qx 'package.tdm'; then
+    bad "$tarfile has no package.tdm at its top level"
+    continue
+  fi
+  tname=$(tar -xzOf "$tarfile" package.tdm 2>/dev/null \
+    | sed -n 's/^[[:space:]]*name[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
+  if [ "$tname" != "$name" ]; then
+    bad "$tarfile's package.tdm names '$tname', not $name"
+    continue
+  fi
+  ok "tarball $name $version has package.tdm naming $name"
+done < "$tmp/index"
+
+while read -r name version url sha; do
+  csource=$(claim_of "$name")
+  if [ -z "$csource" ]; then
+    bad "index.tdm publishes $name $version but claims.tdm has no line for $name"
+  fi
+done < "$tmp/index"
+
+for manifest in packages/*/package.tdm; do
+  [ -f "$manifest" ] || continue
+  pname=$(sed -n 's/^[[:space:]]*name[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" | head -1)
+  psrc=$(sed -n 's/^[[:space:]]*source[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" | head -1)
+  [ -n "$psrc" ] || continue
+  csource=$(claim_of "$pname")
+  if [ -z "$csource" ]; then
+    bad "$manifest names source $psrc but claims.tdm gives $pname no owner"
+  elif [ "$csource" != "$psrc" ]; then
+    bad "$manifest names source $psrc, but claims.tdm gives $pname to $csource"
+  fi
+done
+
+# ---- who is the author? ------------------------------------------------------
+
+# True when `login` owns `owner/repo`: the account itself, a member of the
+# owner organisation, or a collaborator with write access. Sets `va_why`.
+verify_author() {
+  va_login=$1
+  va_slug=$2
+  va_owner=${va_slug%%/*}
+  va_repo=${va_slug#*/}
+  va_l=$(printf '%s' "$va_login" | tr 'A-Z' 'a-z')
+  va_o=$(printf '%s' "$va_owner" | tr 'A-Z' 'a-z')
+  if [ -n "$va_l" ] && [ "$va_l" = "$va_o" ]; then
+    va_why="is the source owner account $va_owner"
+    return 0
+  fi
+  if gh api "orgs/$va_owner/members/$va_login" >/dev/null 2>&1; then
+    va_why="is a member of $va_owner"
+    return 0
+  fi
+  if gh api "orgs/$va_owner/public_members/$va_login" >/dev/null 2>&1; then
+    va_why="is a public member of $va_owner"
+    return 0
+  fi
+  va_perm=$(gh api "repos/$va_owner/$va_repo/collaborators/$va_login/permission" --jq .permission 2>/dev/null || true)
+  case "$va_perm" in
+    admin|maintain|write|push)
+      va_why="has $va_perm permission on $va_slug"
+      return 0
+      ;;
+  esac
+  va_why=""
+  return 1
+}
+
+# True when the current owner of a name has approved moving it on the PR: a
+# `/transfer approve` comment from, or an approving review by, an account
+# verified for the old source.
+transfer_approved() {
+  ta_old=$1
+  [ -n "$pr" ] || return 1
+  ta_logins=$(
+    {
+      gh api --paginate "repos/$repo/issues/$pr/comments" \
+        --jq '.[] | select(.body | test("/transfer approve")) | .user.login' 2>/dev/null
+      gh api --paginate "repos/$repo/pulls/$pr/reviews" \
+        --jq '.[] | select(.state == "APPROVED") | .user.login' 2>/dev/null
+    } | sort -u
+  )
+  for ta_login in $ta_logins; do
+    if verify_author "$ta_login" "$ta_old"; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# ---- what the pull request changes -------------------------------------------
+
+if [ -z "$base" ] || [ -z "$head" ] || [ -z "$author" ]; then
+  printf '%s\n' "pull request identity check skipped (static catalog check only)"
+else
+  git show "$base:index.tdm" > "$tmp/base.index" 2>/dev/null || : > "$tmp/base.index"
+  git show "$base:claims.tdm" > "$tmp/base.claims" 2>/dev/null || : > "$tmp/base.claims"
+
+  awk '!/^[[:space:]]*#/ && NF >= 2 { print $1, $2 }' "$tmp/base.index" | sort -u > "$tmp/base.keys"
+  awk '!/^[[:space:]]*#/ && NF >= 2 { print $1, $2 }' "$tmp/index" | sort -u > "$tmp/head.keys"
+  awk '!/^[[:space:]]*#/ && NF >= 2 { print $1, $2 }' "$tmp/base.claims" | sort -u > "$tmp/base.claims.keys"
+  sort -u "$tmp/claims" > "$tmp/head.claims.keys"
+
+  # a new published version: the author must own the name's claimed source
+  comm -13 "$tmp/base.keys" "$tmp/head.keys" > "$tmp/new.keys"
+  while read -r ename eversion; do
+    csource=$(claim_of "$ename")
+    if [ -z "$csource" ]; then
+      bad "pull request publishes $ename $eversion but claims.tdm gives $ename no owner"
+      continue
+    fi
+    if verify_author "$author" "$csource"; then
+      ok "author $author $va_why: publishes $ename $eversion"
+    else
+      bad "author $author does not own $csource, the repository that owns $ename ($ename $eversion refused)"
+    fi
+  done < "$tmp/new.keys"
+
+  # a new or moved claim
+  comm -13 "$tmp/base.claims.keys" "$tmp/head.claims.keys" > "$tmp/new.claims"
+  while read -r cname csource; do
+    old=$(awk -v n="$cname" '$1 == n { print $2 }' "$tmp/base.claims.keys")
+    if verify_author "$author" "$csource"; then
+      ok "author $author $va_why: claims $cname"
+    else
+      bad "author $author does not own $csource, the repository claiming $cname"
+    fi
+    if [ -n "$old" ] && [ "$old" != "$csource" ]; then
+      if transfer_approved "$old"; then
+        ok "transfer of $cname from $old to $csource approved by the current owner"
+      else
+        bad "claims.tdm moves $cname from $old to $csource: the current owner must approve with a /transfer approve comment or an approving review"
+      fi
+    fi
+  done < "$tmp/new.claims"
+
+  # a claim removed outright
+  comm -23 "$tmp/base.claims.keys" "$tmp/head.claims.keys" > "$tmp/gone.claims"
+  while read -r cname csource; do
+    if ! awk -v n="$cname" '$1 == n { found = 1 } END { exit !found }' "$tmp/claims"; then
+      bad "claims.tdm removes the claim for $cname; a name's owner is moved, never deleted silently"
+    fi
+  done < "$tmp/gone.claims"
+fi
+
+printf '\n%d failure(s)\n' "$fails"
+[ "$fails" -eq 0 ]

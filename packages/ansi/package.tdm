@@ -4,3 +4,4 @@ entry    = "src/main.tdm"
 compiler = "4.9.100"
 deps     = []
 require  = []
+source   = "Unanimous-Inc/packages"
