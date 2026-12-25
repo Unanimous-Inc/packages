@@ -12,3 +12,12 @@
 
 ansi   0.1.0  https://github.com/Unanimous-Inc/packages/releases/download/ansi-0.1.0/ansi-0.1.0.tar.gz  f18643cd938de300e0449b5380d988a19ca8e2cea00a5b5320b1fcecff5cac6b
 semver 0.1.0  https://github.com/Unanimous-Inc/packages/releases/download/semver-0.1.0/semver-0.1.0.tar.gz  69cac43df72ae21e5677bf7b4f17ae9db45e48e1652ad761b741a5be5b96049a
+
+# Named for the catalog but not published yet — no release artefact exists, so
+# there is no url and no sha256 to record, and a placeholder hash would fail
+# every download. Replace each comment with its real line when a release
+# carries <name>-<version>.tar.gz; do not guess a hash before then.
+#
+#   bell         Unanimous-Inc/bell: package.tdm (entry src/main.tdm), no tag or release
+#   hel          Unanimous-Inc/hel: package.tdm (entry src/main.tdm), no tag or release
+#   discord-tdm  Unanimous-Inc/discord-tdm: no package.tdm, no tag or release
