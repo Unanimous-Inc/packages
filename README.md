@@ -7,13 +7,28 @@ version, its tarball and that tarball's sha256.
 name version url sha256
 ```
 
-Two packages today, both written in tandem and both with tests:
+Two packages are published today, both in `packages/`, both written in
+tandem and both with tests:
 
 - **ansi** — SGR styling for a terminal: bold, dim, italic, underline, the usual
   eight colours, 256-colour foreground and background, and `strip` to take
   escape sequences back out.
 - **semver** — parse and order `X.Y.Z` versions, with an optional `-prerelease`
   suffix: `valid`, `parse`, `format`, `compare`.
+
+Three more are named for the catalog and have **no release artefact yet**, so
+`index.tdm` has no line for them and no sha256 is recorded:
+
+- **bell** — `Unanimous-Inc/bell` has a `package.tdm` (`entry = "src/main.tdm"`),
+  but no tag and no release tarball.
+- **hel** — `Unanimous-Inc/hel` has a `package.tdm` (`entry = "src/main.tdm"`),
+  but no tag and no release tarball.
+- **discord-tdm** — `Unanimous-Inc/discord-tdm` has no `package.tdm` and no tag
+  or release tarball.
+
+A package joins the index once a release carries its
+`<name>-<version>.tar.gz`; the index line takes that file's sha256 and nothing
+is guessed before it exists.
 
 Each package lives under `packages/<name>/` as `package.tdm`, `src/`, `tests/`,
 typechecked with `tandem check tests/<name>.tdm`. A release named for the
