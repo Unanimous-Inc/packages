@@ -1,0 +1,165 @@
+import { parseIPv4, formatIPv4, parseIPv6, formatIPv6, parse, format, version, isIPv4, isIPv6, parseCidr, contains, compare } from "../src/main.tdm";
+
+// IPv4 parsing and formatting
+assert(parseIPv4("0.0.0.0").join(",") === "0,0,0,0");
+assert(parseIPv4("255.255.255.255").join(",") === "255,255,255,255");
+assert(parseIPv4("192.168.1.1").join(",") === "192,168,1,1");
+assert(parseIPv4("10.0.0.1").join(",") === "10,0,0,1");
+assert(parseIPv4("127.0.0.1").join(",") === "127,0,0,1");
+assert(formatIPv4([0, 0, 0, 0]) === "0.0.0.0");
+assert(formatIPv4([255, 255, 255, 255]) === "255.255.255.255");
+assert(formatIPv4([192, 168, 1, 1]) === "192.168.1.1");
+assert(formatIPv4(parseIPv4("172.16.254.3")) === "172.16.254.3");
+
+// IPv4 refuses malformed text
+let threw = false;
+try { parseIPv4("1.2.3"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv4("1.2.3.4.5"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv4("010.1.1.1"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv4("256.1.1.1"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv4("1.2.3.a"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv4(""); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv4("1..2.3"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv4("1.2.3.4 "); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { formatIPv4([1, 2, 3]); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { formatIPv4([1, 2, 3, 256]); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { formatIPv4([1, 2, 3, -1]); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { formatIPv4([1, 2, 3, 1.5]); } catch (e) { threw = true; }
+assert(threw);
+
+// IPv6 parsing
+assert(parseIPv6("::").join(",") === "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0");
+assert(parseIPv6("::1").join(",") === "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1");
+assert(parseIPv6("1::").join(",") === "0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0");
+assert(parseIPv6("2001:db8::1").join(",") === "32,1,13,184,0,0,0,0,0,0,0,0,0,0,0,1");
+assert(parseIPv6("2001:0db8:0000:0000:0000:ff00:0042:8329").join(",") === "32,1,13,184,0,0,0,0,0,0,255,0,0,66,131,41");
+assert(parseIPv6("1:2:3:4:5:6:7:8").join(",") === "0,1,0,2,0,3,0,4,0,5,0,6,0,7,0,8");
+assert(parseIPv6("::ffff:192.0.2.1").join(",") === "0,0,0,0,0,0,0,0,0,0,255,255,192,0,2,1");
+assert(parseIPv6("::192.0.2.1").join(",") === "0,0,0,0,0,0,0,0,0,0,0,0,192,0,2,1");
+assert(parseIPv6("1:2:3:4:5:6:192.0.2.1").join(",") === "0,1,0,2,0,3,0,4,0,5,0,6,192,0,2,1");
+assert(parseIPv6("1:2:3:4:5:6:7::").join(",") === "0,1,0,2,0,3,0,4,0,5,0,6,0,7,0,0");
+assert(parseIPv6("::1:2:3:4:5:6:7").join(",") === "0,0,0,1,0,2,0,3,0,4,0,5,0,6,0,7");
+assert(parseIPv6("fe80::1").join(",") === "254,128,0,0,0,0,0,0,0,0,0,0,0,0,0,1");
+assert(parseIPv6("FE80::1").join(",") === "254,128,0,0,0,0,0,0,0,0,0,0,0,0,0,1");
+
+// IPv6 refuses malformed text
+threw = false;
+try { parseIPv6("1::2::3"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv6(":1:2:3:4:5:6:7"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv6("1:2:3:4:5:6:7:8:9"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv6("1:2:3:4:5:6:7"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv6("1:2:3:4:5:6:7:8:"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv6("12345::"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv6("g::"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv6("::1.2.3.4.5"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv6("1:2:3:4:5:6:7:8::"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv6("::1:2:3:4:5:6:7:8"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv6("fe80::1%eth0"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv6("1:2:3:4:5:6:7:192.0.2.1"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv6(" ::1"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv6(""); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseIPv6("1:2:3:4:5:6:192.0.2.1:7"); } catch (e) { threw = true; }
+assert(threw);
+
+// IPv6 canonical formatting (RFC 5952)
+assert(formatIPv6(parseIPv6("::")) === "::");
+assert(formatIPv6(parseIPv6("::1")) === "::1");
+assert(formatIPv6(parseIPv6("1::")) === "1::");
+assert(formatIPv6(parseIPv6("2001:db8::1")) === "2001:db8::1");
+assert(formatIPv6(parseIPv6("2001:0db8:0000:0000:0000:ff00:0042:8329")) === "2001:db8::ff00:42:8329");
+assert(formatIPv6(parseIPv6("2001:db8:0:0:1:0:0:1")) === "2001:db8::1:0:0:1");
+assert(formatIPv6(parseIPv6("2001:db8:0:1:1:1:1:1")) === "2001:db8:0:1:1:1:1:1");
+assert(formatIPv6(parseIPv6("::ffff:192.0.2.1")) === "::ffff:192.0.2.1");
+assert(formatIPv6(parseIPv6("::192.0.2.1")) === "::c000:201");
+assert(formatIPv6(parseIPv6("::ffff:0:192.0.2.1")) === "::ffff:0:c000:201");
+assert(formatIPv6(parseIPv6("0:0:0:0:0:ffff:192.0.2.1")) === "::ffff:192.0.2.1");
+assert(formatIPv6(parseIPv6("fe80::1")) === "fe80::1");
+assert(formatIPv6(parseIPv6("1:2:3:4:5:6:7:8")) === "1:2:3:4:5:6:7:8");
+assert(formatIPv6(parseIPv6("2001:db8:0:0:0:0:0:1")) === "2001:db8::1");
+assert(formatIPv6(parseIPv6("2001:0:0:1:0:0:0:1")) === "2001:0:0:1::1");
+assert(formatIPv6(parseIPv6("1:2:3:4:5:6:7::")) === "1:2:3:4:5:6:7:0");
+assert(formatIPv6(parseIPv6("::1:2:3:4:5:6:7")) === "0:1:2:3:4:5:6:7");
+assert(formatIPv6(parseIPv6("FE80::1")) === "fe80::1");
+
+// formatIPv6 refuses bad bytes
+threw = false;
+try { formatIPv6([1, 2, 3]); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { formatIPv6([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 256]); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { formatIPv6([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1.5]); } catch (e) { threw = true; }
+assert(threw);
+
+// either family through parse, format and version
+assert(parse("10.0.0.1").length === 4);
+assert(parse("::1").length === 16);
+assert(format(parse("10.0.0.1")) === "10.0.0.1");
+assert(format(parse("2001:0db8::1")) === "2001:db8::1");
+assert(version("10.0.0.1") === 4);
+assert(version("::1") === 6);
+assert(version("::ffff:192.0.2.1") === 6);
+assert(isIPv4("10.0.0.1"));
+assert(!isIPv4("::1"));
+assert(!isIPv4("010.0.0.1"));
+assert(isIPv6("::1"));
+assert(isIPv6("2001:db8::1"));
+assert(!isIPv6("10.0.0.1"));
+assert(!isIPv6("1::2::3"));
+threw = false;
+try { format([1, 2, 3]); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { version("nope"); } catch (e) { threw = true; }
+assert(threw);
