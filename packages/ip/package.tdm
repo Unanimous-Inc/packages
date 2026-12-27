@@ -1,0 +1,6 @@
+# ip: IPv4 and IPv6 addresses and CIDR ranges.
+name     = "ip"
+version  = "0.1.0"
+compiler = "4.13.0"
+source   = "Unanimous-Inc/packages"
+loki     = "loki.toon"
