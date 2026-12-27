@@ -158,3 +158,38 @@ export fn addYears(dt: DateTime, n: number): DateTime {
   if (!Number.isFinite(n)) fail("years to add must be a finite number");
   return addMonths(dt, Math.floor(n) * 12);
 }
+
+export fn diffMs(a: DateTime, b: DateTime): number {
+  return toEpochMs(a) - toEpochMs(b);
+}
+
+export fn diffDays(a: DateTime, b: DateTime): number {
+  return daysFromCivil(a.year, a.month, a.day) - daysFromCivil(b.year, b.month, b.day);
+}
+
+export fn compare(a: DateTime, b: DateTime): number {
+  const d = toEpochMs(a) - toEpochMs(b);
+  if (d < 0) return -1;
+  if (d > 0) return 1;
+  return 0;
+}
+
+export fn isBefore(a: DateTime, b: DateTime): boolean {
+  return toEpochMs(a) < toEpochMs(b);
+}
+
+export fn isAfter(a: DateTime, b: DateTime): boolean {
+  return toEpochMs(a) > toEpochMs(b);
+}
+
+export fn isSameDay(a: DateTime, b: DateTime): boolean {
+  return a.year === b.year && a.month === b.month && a.day === b.day;
+}
+
+export fn startOfDay(dt: DateTime): DateTime {
+  return fromParts(dt.year, dt.month, dt.day, 0, 0, 0, 0);
+}
+
+export fn startOfMonth(dt: DateTime): DateTime {
+  return fromParts(dt.year, dt.month, 1, 0, 0, 0, 0);
+}
