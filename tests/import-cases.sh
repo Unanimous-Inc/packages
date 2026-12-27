@@ -43,3 +43,33 @@ else
   bad "user module fixture" "$(cat "$work/out" "$work/err")"
 fi
 
+new_repo
+printf 'import { hi } from "demo/src/lib.tdm";\n' > "$work/repo/examples/bad.tdm"
+if run_check "$work/repo"; then
+  bad "package-prefixed path import was accepted"
+elif grep -q "demo/src/lib.tdm" "$work/err"; then
+  ok "a package-prefixed path import is refused and named"
+else
+  bad "package-prefixed path error" "$(cat "$work/out" "$work/err")"
+fi
+
+new_repo
+printf 'import { hi } from "../src/lib.tdm";\n' > "$work/repo/examples/bad.tdm"
+if run_check "$work/repo"; then
+  bad "relative path into src was accepted"
+elif grep -q "must be a bare package name" "$work/err"; then
+  ok "a relative path into src/ in an example is refused"
+else
+  bad "relative src path error" "$(cat "$work/out" "$work/err")"
+fi
+
+new_repo
+printf '```tandem\nimport { hi } from "../demo/src/lib.tdm";\n```\n' > "$work/repo/docs/guide.md"
+if run_check "$work/repo"; then
+  bad "docs path import was accepted"
+elif grep -q "docs/guide.md" "$work/err"; then
+  ok "a path import in docs is refused with its file"
+else
+  bad "docs path error" "$(cat "$work/out" "$work/err")"
+fi
+
