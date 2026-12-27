@@ -119,6 +119,55 @@ tarball_entry() {
   fi
 }
 
+# A quoted string field from package.tdm on stdin.
+tdm_field() {
+  sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\"\([^\"]*\)\".*/\1/p" | head -1
+}
+
+# A quoted string field from a package.tdm file.
+tdm_value() {
+  tdm_field "$2" < "$1"
+}
+
+# The items of a TOON string array (`key[N]: a,b` or a block list under
+# `key[N]:`), one per line, from loki.toon on stdin.
+toon_list() {
+  awk -v key="$1" '
+    function trim(s) { sub(/^[[:space:]]+/, "", s); sub(/[[:space:]]+$/, "", s); return s }
+    function unquote(s) {
+      s = trim(s)
+      if (s ~ /^".*"$/) { s = substr(s, 2, length(s) - 2) }
+      return s
+    }
+    BEGIN { inblock = 0 }
+    {
+      line = $0
+      sub(/^[[:space:]]+/, "", line)
+      if (line ~ ("^" key "\\[[0-9]+\\]:")) {
+        rest = line
+        sub(("^" key "\\[[0-9]+\\]:[[:space:]]*"), "", rest)
+        if (rest != "") {
+          n = split(rest, parts, ",")
+          for (i = 1; i <= n; i++) { print unquote(parts[i]) }
+        } else {
+          inblock = 1
+        }
+        next
+      }
+      if (inblock) {
+        if (line ~ /^-[[:space:]]*/) {
+          item = line
+          sub(/^-[[:space:]]*/, "", item)
+          print unquote(item)
+          next
+        }
+        if (line == "") { next }
+        inblock = 0
+      }
+    }
+  '
+}
+
 # ---- every entry: hash, layout, name, claim ---------------------------------
 
 while read -r name version url sha; do
