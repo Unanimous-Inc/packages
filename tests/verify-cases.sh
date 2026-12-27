@@ -730,5 +730,37 @@ else
   bad "versionless seeded tarball gave status $status" "$out"
 fi
 
+# 51. a new publish whose tarball declares no version fails
+base_state
+publish_version extra 0.1.0 octocat/extra
+printf 'extra octocat/extra\n' >> "$work/cat/claims.tdm"
+sed -i '/^version /d' "$work/src/package.tdm"
+( cd "$work/src" && tar -czf "$work/cat/dist/extra-0.1.0.tar.gz" package.tdm loki.toon src )
+sha=$(sha256sum "$work/cat/dist/extra-0.1.0.tar.gz" | cut -d' ' -f1)
+sed -i "s|^extra 0.1.0 .*|extra 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/extra-0.1.0.tar.gz $sha|" "$work/cat/index.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "publishes extra 0.1.0 but its tarball's package.tdm declares no version"; then
+  ok "a new publish whose tarball declares no version fails"
+else
+  bad "new publish without version gave status $status" "$out"
+fi
+
+# 52. a new publish whose tarball version differs from the index line fails
+base_state
+publish_version extra 0.1.0 octocat/extra
+printf 'extra octocat/extra\n' >> "$work/cat/claims.tdm"
+sed -i 's|^version = "0.1.0"|version = "0.2.0"|' "$work/src/package.tdm"
+( cd "$work/src" && tar -czf "$work/cat/dist/extra-0.1.0.tar.gz" package.tdm loki.toon src )
+sha=$(sha256sum "$work/cat/dist/extra-0.1.0.tar.gz" | cut -d' ' -f1)
+sed -i "s|^extra 0.1.0 .*|extra 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/extra-0.1.0.tar.gz $sha|" "$work/cat/index.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "publishes extra 0.1.0 but its tarball's package.tdm names version '0.2.0'"; then
+  ok "a new publish whose tarball version differs from the index line fails"
+else
+  bad "new publish version mismatch gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
