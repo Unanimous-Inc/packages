@@ -125,8 +125,20 @@ The offline cases run the same script against a throwaway catalog and a stub
 sh tests/verify-cases.sh
 ```
 
-CI runs both `scripts/verify.sh` and `tests/verify-cases.sh` on every pull
-request and push to `main`.
+`docs/catalog.md` is a generated view of `index.tdm` and `claims.tdm`: every
+package in claim order with its owner, latest version, and each published
+version's tarball link and sha256. `sh scripts/catalog-page.sh` regenerates it,
+`--check` fails when it is stale, and `--stdout` prints it without writing:
+
+```
+sh scripts/catalog-page.sh
+sh scripts/catalog-page.sh --check
+sh tests/catalog-page-cases.sh
+```
+
+CI runs `scripts/verify.sh`, `tests/verify-cases.sh`,
+`scripts/catalog-page.sh --check` and `tests/catalog-page-cases.sh` on every
+pull request and push to `main`.
 
 ## Publishing
 
