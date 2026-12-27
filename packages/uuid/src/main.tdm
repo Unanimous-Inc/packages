@@ -140,3 +140,18 @@ export fn v4(): string {
   const h = hex.slice(0, 12) + "4" + hex.slice(13, 16) + variant + hex.slice(17, 32);
   return formatHex(h);
 }
+
+export fn v7At(ms: number): string {
+  if (!Number.isFinite(ms) || Math.floor(ms) !== ms || ms < 0 || ms > 281474976710655) {
+    fail("v7At expects a millisecond timestamp from 0 to 281474976710655");
+  }
+  const ts = Math.floor(ms).toString(16).padStart(12, "0");
+  const r = crypto.randomHex(10);
+  const variant = variantNibble(r[3]);
+  const h = ts + "7" + r.slice(0, 3) + variant + r.slice(4, 19);
+  return formatHex(h);
+}
+
+export fn v7(): string {
+  return v7At(Date.now());
+}
