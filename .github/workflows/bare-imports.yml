@@ -1,0 +1,42 @@
+name: bare imports
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  imports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: clone package repositories
+        env:
+          CATALOG_TOKEN: ${{ secrets.CATALOG_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          token="${CATALOG_TOKEN:-$GH_TOKEN}"
+          mkdir -p "$RUNNER_TEMP/package-repos"
+          while read -r repo branch; do
+            case "$repo" in ''|'#'*) continue ;; esac
+            url="https://x-access-token:${token}@github.com/Unanimous-Inc/${repo}.git"
+            if [ -n "${branch:-}" ]; then
+              git clone -q --depth 1 --branch "$branch" "$url" "$RUNNER_TEMP/package-repos/$repo"
+            else
+              git clone -q --depth 1 "$url" "$RUNNER_TEMP/package-repos/$repo"
+            fi
+          done < scripts/package-repos.txt
+
+      - name: check bare imports and entries
+        run: |
+          set -eu
+          python3 scripts/check-imports.py . "$RUNNER_TEMP/package-repos"/*
+
+      - name: checker fixtures
+        run: sh tests/import-cases.sh

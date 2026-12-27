@@ -1,0 +1,8 @@
+# Package repositories whose manifests and consumer docs are checked by the
+# bare-imports workflow. Local packages under packages/ are checked in-tree.
+# An optional second column names a branch other than the repository default.
+bell
+hel
+spoke
+crush   main
+# discord-tdm joins this list once its package.tdm lands (discord-tdm#269).
