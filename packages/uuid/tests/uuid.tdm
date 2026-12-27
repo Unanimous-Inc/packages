@@ -1,4 +1,4 @@
-import { NIL, MAX, NAMESPACE_DNS, NAMESPACE_URL, NAMESPACE_OID, NAMESPACE_X500, validate, version, variant } from "../src/main.tdm";
+import { NIL, MAX, NAMESPACE_DNS, NAMESPACE_URL, NAMESPACE_OID, NAMESPACE_X500, validate, version, variant, parse, stringify } from "../src/main.tdm";
 
 // the standard constants
 assert(NIL === "00000000-0000-0000-0000-000000000000");
@@ -63,3 +63,27 @@ assert(variant("00000000-0000-4000-a000-000000000000") === "RFC4122");
 assert(variant("00000000-0000-4000-b000-000000000000") === "RFC4122");
 assert(variant(NIL) === "NCS");
 assert(variant(MAX) === "Future");
+
+// parse reads the sixteen bytes
+let bytes = parse(NIL);
+assert(bytes.length === 16);
+assert(bytes[0] === 0);
+assert(bytes[15] === 0);
+bytes = parse(MAX);
+assert(bytes.length === 16);
+assert(bytes[0] === 255);
+assert(bytes[15] === 255);
+bytes = parse(NAMESPACE_DNS);
+assert(bytes.join(",") === "107,167,184,16,157,173,17,209,128,180,0,192,79,212,48,200");
+bytes = parse("01020304-0506-4708-890a-0b0c0d0e0f10");
+assert(bytes.join(",") === "1,2,3,4,5,6,71,8,137,10,11,12,13,14,15,16");
+bytes = parse("ABCDEF01-2345-4678-9ABC-DEF012345678");
+assert(bytes[0] === 171);
+assert(bytes[15] === 120);
+
+// stringify writes the canonical lowercase text
+assert(stringify(parse(NIL)) === NIL);
+assert(stringify(parse(MAX)) === MAX);
+assert(stringify(parse(NAMESPACE_DNS)) === NAMESPACE_DNS);
+assert(stringify(parse("ABCDEF01-2345-4678-9ABC-DEF012345678")) === "abcdef01-2345-4678-9abc-def012345678");
+assert(stringify([1, 2, 3, 4, 5, 6, 71, 8, 137, 10, 11, 12, 13, 14, 15, 16]) === "01020304-0506-4708-890a-0b0c0d0e0f10");
