@@ -152,5 +152,41 @@ const contBracket = parse("[a]\nk = one\n  [three]\n");
 assert(get(contBracket, "a", "k") === "one\n[three]");
 assert(stringify(contBracket) === "[a]\nk = one\n  [three]\n");
 
+// malformed input names the line
+let message = "";
+try { parse("[a]\nk = 1\nk = 2\n"); } catch (e) { message = "" + e; }
+assert(message.includes("ini: line 3: duplicate key 'k' in section 'a'"));
+message = "";
+try { parse("[a]\n[a]\n"); } catch (e) { message = "" + e; }
+assert(message.includes("ini: line 2: duplicate section 'a'"));
+message = "";
+try { parse("[a]\nnovalue\n"); } catch (e) { message = "" + e; }
+assert(message.includes("ini: line 2: expected 'key = value'"));
+message = "";
+try { parse("[]\n"); } catch (e) { message = "" + e; }
+assert(message.includes("ini: line 1: empty section name"));
+message = "";
+try { parse("[a\n"); } catch (e) { message = "" + e; }
+assert(message.includes("ini: line 1: unterminated section header"));
+message = "";
+try { parse("[a]\n= 1\n"); } catch (e) { message = "" + e; }
+assert(message.includes("ini: line 2: empty key"));
+message = "";
+try { parse("k = 1\nk = 2\n"); } catch (e) { message = "" + e; }
+assert(message.includes("ini: line 2: duplicate key 'k' in globals"));
+
+// missing lookups throw
+message = "";
+try { get(doc, "server", "missing"); } catch (e) { message = "" + e; }
+assert(message.includes("ini: no key 'missing' in section 'server'"));
+message = "";
+try { get(doc, "missing", "host"); } catch (e) { message = "" + e; }
+assert(message.includes("ini: no section 'missing'"));
+message = "";
+try { get(doc, "", "missing"); } catch (e) { message = "" + e; }
+assert(message.includes("ini: no key 'missing' in globals"));
+message = "";
+try { section(doc, "missing"); } catch (e) { message = "" + e; }
+assert(message.includes("ini: no section 'missing'"));
 
 println("ini ok");
