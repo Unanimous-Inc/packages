@@ -388,3 +388,72 @@ fn plainText(s: string): string {
   }
   return out;
 }
+
+fn resolveEmphasis(atoms: Atom[]): string {
+  let i = 0;
+  while (i < atoms.length) {
+    const closer = atoms[i];
+    if (closer.kind !== "delim" || !closer.canClose || closer.len === 0) {
+      i = i + 1;
+      continue;
+    }
+    let found = -1;
+    let j = i - 1;
+    while (j >= 0) {
+      const op = atoms[j];
+      if (op.kind === "delim" && op.canOpen && op.len > 0 && op.text === closer.text) {
+        const sum = op.len + closer.len;
+        const both = op.canClose || closer.canOpen;
+        let blocked = false;
+        if (both && sum % 3 === 0 && !(op.len % 3 === 0 && closer.len % 3 === 0)) blocked = true;
+        if (!blocked) {
+          found = j;
+          break;
+        }
+      }
+      j = j - 1;
+    }
+    if (found < 0) {
+      i = i + 1;
+      continue;
+    }
+    const op = atoms[found];
+    const use = (op.len >= 2 && closer.len >= 2) ? 2 : 1;
+    let inner = "";
+    let k = found + 1;
+    while (k < i) {
+      const a = atoms[k];
+      if (a.kind === "delim") {
+        inner = inner + a.text.repeat(a.len);
+      } else {
+        inner = inner + a.text;
+      }
+      k = k + 1;
+    }
+    const tag = use === 2 ? "strong" : "em";
+    const wrapped: Atom = { kind: "html", text: "<" + tag + ">" + inner + "</" + tag + ">", len: 0, canOpen: false, canClose: false };
+    op.len = op.len - use;
+    closer.len = closer.len - use;
+    atoms.splice(found + 1, i - found - 1, wrapped);
+    i = found + 2;
+    if (closer.len === 0) {
+      atoms.splice(i, 1);
+    }
+    if (op.len === 0) {
+      atoms.splice(found, 1);
+      i = i - 1;
+    }
+  }
+  let out = "";
+  let n = 0;
+  while (n < atoms.length) {
+    const a = atoms[n];
+    if (a.kind === "delim") {
+      out = out + a.text.repeat(a.len);
+    } else {
+      out = out + a.text;
+    }
+    n = n + 1;
+  }
+  return out;
+}
