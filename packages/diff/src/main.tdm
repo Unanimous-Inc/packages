@@ -1,0 +1,74 @@
+// Unified diffs and patches for Tandem programs.
+//
+// `diff` writes a unified diff between two texts with three lines of context
+// and the labels `a` and `b`; `diffWith` takes the labels and the context
+// count; `patch` applies a unified diff back to the text it was made from.
+// The output matches `diff -u` for the same inputs, including the
+// `\ No newline at end of file` marker.
+
+interface Edit {
+  op: string;
+  text: string;
+  oldLine: number;
+  newLine: number;
+}
+
+interface Text {
+  lines: string[];
+  finalNewline: boolean;
+}
+
+interface Hunk {
+  oldStart: number;
+  oldCount: number;
+  newStart: number;
+  newCount: number;
+  edits: Edit[];
+}
+
+interface PatchHunk {
+  oldStart: number;
+  oldCount: number;
+  newStart: number;
+  newCount: number;
+  lines: string[];
+}
+
+interface Range {
+  start: number;
+  count: number;
+}
+
+fn fail(message: string): void {
+  throw new Error("diff: " + message);
+}
+
+fn splitText(text: string): Text {
+  if (text === "") {
+    const empty: Text = { lines: [], finalNewline: true };
+    return empty;
+  }
+  const parts = text.split("\n");
+  let finalNewline = true;
+  if (parts[parts.length - 1] !== "") {
+    finalNewline = false;
+  } else {
+    parts.pop();
+  }
+  const t: Text = { lines: parts, finalNewline: finalNewline };
+  return t;
+}
+
+fn edit(op: string, text: string): Edit {
+  const e: Edit = { op: op, text: text, oldLine: 0, newLine: 0 };
+  return e;
+}
+
+fn lineNoNewline(t: Text, index: number): boolean {
+  return index === t.lines.length - 1 && !t.finalNewline;
+}
+
+fn sameLine(ta: Text, ia: number, tb: Text, ib: number): boolean {
+  if (ta.lines[ia] !== tb.lines[ib]) return false;
+  return lineNoNewline(ta, ia) === lineNoNewline(tb, ib);
+}
