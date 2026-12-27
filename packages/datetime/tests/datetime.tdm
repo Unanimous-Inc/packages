@@ -56,4 +56,51 @@ assert(diffDays(fromParts(2023, 3, 1, 0, 0, 0, 0), fromParts(2023, 2, 28, 0, 0, 
 assert(diffDays(fromParts(2024, 1, 1, 0, 0, 0, 0), fromParts(2023, 12, 31, 0, 0, 0, 0)) === 1);
 assert(diffMs(fromParts(2024, 1, 1, 0, 0, 1, 0), fromParts(2024, 1, 1, 0, 0, 0, 0)) === 1000);
 
+// comparisons and boundaries
+const a = fromParts(2024, 3, 5, 7, 8, 9, 42);
+const b = fromParts(2024, 3, 5, 7, 8, 9, 43);
+const c = fromParts(2024, 3, 6, 0, 0, 0, 0);
+assert(compare(a, b) === -1);
+assert(compare(b, a) === 1);
+assert(compare(a, a) === 0);
+assert(isBefore(a, b) === true);
+assert(isBefore(b, a) === false);
+assert(isAfter(b, a) === true);
+assert(isAfter(a, b) === false);
+assert(isSameDay(a, b) === true);
+assert(isSameDay(a, c) === false);
+assert(formatIso(startOfDay(a)) === "2024-03-05T00:00:00.000Z");
+assert(formatIso(startOfMonth(a)) === "2024-03-01T00:00:00.000Z");
+
+// day of week, day of year and ISO week
+assert(dayOfWeek(fromParts(2024, 1, 1, 0, 0, 0, 0)) === 1);
+assert(dayOfWeek(fromParts(2024, 1, 7, 0, 0, 0, 0)) === 7);
+assert(dayOfWeek(fromParts(1970, 1, 1, 0, 0, 0, 0)) === 4);
+assert(dayOfWeek(fromParts(2023, 11, 14, 0, 0, 0, 0)) === 2);
+assert(dayOfYear(fromParts(2024, 1, 1, 0, 0, 0, 0)) === 1);
+assert(dayOfYear(fromParts(2024, 3, 1, 0, 0, 0, 0)) === 61);
+assert(dayOfYear(fromParts(2024, 12, 31, 0, 0, 0, 0)) === 366);
+assert(dayOfYear(fromParts(2023, 12, 31, 0, 0, 0, 0)) === 365);
+let week = isoWeek(fromParts(2021, 1, 1, 0, 0, 0, 0));
+assert(week.year === 2020 && week.week === 53);
+week = isoWeek(fromParts(2020, 12, 31, 0, 0, 0, 0));
+assert(week.year === 2020 && week.week === 53);
+week = isoWeek(fromParts(2024, 12, 30, 0, 0, 0, 0));
+assert(week.year === 2025 && week.week === 1);
+week = isoWeek(fromParts(2024, 1, 1, 0, 0, 0, 0));
+assert(week.year === 2024 && week.week === 1);
+week = isoWeek(fromParts(2023, 1, 1, 0, 0, 0, 0));
+assert(week.year === 2022 && week.week === 52);
+week = isoWeek(fromParts(2023, 1, 2, 0, 0, 0, 0));
+assert(week.year === 2023 && week.week === 1);
+
+// formatting
+assert(formatDate(a) === "2024-03-05");
+assert(formatTime(a) === "07:08:09");
+assert(formatIso(a) === "2024-03-05T07:08:09.042Z");
+assert(format(a, "YYYY-MM-DD HH:mm:ss.SSS") === "2024-03-05 07:08:09.042");
+assert(format(a, "DD/MM/YYYY") === "05/03/2024");
+assert(format(a, "YYYY/MM/DD at HH:mm") === "2024/03/05 at 07:08");
+assert(format(fromParts(99, 1, 2, 3, 4, 5, 6), "YYYY-MM-DD") === "0099-01-02");
+
 println("datetime ok");
