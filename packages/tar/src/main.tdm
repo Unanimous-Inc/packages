@@ -58,3 +58,155 @@ interface Split {
   prefix: string;
   name: string;
 }
+
+fn fail(message: string): void {
+  throw new Error("tar: " + message);
+}
+
+fn pad512(n: number): number {
+  return (512 - (n % 512)) % 512;
+}
+
+fn codePointString(cp: number): string {
+  if (cp <= 65535) return String.fromCharCode(cp);
+  const hi = Math.floor((cp - 65536) / 1024) + 55296;
+  const lo = ((cp - 65536) % 1024) + 56320;
+  return String.fromCharCode(hi) + String.fromCharCode(lo);
+}
+
+fn utf8Encode(s: string): number[] {
+  const bytes: number[] = [];
+  let i = 0;
+  while (i < s.length) {
+    const cp = s.charCodeAt(i);
+    if (cp < 0x80) {
+      bytes.push(cp);
+    } else if (cp < 0x800) {
+      bytes.push(0xC0 | (cp >> 6));
+      bytes.push(0x80 | (cp & 0x3F));
+    } else if (cp < 0x10000) {
+      bytes.push(0xE0 | (cp >> 12));
+      bytes.push(0x80 | ((cp >> 6) & 0x3F));
+      bytes.push(0x80 | (cp & 0x3F));
+    } else {
+      bytes.push(0xF0 | (cp >> 18));
+      bytes.push(0x80 | ((cp >> 12) & 0x3F));
+      bytes.push(0x80 | ((cp >> 6) & 0x3F));
+      bytes.push(0x80 | (cp & 0x3F));
+    }
+    i = i + 1;
+  }
+  return bytes;
+}
+
+fn utf8Decode(bytes: number[], start: number, len: number): string {
+  let out = "";
+  let i = 0;
+  while (i < len) {
+    const b0 = bytes[start + i];
+    if (b0 < 0x80) {
+      out = out + String.fromCharCode(b0);
+      i = i + 1;
+    } else if (b0 >= 0xC2 && b0 <= 0xDF && i + 1 < len) {
+      const b1 = bytes[start + i + 1];
+      if ((b1 & 0xC0) === 0x80) {
+        out = out + String.fromCharCode(((b0 & 0x1F) << 6) | (b1 & 0x3F));
+        i = i + 2;
+      } else {
+        out = out + String.fromCharCode(0xFFFD);
+        i = i + 1;
+      }
+    } else if (b0 >= 0xE0 && b0 <= 0xEF && i + 2 < len) {
+      const b1 = bytes[start + i + 1];
+      const b2 = bytes[start + i + 2];
+      if ((b1 & 0xC0) === 0x80 && (b2 & 0xC0) === 0x80) {
+        const cp = ((b0 & 0x0F) << 12) | ((b1 & 0x3F) << 6) | (b2 & 0x3F);
+        if (cp >= 0x800) {
+          out = out + String.fromCharCode(cp);
+          i = i + 3;
+        } else {
+          out = out + String.fromCharCode(0xFFFD);
+          i = i + 1;
+        }
+      } else {
+        out = out + String.fromCharCode(0xFFFD);
+        i = i + 1;
+      }
+    } else if (b0 >= 0xF0 && b0 <= 0xF4 && i + 3 < len) {
+      const b1 = bytes[start + i + 1];
+      const b2 = bytes[start + i + 2];
+      const b3 = bytes[start + i + 3];
+      if ((b1 & 0xC0) === 0x80 && (b2 & 0xC0) === 0x80 && (b3 & 0xC0) === 0x80) {
+        const cp = ((b0 & 0x07) << 18) | ((b1 & 0x3F) << 12) | ((b2 & 0x3F) << 6) | (b3 & 0x3F);
+        if (cp >= 0x10000 && cp <= 0x10FFFF) {
+          out = out + codePointString(cp);
+          i = i + 4;
+        } else {
+          out = out + String.fromCharCode(0xFFFD);
+          i = i + 1;
+        }
+      } else {
+        out = out + String.fromCharCode(0xFFFD);
+        i = i + 1;
+      }
+    } else {
+      out = out + String.fromCharCode(0xFFFD);
+      i = i + 1;
+    }
+  }
+  return out;
+}
+
+fn cstr(bytes: number[], start: number, len: number): string {
+  let n = 0;
+  while (n < len && bytes[start + n] !== 0) n = n + 1;
+  return utf8Decode(bytes, start, n);
+}
+
+fn parseNumber(bytes: number[], start: number, len: number, offset: number): number {
+  let i = 0;
+  while (i < len && (bytes[start + i] === 0 || bytes[start + i] === 32)) i = i + 1;
+  if (i >= len) return 0;
+  const first = bytes[start + i];
+  if ((first & 0x80) !== 0) {
+    let v = first & 0x7F;
+    let k = i + 1;
+    while (k < len) {
+      v = v * 256 + bytes[start + k];
+      k = k + 1;
+    }
+    return v;
+  }
+  let v = 0;
+  let digits = 0;
+  while (i < len) {
+    const b = bytes[start + i];
+    if (b === 0 || b === 32) break;
+    if (b < 48 || b > 55) fail("bad numeric field in header at offset " + offset);
+    v = v * 8 + (b - 48);
+    digits = digits + 1;
+    i = i + 1;
+  }
+  if (digits === 0) fail("bad numeric field in header at offset " + offset);
+  return v;
+}
+
+fn isZeroBlock(bytes: number[], off: number): boolean {
+  let i = 0;
+  while (i < 512) {
+    if (bytes[off + i] !== 0) return false;
+    i = i + 1;
+  }
+  return true;
+}
+
+fn headerChecksum(bytes: number[], off: number): number {
+  let sum = 0;
+  let i = 0;
+  while (i < 512) {
+    if (i >= 148 && i < 156) sum = sum + 32;
+    else sum = sum + bytes[off + i];
+    i = i + 1;
+  }
+  return sum;
+}
