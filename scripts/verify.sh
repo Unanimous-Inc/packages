@@ -322,6 +322,15 @@ for manifest in packages/*/package.tdm; do
     bad "$manifest names $pname, but it lives in packages/$pdir"
     continue
   fi
+  pver_decl=$(tdm_value "$manifest" version)
+  if [ -z "$pver_decl" ]; then
+    bad "$manifest declares no version"
+    continue
+  fi
+  if ! valid_version "$pver_decl"; then
+    bad "$manifest names version '$pver_decl', which is not X.Y.Z"
+    continue
+  fi
   if [ -z "$pentry" ]; then
     bad "$manifest declares no entry"
     continue
