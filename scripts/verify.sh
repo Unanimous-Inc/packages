@@ -148,9 +148,9 @@ while read -r name version url sha; do
     bad "$tarfile names '$unsafe', a path outside the package directory"
     continue
   fi
-  stray=$(printf '%s\n' "$listing" | grep -Ev '^(package\.tdm|src(/.*)?|tests(/.*)?)$' | head -1)
+  stray=$(printf '%s\n' "$listing" | grep -Ev '^(package\.tdm|loki\.toon|src(/.*)?|tests(/.*)?)$' | head -1)
   if [ -n "$stray" ]; then
-    bad "$tarfile names '$stray'; a package tarball holds only package.tdm, src/ and tests/"
+    bad "$tarfile names '$stray'; a package tarball holds only package.tdm, loki.toon, src/ and tests/"
     continue
   fi
   special=$(tar -tvzf "$tarfile" --absolute-names 2>/dev/null | grep -Ev '^[-d]' | head -1)
@@ -162,26 +162,30 @@ while read -r name version url sha; do
     bad "$tarfile has no package.tdm at its top level"
     continue
   fi
+  if ! tar -tzf "$tarfile" 2>/dev/null | grep -qx 'loki.toon'; then
+    bad "$tarfile has no loki.toon at its top level"
+    continue
+  fi
   tname=$(tar -xzOf "$tarfile" package.tdm 2>/dev/null \
     | sed -n 's/^[[:space:]]*name[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
   if [ "$tname" != "$name" ]; then
     bad "$tarfile's package.tdm names '$tname', not $name"
     continue
   fi
-  tentry=$(tar -xzOf "$tarfile" package.tdm 2>/dev/null \
-    | sed -n 's/^[[:space:]]*entry[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
+  tentry=$(tar -xzOf "$tarfile" loki.toon 2>/dev/null \
+    | sed -n 's/^[[:space:]]*entry:[[:space:]]*"\([^"]*\)".*/\1/p; s/^[[:space:]]*entry:[[:space:]]*\([^"]*[^"[:space:]]\)[[:space:]]*$/\1/p' | head -1)
   if [ -z "$tentry" ]; then
-    bad "$tarfile's package.tdm declares no entry"
+    bad "$tarfile's loki.toon declares no entry"
     continue
   fi
   case "$tentry" in
     */)
-      bad "$tarfile's package.tdm names entry '$tentry', which is not a file in the tarball"
+      bad "$tarfile's loki.toon names entry '$tentry', which is not a file in the tarball"
       continue
       ;;
   esac
   if ! printf '%s\n' "$listing" | grep -Fxq "$tentry"; then
-    bad "$tarfile's package.tdm names entry '$tentry', which is not a file in the tarball"
+    bad "$tarfile's loki.toon names entry '$tentry', which is not a file in the tarball"
     continue
   fi
   tsource=$(tar -xzOf "$tarfile" package.tdm 2>/dev/null \
@@ -190,7 +194,7 @@ while read -r name version url sha; do
     bad "$tarfile's package.tdm names source '$tsource', which is not owner/repo"
     continue
   fi
-  ok "tarball $name $version has package.tdm naming $name and entry $tentry"
+  ok "tarball $name $version has package.tdm naming $name and loki.toon entry $tentry"
 done < "$tmp/index"
 
 while read -r name version url sha; do
@@ -205,7 +209,11 @@ for manifest in packages/*/package.tdm; do
   pdir=${manifest#packages/}
   pdir=${pdir%/package.tdm}
   pname=$(sed -n 's/^[[:space:]]*name[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" | head -1)
-  pentry=$(sed -n 's/^[[:space:]]*entry[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" | head -1)
+  ptoon="packages/$pdir/loki.toon"
+  pentry=""
+  if [ -f "$ptoon" ]; then
+    pentry=$(sed -n 's/^[[:space:]]*entry:[[:space:]]*"\([^"]*\)".*/\1/p; s/^[[:space:]]*entry:[[:space:]]*\([^"]*[^"[:space:]]\)[[:space:]]*$/\1/p' "$ptoon" | head -1)
+  fi
   psrc=$(sed -n 's/^[[:space:]]*source[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" | head -1)
   if [ -z "$pname" ]; then
     bad "$manifest declares no name"
@@ -220,7 +228,7 @@ for manifest in packages/*/package.tdm; do
     continue
   fi
   if [ -z "$pentry" ]; then
-    bad "$manifest declares no entry"
+    bad "packages/$pdir/loki.toon declares no entry"
     continue
   fi
   case "$pentry" in
@@ -253,8 +261,8 @@ for manifest in packages/*/package.tdm; do
     if [ -f "$ptar" ]; then
       tname=$(tar -xzOf "$ptar" package.tdm 2>/dev/null \
         | sed -n 's/^[[:space:]]*name[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
-      tentry=$(tar -xzOf "$ptar" package.tdm 2>/dev/null \
-        | sed -n 's/^[[:space:]]*entry[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
+      tentry=$(tar -xzOf "$ptar" loki.toon 2>/dev/null \
+        | sed -n 's/^[[:space:]]*entry:[[:space:]]*"\([^"]*\)".*/\1/p; s/^[[:space:]]*entry:[[:space:]]*\([^"]*[^"[:space:]]\)[[:space:]]*$/\1/p' | head -1)
       tsource=$(tar -xzOf "$ptar" package.tdm 2>/dev/null \
         | sed -n 's/^[[:space:]]*source[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
       if [ "$tname" != "$pname" ]; then
