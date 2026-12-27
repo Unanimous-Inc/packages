@@ -1,4 +1,4 @@
-import { NIL, MAX, NAMESPACE_DNS, NAMESPACE_URL, NAMESPACE_OID, NAMESPACE_X500, validate, version, variant, parse, stringify, compare } from "../src/main.tdm";
+import { NIL, MAX, NAMESPACE_DNS, NAMESPACE_URL, NAMESPACE_OID, NAMESPACE_X500, validate, version, variant, parse, stringify, compare, v4 } from "../src/main.tdm";
 
 // the standard constants
 assert(NIL === "00000000-0000-0000-0000-000000000000");
@@ -96,3 +96,24 @@ assert(compare("00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-
 assert(compare("00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000000") === 1);
 assert(compare("ABCDEF01-2345-4678-9ABC-DEF012345678", "abcdef01-2345-4678-9abc-def012345678") === 0);
 assert(compare("00000000-0000-4000-8000-000000000000", "00000000-0000-4000-9000-000000000000") === -1);
+
+// v4 makes a random RFC 4122 version 4 identifier
+const a = v4();
+assert(validate(a));
+assert(version(a) === 4);
+assert(variant(a) === "RFC4122");
+assert(a.length === 36);
+assert(a === a.toLowerCase());
+assert(a[8] === "-" && a[13] === "-" && a[18] === "-" && a[23] === "-");
+assert(a[14] === "4");
+const seen: Record<string, boolean> = {};
+let i = 0;
+while (i < 200) {
+  const u = v4();
+  assert(validate(u));
+  assert(version(u) === 4);
+  assert(variant(u) === "RFC4122");
+  assert(!seen[u]);
+  seen[u] = true;
+  i = i + 1;
+}
