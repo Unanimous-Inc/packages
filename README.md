@@ -11,7 +11,7 @@ manifest, and checks the pull request author against the name's claim.
 name version url sha256
 ```
 
-Eleven packages are published today. The first nine live in `packages/`; crush
+Twelve packages are published today. The first ten live in `packages/`; crush
 and redis-tandem are published from their own repositories,
 `Unanimous-Inc/crush` and `Unanimous-Inc/redis-tandem`. crush's 0.1.0 tarball is
 a legacy cut of that repository's package tree (`package.tdm`, `src/`,
@@ -52,6 +52,10 @@ carries `package.tdm`, `loki.toon`, `src/` and `tests/`:
   diff that matches `diff -u` (labels, context count, `\ No newline at end of
   file`), and `patch` applies one back to its text; `import { diff, patch } from
   "diff"`.
+- **ip** — IPv4 and IPv6 addresses and CIDR ranges: `parseIPv4`, `formatIPv4`,
+  `parseIPv6`, `formatIPv6` (RFC 5952 canonical text), `parse`, `format`,
+  `version`, `isIPv4`, `isIPv6`, `parseCidr`, `contains` and `compare`; `import
+  { parseCidr, contains } from "ip"`.
 - **crush** — a lossless compressor: its own `.cr` container with an LZ engine
   and a command line; a project can `import { compress, extract, list, verify }
   from "crush"`.
@@ -93,9 +97,9 @@ A package is two files in its root:
 
 `tandem check tests/<name>.tdm` typechecks a package's tests; `loki` reads both
 files. The 0.2.0 releases of ansi, semver and args, semver 0.3.0, and the
-0.1.0 releases of toml, datetime, csv, uuid, yaml, diff and redis-tandem carry
-`loki.toon`; the 0.1.0 tarballs of ansi, semver and args predate the split and
-remain in the index for older loki.
+0.1.0 releases of toml, datetime, csv, uuid, yaml, diff, ip and redis-tandem
+carry `loki.toon`; the 0.1.0 tarballs of ansi, semver and args predate the split
+and remain in the index for older loki.
 
 ## Verification
 
