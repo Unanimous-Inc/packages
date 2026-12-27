@@ -158,7 +158,7 @@ while read -r name version url sha; do
     bad "$tarfile contains a link or special file: $special"
     continue
   fi
-  if ! printf '%s\n' "$listing" | grep -qx 'package.tdm'; then
+  if ! printf '%s\n' "$listing" | grep -Fxq 'package.tdm'; then
     bad "$tarfile has no package.tdm at its top level"
     continue
   fi
@@ -168,7 +168,23 @@ while read -r name version url sha; do
     bad "$tarfile's package.tdm names '$tname', not $name"
     continue
   fi
-  ok "tarball $name $version has package.tdm naming $name"
+  tentry=$(tar -xzOf "$tarfile" package.tdm 2>/dev/null \
+    | sed -n 's/^[[:space:]]*entry[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
+  if [ -z "$tentry" ]; then
+    bad "$tarfile's package.tdm declares no entry"
+    continue
+  fi
+  case "$tentry" in
+    */)
+      bad "$tarfile's package.tdm names entry '$tentry', which is not a file in the tarball"
+      continue
+      ;;
+  esac
+  if ! printf '%s\n' "$listing" | grep -Fxq "$tentry"; then
+    bad "$tarfile's package.tdm names entry '$tentry', which is not a file in the tarball"
+    continue
+  fi
+  ok "tarball $name $version has package.tdm naming $name and entry $tentry"
 done < "$tmp/index"
 
 while read -r name version url sha; do

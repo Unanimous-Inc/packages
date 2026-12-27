@@ -413,5 +413,41 @@ else
   bad "hard link tarball gave status $status" "$out"
 fi
 
+# 26. a tarball whose package.tdm declares no entry fails
+base_state
+sed -i '/^entry /d' "$work/src/package.tdm"
+rebuild_demo_tar package.tdm src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "declares no entry"; then
+  ok "a tarball whose package.tdm declares no entry fails"
+else
+  bad "tarball without entry gave status $status" "$out"
+fi
+
+# 27. a tarball whose package.tdm entry is not in the tarball fails
+base_state
+sed -i 's|^entry = "src/lib.tdm"|entry = "src/missing.tdm"|' "$work/src/package.tdm"
+rebuild_demo_tar package.tdm src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names entry 'src/missing.tdm', which is not a file in the tarball"; then
+  ok "a tarball whose entry file is missing fails"
+else
+  bad "missing entry file gave status $status" "$out"
+fi
+
+# 28. a tarball whose package.tdm entry names a directory fails
+base_state
+sed -i 's|^entry = "src/lib.tdm"|entry = "src/"|' "$work/src/package.tdm"
+rebuild_demo_tar package.tdm src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names entry 'src/', which is not a file in the tarball"; then
+  ok "a tarball whose entry names a directory fails"
+else
+  bad "directory entry gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
