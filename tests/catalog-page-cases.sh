@@ -134,5 +134,39 @@ case "$out" in
   *) bad "release-asset URL is linked as written" "$out" ;;
 esac
 
+# 6. a claimed name with no release is listed separately
+setup "$(line alpha 0.1.0 $sha_a)
+" "alpha Unanimous-Inc/packages
+bell Unanimous-Inc/bell
+"
+run --stdout
+if [ "$status" -eq 0 ]; then ok "generates a page with an unpublished claim"; else bad "generates a page with an unpublished claim" "$out"; fi
+case "$out" in
+  *"1 packages, 1 published versions."*) ok "unpublished claims are not counted as packages" ;;
+  *) bad "unpublished claims are not counted as packages" "$out" ;;
+esac
+case "$out" in
+  *"## Claimed, not published yet"*"- **bell** — \`Unanimous-Inc/bell\`"*) ok "unpublished claim is listed" ;;
+  *) bad "unpublished claim is listed" "$out" ;;
+esac
+case "$out" in
+  *"| [bell]"*) bad "unpublished claim is not in the summary table" "$out" ;;
+  *) ok "unpublished claim is not in the summary table" ;;
+esac
+
+# 7. an empty catalog says so
+setup "" "# no claims yet
+"
+run --stdout
+if [ "$status" -eq 0 ]; then ok "generates an empty page"; else bad "generates an empty page" "$out"; fi
+case "$out" in
+  *"No packages are published yet."*) ok "empty catalog says no packages" ;;
+  *) bad "empty catalog says no packages" "$out" ;;
+esac
+case "$out" in
+  *"| Package |"*) bad "empty catalog has no summary table" "$out" ;;
+  *) ok "empty catalog has no summary table" ;;
+esac
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
