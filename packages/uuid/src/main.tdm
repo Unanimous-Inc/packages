@@ -65,6 +65,29 @@ fn formatFromHex(hex: string, version: string): string {
   return formatHex(h);
 }
 
+fn bytesToBase64(bytes: number[]): string {
+  let out = "";
+  let i = 0;
+  while (i + 2 < bytes.length) {
+    const n = bytes[i] * 65536 + bytes[i + 1] * 256 + bytes[i + 2];
+    out = out + BASE64[(n >> 18) & 63] + BASE64[(n >> 12) & 63] + BASE64[(n >> 6) & 63] + BASE64[n & 63];
+    i = i + 3;
+  }
+  const rest = bytes.length - i;
+  if (rest === 1) {
+    const n = bytes[i] * 65536;
+    out = out + BASE64[(n >> 18) & 63] + BASE64[(n >> 12) & 63] + "==";
+  } else if (rest === 2) {
+    const n = bytes[i] * 65536 + bytes[i + 1] * 256;
+    out = out + BASE64[(n >> 18) & 63] + BASE64[(n >> 12) & 63] + BASE64[(n >> 6) & 63] + "=";
+  }
+  return out;
+}
+
+fn rawBytes(bytes: number[]): string {
+  return base64.decode(bytesToBase64(bytes));
+}
+
 export fn validate(s: string): boolean {
   if (s.length !== 36) return false;
   if (s[8] !== "-" || s[13] !== "-" || s[18] !== "-" || s[23] !== "-") return false;
@@ -154,4 +177,14 @@ export fn v7At(ms: number): string {
 
 export fn v7(): string {
   return v7At(Date.now());
+}
+
+export fn v3(namespace: string, name: string): string {
+  const raw = rawBytes(parse(namespace)) + name;
+  return formatFromHex(crypto.md5(raw), "3");
+}
+
+export fn v5(namespace: string, name: string): string {
+  const raw = rawBytes(parse(namespace)) + name;
+  return formatFromHex(crypto.sha1(raw).slice(0, 32), "5");
 }

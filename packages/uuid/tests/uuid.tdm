@@ -1,4 +1,4 @@
-import { NIL, MAX, NAMESPACE_DNS, NAMESPACE_URL, NAMESPACE_OID, NAMESPACE_X500, validate, version, variant, parse, stringify, compare, v4, v7, v7At } from "../src/main.tdm";
+import { NIL, MAX, NAMESPACE_DNS, NAMESPACE_URL, NAMESPACE_OID, NAMESPACE_X500, validate, version, variant, parse, stringify, compare, v3, v4, v5, v7, v7At } from "../src/main.tdm";
 
 // the standard constants
 assert(NIL === "00000000-0000-0000-0000-000000000000");
@@ -143,3 +143,35 @@ const now = v7();
 assert(validate(now));
 assert(version(now) === 7);
 assert(variant(now) === "RFC4122");
+
+// v3 and v5 match the RFC 4122 vectors
+assert(v3(NAMESPACE_DNS, "www.widgets.com") === "3d813cbb-47fb-32ba-91df-831e1593ac29");
+assert(v5(NAMESPACE_DNS, "www.widgets.com") === "21f7f8de-8051-5b89-8680-0195ef798b6a");
+assert(v3(NAMESPACE_DNS, "example.com") === "9073926b-929f-31c2-abc9-fad77ae3e8eb");
+assert(v5(NAMESPACE_DNS, "example.com") === "cfbff0d1-9375-5685-968c-48ce8b15ae17");
+assert(v5(NAMESPACE_URL, "https://example.com/") === "dd2c1780-811a-5296-81c5-178a0ef488bc");
+assert(v3(NAMESPACE_OID, "1.3.6.1") === "dd1a1cef-13d5-368a-ad82-eca71acd4cd1");
+assert(v5(NAMESPACE_X500, "cn=test") === "aa100ae4-58f0-5dc6-8f4e-421955eaf67f");
+assert(v5(NAMESPACE_DNS, "héllo.example") === "6f198ba9-c4dd-5b07-9d3f-b2d2a54638dc");
+assert(v5(NAMESPACE_DNS, "") === "4ebd0208-8328-5d69-8c44-ec50939c0967");
+
+// name-based identifiers are stable and carry their version and variant
+const d1 = v3(NAMESPACE_DNS, "www.example.com");
+const d2 = v3(NAMESPACE_DNS, "www.example.com");
+assert(d1 === d2);
+assert(validate(d1));
+assert(version(d1) === 3);
+assert(variant(d1) === "RFC4122");
+assert(d1 === d1.toLowerCase());
+const s1 = v5(NAMESPACE_DNS, "www.example.com");
+assert(s1 === v5(NAMESPACE_DNS, "www.example.com"));
+assert(validate(s1));
+assert(version(s1) === 5);
+assert(variant(s1) === "RFC4122");
+assert(v3(NAMESPACE_DNS, "a") !== v3(NAMESPACE_DNS, "b"));
+assert(v5(NAMESPACE_DNS, "a") !== v5(NAMESPACE_DNS, "b"));
+assert(v3(NAMESPACE_DNS, "x") !== v5(NAMESPACE_DNS, "x"));
+assert(v3(NAMESPACE_DNS, "x") !== v3(NAMESPACE_URL, "x"));
+assert(v5(NAMESPACE_DNS, "x") !== v5(NAMESPACE_URL, "x"));
+assert(v3("6BA7B810-9DAD-11D1-80B4-00C04FD430C8", "www.widgets.com") === "3d813cbb-47fb-32ba-91df-831e1593ac29");
+assert(v5("6BA7B810-9DAD-11D1-80B4-00C04FD430C8", "www.widgets.com") === "21f7f8de-8051-5b89-8680-0195ef798b6a");
