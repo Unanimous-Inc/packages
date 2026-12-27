@@ -396,3 +396,62 @@ fn parseHunks(diffText: string): PatchHunk[] {
   }
   return hunks;
 }
+
+export fn patch(text: string, diffText: string): string {
+  const hunks = parseHunks(diffText);
+  if (hunks.length === 0) return text;
+  const old = splitText(text);
+  const out: string[] = [];
+  let pos = 0;
+  let lastNoNewline = false;
+  let h = 0;
+  while (h < hunks.length) {
+    const hunk = hunks[h];
+    let target = hunk.oldStart;
+    if (hunk.oldCount > 0) target = hunk.oldStart - 1;
+    if (target < pos) fail("hunk " + (h + 1) + " overlaps the previous hunk");
+    if (target > old.lines.length) fail("hunk " + (h + 1) + " starts past the end of the text");
+    while (pos < target) {
+      out.push(old.lines[pos]);
+      pos = pos + 1;
+    }
+    let i = 0;
+    while (i < hunk.lines.length) {
+      const l = hunk.lines[i];
+      const c = l[0];
+      if (c === "\\") {
+        i = i + 1;
+        continue;
+      }
+      const body = l.slice(1);
+      if (c === " " || c === "-") {
+        if (pos >= old.lines.length) fail("hunk " + (h + 1) + ": the text ends before the hunk does");
+        if (old.lines[pos] !== body) {
+          fail("hunk " + (h + 1) + ": expected '" + body + "' at line " + (pos + 1) + " but found '" + old.lines[pos] + "'");
+        }
+        if (c === " ") out.push(body);
+        pos = pos + 1;
+      } else if (c === "+") {
+        out.push(body);
+      }
+      if (c === " " || c === "+") {
+        lastNoNewline = false;
+        if (i + 1 < hunk.lines.length && hunk.lines[i + 1].startsWith("\\")) {
+          lastNoNewline = true;
+        }
+      }
+      i = i + 1;
+    }
+    h = h + 1;
+  }
+  let finalNewline = !lastNoNewline;
+  while (pos < old.lines.length) {
+    out.push(old.lines[pos]);
+    pos = pos + 1;
+    finalNewline = old.finalNewline;
+  }
+  if (out.length === 0) return "";
+  let result = out.join("\n");
+  if (finalNewline) result = result + "\n";
+  return result;
+}
