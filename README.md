@@ -72,17 +72,22 @@ pull request and push to `main`. It checks:
   hash to the recorded sha256, and a line in `claims.tdm`;
 - every tarball: a readable gzip holding only `package.tdm`, `loki.toon`,
   `src/` and `tests/`, no escaping paths or links, and a `package.tdm` whose
-  `name` is the package and whose `source` (when present) is `owner/repo`; the
-  `entry` comes from `loki.toon` when the tarball carries one and from
-  `package.tdm` for a legacy tarball, and must be a file in the tarball;
+  `name` is the package, whose `version` (when present) is the index line's
+  version and whose `source` (when present) is `owner/repo`; the `entry` comes
+  from `loki.toon` when the tarball carries one and from `package.tdm` for a
+  legacy tarball, and must be a file in the tarball; every target `sources`
+  entry in `loki.toon` is a file in the tarball and every `roots` entry is a
+  directory in it;
 - every `packages/<name>/`: `package.tdm` declares a name matching its
-  directory and a source matching the claim, with no legacy install keys;
-  `loki.toon` sits beside it and its `entry` exists; the manifest agrees with
-  the latest published tarball;
+  directory, a valid `version` equal to the latest published version and a
+  source matching the claim, with no legacy install keys; `loki.toon` sits
+  beside it, its `entry` exists, and every target source and root exists in the
+  package directory; the manifest agrees with the latest published tarball;
 - on a pull request: a new version's tarball carries `loki.toon`, its
-  `package.tdm` declares `source` equal to the claim and no legacy install keys,
-  the author owns the claimed repository, and a moved claim carries the current
-  owner's `/transfer approve` or approving review.
+  `package.tdm` declares `version` equal to the new index line, `source` equal
+  to the claim and no legacy install keys, the author owns the claimed
+  repository, and a moved claim carries the current owner's `/transfer approve`
+  or approving review.
 
 The seeded `ansi`, `semver` and `args` 0.1.0 tarballs and `crush` 0.1.0 predate
 `loki.toon` (and `ansi`/`semver` predate `source` in `package.tdm`); their

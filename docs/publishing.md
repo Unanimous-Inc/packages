@@ -65,12 +65,15 @@ in the `index.tdm` line it proposes. The catalog CI on receipt:
   `package.tdm`, holds only `package.tdm`, `loki.toon`, `src/` and `tests/`,
   names no path that escapes the package directory, and contains no links or
   special files;
-- fails unless the tarball's `package.tdm` names `<name>`, its `entry` (from
-  `loki.toon`, or from `package.tdm` for a legacy tarball) is a file in the
-  tarball, and (for a version this pull request adds) its `package.tdm`
-  declares a `source` equal to the name's line in `claims.tdm`, carries
-  `loki.toon`, and declares no legacy install keys (`entry`, `deps`, `require`,
-  `catalog`, `targets`, `scripts`, `profiles`, `bin`, `links`);
+- fails unless the tarball's `package.tdm` names `<name>`, its `version` (when
+  present) is the index line's version, its `entry` (from `loki.toon`, or from
+  `package.tdm` for a legacy tarball) is a file in the tarball, every target
+  `sources` entry in `loki.toon` is a file in the tarball and every `roots`
+  entry is a directory in it, and (for a version this pull request adds) its
+  `package.tdm` declares a `version` equal to the new index line and a `source`
+  equal to the name's line in `claims.tdm`, carries `loki.toon`, and declares no
+  legacy install keys (`entry`, `deps`, `require`, `catalog`, `targets`,
+  `scripts`, `profiles`, `bin`, `links`);
 - checks **every** entry in `index.tdm`, not only the new one: each must have a
   `dist/` tarball whose bytes hash to the sha256 the line states, a name that
   is lowercase letters, digits, `.`, `_` or `-`, a version that is `X.Y.Z`, and
@@ -81,15 +84,18 @@ in the `index.tdm` line it proposes. The catalog CI on receipt:
 - fails on a duplicate `<name> <version>`, and unless every entry has a line in
   `claims.tdm`;
 - checks every `packages/<name>/` in this repository: `package.tdm` must
-  declare a valid `name` equal to its directory, a `source` equal to the name's
-  claim, and no legacy install keys; `loki.toon` must sit beside it with an
-  `entry` that is a file in that directory; its `name`, `entry` and (when the
-  tarball declares one) `source` must agree with the latest published tarball
-  for that name.
+  declare a valid `name` equal to its directory, a valid `version` equal to the
+  latest published version, a `source` equal to the name's claim, and no legacy
+  install keys; `loki.toon` must sit beside it with an `entry` that is a file in
+  that directory and target sources and roots that exist there; its `name`,
+  `entry` and (when the tarball declares one) `source` must agree with the
+  latest published tarball for that name.
 
-The seeded `ansi`, `semver` and `args` 0.1.0 tarballs predate `loki.toon` (and
-`ansi`/`semver` predate `source` in `package.tdm`); their `claims.tdm` lines are
-the owner of record, and every new publish must carry `loki.toon` and `source`. A mismatch means the pull request is refused.
+The seeded `ansi`, `semver` and `args` 0.1.0 tarballs and `crush` 0.1.0 predate
+`loki.toon` (and `ansi`/`semver` predate `source` and `version` in
+`package.tdm`); their `claims.tdm` lines are the owner of record, and every new
+publish must carry `loki.toon`, `source` and `version`. A mismatch means the
+pull request is refused.
 Consumers repeat the hash check at install time (`loki install` refuses a
 tarball whose bytes do not hash to the index's sha256 before unpacking it).
 
@@ -123,8 +129,9 @@ repository (that is a transfer, below).
 New index lines point at the committed tarball:
 `https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/<name>-<version>.tar.gz`,
 so no release asset has to be uploaded by someone without write access here.
-(The two seeded entries, `ansi` and `semver`, keep the release-asset URLs they
-were published with; their files under `dist/` hash to the same sha256.)
+(The seeded entries — `ansi` 0.1.0, `semver` 0.1.0 and `crush` 0.1.0 — keep the
+release-asset URLs they were published with; their files under `dist/` hash to
+the same sha256.)
 
 ## When two people claim one name
 
