@@ -473,5 +473,37 @@ else
   bad "sourceless seeded tarball gave status $status" "$out"
 fi
 
+# 31. a new publish whose tarball declares no source fails
+base_state
+publish_version extra 0.1.0 octocat/extra
+printf 'extra octocat/extra\n' >> "$work/cat/claims.tdm"
+sed -i '/^source /d' "$work/src/package.tdm"
+( cd "$work/src" && tar -czf "$work/cat/dist/extra-0.1.0.tar.gz" package.tdm src )
+sha=$(sha256sum "$work/cat/dist/extra-0.1.0.tar.gz" | cut -d' ' -f1)
+sed -i "s|^extra 0.1.0 .*|extra 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/extra-0.1.0.tar.gz $sha|" "$work/cat/index.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "publishes extra 0.1.0 but its tarball's package.tdm declares no source"; then
+  ok "a new publish whose tarball declares no source fails"
+else
+  bad "new publish without source gave status $status" "$out"
+fi
+
+# 32. a new publish whose tarball source differs from the claim fails
+base_state
+publish_version extra 0.1.0 octocat/extra
+printf 'extra octocat/extra\n' >> "$work/cat/claims.tdm"
+sed -i 's|^source = "octocat/extra"|source = "other/repo"|' "$work/src/package.tdm"
+( cd "$work/src" && tar -czf "$work/cat/dist/extra-0.1.0.tar.gz" package.tdm src )
+sha=$(sha256sum "$work/cat/dist/extra-0.1.0.tar.gz" | cut -d' ' -f1)
+sed -i "s|^extra 0.1.0 .*|extra 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/extra-0.1.0.tar.gz $sha|" "$work/cat/index.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'publishes extra 0.1.0 with source other/repo, but claims.tdm gives extra to octocat/extra'; then
+  ok "a new publish whose tarball source differs from the claim fails"
+else
+  bad "new publish source mismatch gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
