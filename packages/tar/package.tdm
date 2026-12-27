@@ -1,0 +1,6 @@
+# tar: read and write tar archives.
+name     = "tar"
+version  = "0.1.0"
+compiler = "4.13.0"
+source   = "Unanimous-Inc/packages"
+loki     = "loki.toon"
