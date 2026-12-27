@@ -61,9 +61,13 @@ carries `package.tdm`, `loki.toon`, `src/` and `tests/`:
   images and autolinks, nested tight and loose lists, blockquotes, thematic
   breaks, escapes, entities and hard line breaks, with all text HTML-escaped
   and raw HTML escaped as text; `import { render } from "markdown"`.
-- **crush** — a lossless compressor: its own `.cr` container with an LZ engine
-  and a command line; a project can `import { compress, extract, list, verify }
-  from "crush"`.
+- **crush** — a lossless compressor: its own `.cr` container with an LZ engine,
+  a BWT engine and a per-block chooser, content-defined blocks deduplicated
+  across files, multi-file archives with directories, symlinks, modes and
+  times, deflate recompression for gzip and zip, and a command line (`a`, `x`,
+  `l`, `t`, `z`); a project can `import { compress, compressFiles,
+  compressTree, extract, list, dirs, links, verify, blocks, kindName } from
+  "crush"`.
 - **redis-tandem** — a Redis client speaking RESP over a socket: the RESP
   codec, a connection and a pool, the command surface (strings, keys, hashes,
   lists, sets, sorted sets, streams and consumer groups, SCAN, transactions
