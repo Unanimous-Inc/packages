@@ -889,5 +889,117 @@ else
   bad "in-repo escaping target source gave status $status" "$out"
 fi
 
+# 64. a tarball whose loki.toon requires a published package passes
+base_state
+publish_version extra 0.1.0 octocat/extra
+printf 'extra octocat/extra\n' >> "$work/cat/claims.tdm"
+printf 'name = "demo"\nversion = "0.1.0"\nsource = "Unanimous-Inc/packages"\nloki = "loki.toon"\n' > "$work/src/package.tdm"
+printf 'entry: src/lib.tdm\ndeps: []\nrequire[1]{name,version}:\n  extra,0.1.0\ntargets[1]:\n  - name: lib\n    kind: library\n    sources[1]: src/lib.tdm\n' > "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 0 ]; then
+  ok "a tarball whose loki.toon requires a published package passes"
+else
+  bad "published require gave status $status" "$out"
+fi
+
+# 65. a tarball whose loki.toon requires a name with no claim fails
+base_state
+printf 'require[1]{name,version}:\n  ghost,0.1.0\n' >> "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'requires ghost, which claims.tdm does not name'; then
+  ok "a tarball whose require has no claim fails"
+else
+  bad "unclaimed require gave status $status" "$out"
+fi
+
+# 66. a tarball whose loki.toon requires a claimed name with no published version fails
+base_state
+printf 'ghost octocat/ghost\n' >> "$work/cat/claims.tdm"
+printf 'require[1]{name,version}:\n  ghost,0.1.0\n' >> "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'requires ghost, which index.tdm does not publish'; then
+  ok "a tarball whose require names an unpublished package fails"
+else
+  bad "unpublished require gave status $status" "$out"
+fi
+
+# 67. a tarball whose loki.toon requires an unpublished version fails
+base_state
+printf 'require[1]{name,version}:\n  demo,0.2.0\n' >> "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'requires demo 0.2.0, which index.tdm does not publish'; then
+  ok "a tarball whose require names an unpublished version fails"
+else
+  bad "unpublished require version gave status $status" "$out"
+fi
+
+# 68. a tarball whose loki.toon requires a rolling version passes
+base_state
+printf 'require[1]{name,version}:\n  demo,rolling\n' >> "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 0 ]; then
+  ok "a tarball whose loki.toon requires a rolling version passes"
+else
+  bad "rolling require gave status $status" "$out"
+fi
+
+# 69. a tarball whose loki.toon requires a malformed version fails
+base_state
+printf 'require[1]{name,version}:\n  demo,latest\n' >> "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "requires demo at 'latest', which is not X.Y.Z or rolling"; then
+  ok "a tarball whose require has a malformed version fails"
+else
+  bad "malformed require version gave status $status" "$out"
+fi
+
+# 70. a tarball whose loki.toon requires a name that is not a package name fails
+base_state
+printf 'require[1]{name,version}:\n  Demo,0.1.0\n' >> "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names require 'Demo', which is not a package name"; then
+  ok "a tarball whose require names a malformed package fails"
+else
+  bad "malformed require name gave status $status" "$out"
+fi
+
+# 71. a require from another catalog is not resolved against this index
+base_state
+printf 'catalog: https://example.invalid/index.tdm\nrequire[1]{name,version}:\n  ghost,0.1.0\n' >> "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 0 ]; then
+  ok "a require from another catalog is not resolved against this index"
+else
+  bad "foreign catalog require gave status $status" "$out"
+fi
+
+# 72. a block-form require list passes
+base_state
+printf 'entry: src/lib.tdm\ndeps: []\nrequire[1]:\n  - name: demo\n    version: rolling\ntargets[1]:\n  - name: lib\n    kind: library\n    sources[1]: src/lib.tdm\n' > "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 0 ]; then
+  ok "a block-form require list passes"
+else
+  bad "block-form require gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
