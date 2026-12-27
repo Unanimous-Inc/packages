@@ -666,5 +666,21 @@ else
   bad "new publish without loki.toon gave status $status" "$out"
 fi
 
+# 46. a new publish whose package.tdm declares a legacy key fails
+base_state
+publish_version extra 0.1.0 octocat/extra
+printf 'extra octocat/extra\n' >> "$work/cat/claims.tdm"
+printf 'entry = "src/lib.tdm"\n' >> "$work/src/package.tdm"
+( cd "$work/src" && tar -czf "$work/cat/dist/extra-0.1.0.tar.gz" package.tdm loki.toon src )
+sha=$(sha256sum "$work/cat/dist/extra-0.1.0.tar.gz" | cut -d' ' -f1)
+sed -i "s|^extra 0.1.0 .*|extra 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/extra-0.1.0.tar.gz $sha|" "$work/cat/index.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "publishes extra 0.1.0 with legacy key 'entry' in package.tdm"; then
+  ok "a new publish whose package.tdm declares a legacy key fails"
+else
+  bad "new publish with legacy key gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
