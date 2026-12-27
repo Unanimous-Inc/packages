@@ -47,10 +47,7 @@ export fn format(v: Version): string {
   return s;
 }
 
-// -1, 0 or 1: the order a version triple and its suffix decide.
-export fn compare(a: string, b: string): number {
-  const x = parse(a);
-  const y = parse(b);
+fn compareParsed(x: Version, y: Version): number {
   if (x.major !== y.major) return x.major < y.major ? -1 : 1;
   if (x.minor !== y.minor) return x.minor < y.minor ? -1 : 1;
   if (x.patch !== y.patch) return x.patch < y.patch ? -1 : 1;
@@ -58,4 +55,9 @@ export fn compare(a: string, b: string): number {
   if (x.pre.length === 0) return 1;
   if (y.pre.length === 0) return -1;
   return x.pre < y.pre ? -1 : 1;
+}
+
+// -1, 0 or 1: the order a version triple and its suffix decide.
+export fn compare(a: string, b: string): number {
+  return compareParsed(parse(a), parse(b));
 }
