@@ -133,3 +133,10 @@ export fn compare(a: string, b: string): number {
   if (x > y) return 1;
   return 0;
 }
+
+export fn v4(): string {
+  const hex = crypto.randomHex(16);
+  const variant = variantNibble(hex[16]);
+  const h = hex.slice(0, 12) + "4" + hex.slice(13, 16) + variant + hex.slice(17, 32);
+  return formatHex(h);
+}
