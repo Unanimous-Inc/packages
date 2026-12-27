@@ -252,3 +252,58 @@ export fn isIPv6(s: string): boolean {
   }
   return ok;
 }
+
+export fn parseCidr(s: string): Cidr {
+  const slash = s.indexOf("/");
+  let addrText = s;
+  let prefix = -1;
+  if (slash >= 0) {
+    addrText = s.slice(0, slash);
+    const prefixText = s.slice(slash + 1);
+    if (prefixText.length === 0) fail("invalid CIDR '" + s + "': missing prefix length");
+    let i = 0;
+    while (i < prefixText.length) {
+      if (!isDigit(prefixText[i])) fail("invalid CIDR '" + s + "': prefix '" + prefixText + "' is not a number");
+      i = i + 1;
+    }
+    prefix = Number(prefixText);
+  }
+  const bytes = parse(addrText);
+  const ver = bytes.length === 4 ? 4 : 6;
+  const bits = bytes.length * 8;
+  if (prefix < 0) prefix = bits;
+  if (prefix > bits) fail("invalid CIDR '" + s + "': prefix " + prefix + " is longer than " + bits + " bits");
+  const net: number[] = [];
+  const last: number[] = [];
+  let i = 0;
+  while (i < bytes.length) {
+    const mask = maskFor(prefix, i * 8);
+    net.push(bytes[i] & mask);
+    last.push((bytes[i] & mask) | (255 - mask));
+    i = i + 1;
+  }
+  const c: Cidr = {
+    version: ver,
+    address: format(bytes),
+    prefix: prefix,
+    network: format(net),
+    first: format(net),
+    last: format(last)
+  };
+  return c;
+}
+
+export fn contains(cidr: string, address: string): boolean {
+  const net = parseCidr(cidr);
+  const bytes = parse(address);
+  const ver = bytes.length === 4 ? 4 : 6;
+  if (ver !== net.version) return false;
+  const netBytes = parse(net.network);
+  let i = 0;
+  while (i < bytes.length) {
+    const mask = maskFor(net.prefix, i * 8);
+    if ((bytes[i] & mask) !== (netBytes[i] & mask)) return false;
+    i = i + 1;
+  }
+  return true;
+}
