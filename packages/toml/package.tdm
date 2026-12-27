@@ -1,0 +1,6 @@
+# toml: parse TOML documents into plain objects.
+name     = "toml"
+version  = "0.1.0"
+compiler = "4.13.0"
+source   = "Unanimous-Inc/packages"
+loki     = "loki.toon"

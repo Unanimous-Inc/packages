@@ -1,0 +1,7 @@
+import { parse } from "../src/main.tdm";
+
+// an empty document is an empty object
+let doc = parse("");
+assert(Object.keys(doc).length === 0);
+
+println("toml ok");
