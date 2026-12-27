@@ -231,3 +231,106 @@ assert(doc["packages"][0]["stable"] === true);
 assert(doc["meta"]["owner"] === "Unanimous-Inc");
 assert(doc["meta"]["tags"][1] === "library");
 assert(doc["meta"]["notes"] === "first line\nsecond line\n");
+
+// malformed input throws
+let threw = false;
+try { parse("a: 1\n\tb: 2\n"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parse("a: &anchor 1\n"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parse("a: *alias\n"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parse("a: !!str 1\n"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parse("a: [1, 2\n"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parse("a: \"unterminated\n"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parse("a: 1\na: 2\n"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parse("a: 1\n---\nb: 2\n"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parse("a: 1\n...\nb: 2\n"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parse("a: 1\n  b: 2\n"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parse("a: 1\n- b\n"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parse("a: \"x\" y\n"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parse("a: \"\\q\"\n"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parse("a: |x\n  b\n"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parse("a: |--\n  b\n"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parse(": 1\n"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parse("a: {x: 1\n"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parse("a: {x: 1, x: 2}\n"); } catch (e) { threw = true; }
+assert(threw);
+
+// error messages name the line and the problem
+let message = "";
+try { parse("a: 1\n\tb: 2\n"); } catch (e) { message = "" + e; }
+assert(message.includes("yaml: line 2: tabs cannot indent"));
+
+message = "";
+try { parse("a: 1\na: 2\n"); } catch (e) { message = "" + e; }
+assert(message.includes("yaml: line 2: duplicate key 'a'"));
+
+message = "";
+try { parse("a: 1\n---\nb: 2\n"); } catch (e) { message = "" + e; }
+assert(message.includes("yaml: line 2: multiple documents are not supported"));
+
+message = "";
+try { parse("a: 1\n  b: 2\n"); } catch (e) { message = "" + e; }
+assert(message.includes("yaml: line 2: unexpected indentation"));
+
+message = "";
+try { parse("a: \"\\q\"\n"); } catch (e) { message = "" + e; }
+assert(message.includes("yaml: line 1: unknown escape '\\q'"));
+
+message = "";
+try { parse("a: [1, 2\n"); } catch (e) { message = "" + e; }
+assert(message.includes("yaml: line 1: unterminated flow collection"));
+
+message = "";
+try { parse("a: \"unterminated\n"); } catch (e) { message = "" + e; }
+assert(message.includes("yaml: line 1: unterminated quoted string"));
+
+message = "";
+try { parse("a: &anchor 1\n"); } catch (e) { message = "" + e; }
+assert(message.includes("yaml: line 1: anchors and aliases are not supported"));
+
+message = "";
+try { parse("a: !!str 1\n"); } catch (e) { message = "" + e; }
+assert(message.includes("yaml: line 1: tags are not supported"));
+
+message = "";
+try { parse("a: |x\n  b\n"); } catch (e) { message = "" + e; }
+assert(message.includes("yaml: line 1: unexpected character 'x' in a block scalar header"));
+
+message = "";
+try { parse("a: 1\n- b\n"); } catch (e) { message = "" + e; }
+assert(message.includes("yaml: line 2: a sequence item cannot sit at the same indentation as a mapping key"));
+
+println("yaml ok");
