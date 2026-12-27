@@ -31,8 +31,8 @@ Three more are named for the catalog and have **no release artefact yet**, so
   but no tag and no release tarball.
 - **hel** — `Unanimous-Inc/hel` has a `package.tdm` (`entry = "src/index.tdm"`),
   but no tag and no release tarball.
-- **discord-tdm** — `Unanimous-Inc/discord-tdm` has no `package.tdm` and no tag
-  or release tarball.
+- **discord-tdm** — `Unanimous-Inc/discord-tdm` has a `package.tdm`
+  (`entry = "src/index.tdm"`), but no tag and no release tarball.
 
 A package joins the index once a release carries its
 `<name>-<version>.tar.gz`; the index line takes that file's sha256 and nothing
