@@ -123,3 +123,13 @@ export fn stringify(bytes: number[]): string {
   }
   return formatHex(hex);
 }
+
+export fn compare(a: string, b: string): number {
+  if (!validate(a)) fail("not a UUID: '" + a + "'");
+  if (!validate(b)) fail("not a UUID: '" + b + "'");
+  const x = a.toLowerCase();
+  const y = b.toLowerCase();
+  if (x < y) return -1;
+  if (x > y) return 1;
+  return 0;
+}
