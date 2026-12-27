@@ -345,6 +345,32 @@ for manifest in packages/*/package.tdm; do
     bad "$manifest names entry $pentry, which is not a file in packages/$pdir"
     continue
   fi
+  toon_list sources < "packages/$pdir/loki.toon" > "$tmp/psources"
+  while IFS= read -r psource; do
+    [ -n "$psource" ] || continue
+    case "$psource" in
+      /*|../*|*/../*|*/..)
+        bad "$manifest names target source $psource, which is outside packages/$pdir"
+        continue
+        ;;
+    esac
+    if [ ! -f "packages/$pdir/$psource" ]; then
+      bad "$manifest names target source $psource, which is not a file in packages/$pdir"
+    fi
+  done < "$tmp/psources"
+  toon_list roots < "packages/$pdir/loki.toon" > "$tmp/proots"
+  while IFS= read -r proot; do
+    [ -n "$proot" ] || continue
+    case "$proot" in
+      /*|../*|*/../*|*/..)
+        bad "$manifest names target root $proot, which is outside packages/$pdir"
+        continue
+        ;;
+    esac
+    if [ ! -d "packages/$pdir/$proot" ]; then
+      bad "$manifest names target root $proot, which is not a directory in packages/$pdir"
+    fi
+  done < "$tmp/proots"
   if [ -z "$psrc" ]; then
     bad "$manifest declares no source"
     continue
