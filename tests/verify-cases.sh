@@ -210,5 +210,60 @@ else
   bad "duplicate version gave status $status" "$out"
 fi
 
+# 9. a package name that is not lowercase letters, digits, '.', '_' or '-' fails
+base_state
+sed -i 's|^demo 0.1.0 |Demo 0.1.0 |' "$work/cat/index.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "index.tdm: 'Demo' is not a package name"; then
+  ok "a malformed package name in index.tdm fails"
+else
+  bad "malformed index name gave status $status" "$out"
+fi
+
+# 10. a version that is not X.Y.Z fails
+base_state
+sed -i 's|^demo 0.1.0 |demo 0.1 |' "$work/cat/index.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "index.tdm: demo version '0.1' is not X.Y.Z"; then
+  ok "a malformed version in index.tdm fails"
+else
+  bad "malformed version gave status $status" "$out"
+fi
+
+# 11. a claim whose name is not a package name fails
+base_state
+printf 'Bad Unanimous-Inc/packages\n' >> "$work/cat/claims.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "claims.tdm: 'Bad' is not a package name"; then
+  ok "a malformed package name in claims.tdm fails"
+else
+  bad "malformed claim name gave status $status" "$out"
+fi
+
+# 12. a claim whose source is not owner/repo fails
+base_state
+printf 'extra not-a-slug\n' >> "$work/cat/claims.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "claims.tdm: extra names 'not-a-slug', which is not owner/repo"; then
+  ok "a claim source that is not owner/repo fails"
+else
+  bad "malformed claim source gave status $status" "$out"
+fi
+
+# 13. the same name claimed twice fails
+base_state
+printf 'demo Unanimous-Inc/packages\n' >> "$work/cat/claims.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'claims.tdm claims the same name twice: demo'; then
+  ok "a duplicate claim fails"
+else
+  bad "duplicate claim gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]

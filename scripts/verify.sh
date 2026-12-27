@@ -38,6 +38,8 @@ trap 'rm -rf "$tmp"' EXIT INT TERM
 
 valid_sha() { printf '%s' "$1" | grep -Eq '^[0-9a-fA-F]{64}$'; }
 valid_slug() { printf '%s' "$1" | grep -Eq '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$'; }
+valid_name() { printf '%s' "$1" | grep -Eq '^[a-z0-9][a-z0-9._-]*$'; }
+valid_version() { printf '%s' "$1" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; }
 
 # ---- the index and the claims ledger ----------------------------------------
 
@@ -66,6 +68,9 @@ else
 fi
 
 while read -r cname csource; do
+  if ! valid_name "$cname"; then
+    bad "claims.tdm: '$cname' is not a package name (lowercase letters, digits, '.', '_' or '-')"
+  fi
   if ! valid_slug "$csource"; then
     bad "claims.tdm: $cname names '$csource', which is not owner/repo"
   fi
@@ -90,6 +95,14 @@ claim_of() {
 # ---- every entry: hash, layout, name, claim ---------------------------------
 
 while read -r name version url sha; do
+  if ! valid_name "$name"; then
+    bad "index.tdm: '$name' is not a package name (lowercase letters, digits, '.', '_' or '-')"
+    continue
+  fi
+  if ! valid_version "$version"; then
+    bad "index.tdm: $name version '$version' is not X.Y.Z"
+    continue
+  fi
   tarfile="dist/$name-$version.tar.gz"
   if ! valid_sha "$sha"; then
     bad "$name $version: '$sha' is not a sha256"
