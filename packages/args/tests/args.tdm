@@ -43,4 +43,32 @@ threw = false;
 try { parse(["--profile"], opts); } catch (e) { threw = true; }
 assert(threw);
 
+// short flags, clusters, attached values
+p = parse(["-v", "-f", "-p", "release", "-j8"], opts);
+assert(flag(p, "verbose") === true);
+assert(flag(p, "force") === true);
+assert(value(p, "profile") === "release");
+assert(numberValue(p, "jobs") === 8);
+
+p = parse(["-vf", "-j=2", "-p=dev"], opts);
+assert(flag(p, "verbose") === true);
+assert(flag(p, "force") === true);
+assert(numberValue(p, "jobs") === 2);
+assert(value(p, "profile") === "dev");
+
+// a cluster ending in a value option: the rest of the word is the value
+p = parse(["-vj3"], opts);
+assert(flag(p, "verbose") === true);
+assert(numberValue(p, "jobs") === 3);
+
+// unknown short options fail
+threw = false;
+try { parse(["-z"], opts); } catch (e) { threw = true; }
+assert(threw);
+
+// missing short values fail
+threw = false;
+try { parse(["-j"], opts); } catch (e) { threw = true; }
+assert(threw);
+
 println("args ok");
