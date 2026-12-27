@@ -1,4 +1,4 @@
-import { parse } from "../src/main.tdm";
+import { parse, parseWith, parseObjects, parseObjectsWith, stringify, stringifyWith, stringifyObjects, stringifyObjectsWith } from "../src/main.tdm";
 
 // empty input and simple rows
 assert(parse("").length === 0);
@@ -14,5 +14,49 @@ assert(rows[0].length === 3);
 assert(rows[0][2] === "");
 rows = parse("a,,c");
 assert(rows[0][1] === "");
+
+// quoted fields and escapes
+rows = parse("\"a,b\",c");
+assert(rows[0].length === 2);
+assert(rows[0][0] === "a,b");
+assert(rows[0][1] === "c");
+rows = parse("\"a\"\"b\",c");
+assert(rows[0][0] === "a\"b");
+rows = parse("\"line1\nline2\",x");
+assert(rows.length === 1);
+assert(rows[0][0] === "line1\nline2");
+assert(rows[0][1] === "x");
+rows = parse("\"\",x");
+assert(rows[0][0] === "");
+rows = parse("\"a\r\nb\",x");
+assert(rows[0][0] === "a\r\nb");
+
+// line endings and blank lines
+rows = parse("a,b\r\nc,d\r\n");
+assert(rows.length === 2);
+assert(rows[1].join("|") === "c|d");
+rows = parse("a,b\rc,d");
+assert(rows.length === 2);
+assert(rows[1].join("|") === "c|d");
+rows = parse("a,b\n");
+assert(rows.length === 1);
+rows = parse("a,b\n\nc,d");
+assert(rows.length === 3);
+assert(rows[1].length === 1 && rows[1][0] === "");
+assert(rows[2].join("|") === "c|d");
+rows = parse("\n");
+assert(rows.length === 1 && rows[0].length === 1 && rows[0][0] === "");
+
+// custom delimiters and a leading byte-order mark
+rows = parseWith("a;b\nc;d", ";");
+assert(rows[0].join("|") === "a|b");
+assert(rows[1].join("|") === "c|d");
+rows = parseWith("a\tb\nc\td", "\t");
+assert(rows[0].join("|") === "a|b");
+rows = parseWith("\"a;b\";c", ";");
+assert(rows[0][0] === "a;b");
+rows = parse(String.fromCharCode(65279) + "a,b\n");
+assert(rows.length === 1);
+assert(rows[0][0] === "a");
 
 println("csv ok");
