@@ -389,5 +389,29 @@ else
   bad "absolute tarball path gave status $status" "$out"
 fi
 
+# 24. a tarball containing a symlink fails
+base_state
+ln -s /etc/passwd "$work/src/src/link.tdm"
+rebuild_demo_tar package.tdm src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'contains a link or special file'; then
+  ok "a tarball containing a symlink fails"
+else
+  bad "symlink tarball gave status $status" "$out"
+fi
+
+# 25. a tarball containing a hard link fails
+base_state
+ln "$work/src/src/lib.tdm" "$work/src/src/hard.tdm"
+rebuild_demo_tar package.tdm src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'contains a link or special file'; then
+  ok "a tarball containing a hard link fails"
+else
+  bad "hard link tarball gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
