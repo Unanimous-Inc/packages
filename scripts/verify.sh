@@ -168,6 +168,79 @@ toon_list() {
   '
 }
 
+# The rows of a TOON `require` table (`require[N]{name,version}:` with
+# `name,version` rows, or a block list of `{ name, version }` maps), one
+# `name<TAB>version` pair per line, from loki.toon on stdin.
+toon_require() {
+  awk '
+    function trim(s) { sub(/^[[:space:]]+/, "", s); sub(/[[:space:]]+$/, "", s); return s }
+    function unquote(s) {
+      s = trim(s)
+      if (s ~ /^".*"$/) { s = substr(s, 2, length(s) - 2) }
+      return s
+    }
+    BEGIN { mode = 0; ni = 0; vi = 0; rname = ""; rver = "" }
+    {
+      line = $0
+      sub(/^[[:space:]]+/, "", line)
+      if (line ~ /^require\[[0-9]+\]\{/) {
+        header = line
+        sub(/^require\[[0-9]+\]\{/, "", header)
+        sub(/\}.*$/, "", header)
+        ncols = split(header, cols, ",")
+        ni = 0; vi = 0
+        for (i = 1; i <= ncols; i++) {
+          c = unquote(cols[i])
+          if (c == "name") { ni = i }
+          if (c == "version") { vi = i }
+        }
+        rest = line
+        sub(/^require\[[0-9]+\]\{[^}]*\}:[[:space:]]*/, "", rest)
+        if (rest != "" && ni > 0 && vi > 0) {
+          n = split(rest, parts, ",")
+          rn = (n >= ni) ? unquote(parts[ni]) : ""
+          rv = (n >= vi) ? unquote(parts[vi]) : ""
+          print rn "\t" rv
+        }
+        mode = 1
+        next
+      }
+      if (line ~ /^require\[[0-9]+\]:/) {
+        mode = 2; rname = ""; rver = ""; next
+      }
+      if (mode == 1) {
+        if (line == "") { next }
+        if (line ~ /^[a-zA-Z_][a-zA-Z0-9_-]*(\[[0-9]+\])?(\{[^}]*\})?:/) { mode = 0; next }
+        n = split(line, parts, ",")
+        rn = (ni > 0 && n >= ni) ? unquote(parts[ni]) : ""
+        rv = (vi > 0 && n >= vi) ? unquote(parts[vi]) : ""
+        print rn "\t" rv
+        next
+      }
+      if (mode == 2) {
+        if (line == "") { next }
+        if (line ~ /^[a-zA-Z_][a-zA-Z0-9_-]*(\[[0-9]+\])?(\{[^}]*\})?:/ && line !~ /^(name|version):/) { mode = 0; next }
+        item = line
+        sub(/^-[[:space:]]*/, "", item)
+        if (item ~ /^name:[[:space:]]*/) {
+          sub(/^name:[[:space:]]*/, "", item)
+          rname = unquote(item)
+        } else if (item ~ /^version:[[:space:]]*/) {
+          sub(/^version:[[:space:]]*/, "", item)
+          rver = unquote(item)
+        } else {
+          next
+        }
+        if (rname != "" && rver != "") {
+          print rname "\t" rver
+          rname = ""; rver = ""
+        }
+        next
+      }
+    }
+  '
+}
+
 # ---- every entry: hash, layout, name, claim ---------------------------------
 
 while read -r name version url sha; do
