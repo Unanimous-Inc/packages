@@ -499,6 +499,15 @@ else
         bad "pull request publishes $ename $eversion with source $tsource, but claims.tdm gives $ename to $csource"
         continue
       fi
+      tver=$(tar -xzOf "$tarfile" package.tdm 2>/dev/null | tdm_field version)
+      if [ -z "$tver" ]; then
+        bad "pull request publishes $ename $eversion but its tarball's package.tdm declares no version"
+        continue
+      fi
+      if [ "$tver" != "$eversion" ]; then
+        bad "pull request publishes $ename $eversion but its tarball's package.tdm names version '$tver'"
+        continue
+      fi
       if ! tar -tzf "$tarfile" --absolute-names 2>/dev/null | grep -Fxq 'loki.toon'; then
         bad "pull request publishes $ename $eversion but its tarball has no loki.toon"
         continue
