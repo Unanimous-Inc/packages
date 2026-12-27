@@ -706,4 +706,56 @@ assert(roundList[7].link === "a.txt");
 assert(bytesEqual(read(roundArchive, "bin/data.bin"), bigData));
 assert(bytesEqual(read(roundArchive, "empty.txt"), []));
 
+// non-ASCII paths are UTF-8
+const cafe = create([entry("café/naïve.txt", "file", strBytes("x"), 420, 1700000000, "")]);
+assert(cafe[3] === 0xC3);
+assert(cafe[4] === 0xA9);
+assert(extract(cafe)[0].path === "café/naïve.txt");
+const longNonAscii = "é".repeat(51);
+const longNonAsciiArchive = create([entry(longNonAscii, "file", strBytes("y"), 420, 1700000000, "")]);
+assert(longNonAsciiArchive[156] === 120);
+assert(extract(longNonAsciiArchive)[0].path === longNonAscii);
+
+// create refuses paths that would escape the archive
+message = "";
+try { create([entry("/abs.txt", "file", [], 420, 0, "")]); } catch (e) { message = "" + e; }
+assert(message.includes("tar: create: entry path '/abs.txt' is absolute"));
+message = "";
+try { create([entry("a/../b.txt", "file", [], 420, 0, "")]); } catch (e) { message = "" + e; }
+assert(message.includes("tar: create: entry path 'a/../b.txt' contains '..'"));
+message = "";
+try { create([entry("", "file", [], 420, 0, "")]); } catch (e) { message = "" + e; }
+assert(message.includes("tar: create: entry path is empty"));
+message = "";
+try { create([entry("x", "fifo", [], 420, 0, "")]); } catch (e) { message = "" + e; }
+assert(message.includes("tar: create: entry 'x' has unsupported kind 'fifo'"));
+
+// malformed archives
+const badChecksum = ustar.slice();
+badChecksum[0] = 72;
+message = "";
+try { list(badChecksum); } catch (e) { message = "" + e; }
+assert(message.includes("tar: bad header checksum at offset 0"));
+
+message = "";
+try { list(ustar.slice(0, 100)); } catch (e) { message = "" + e; }
+assert(message.includes("tar: truncated header at offset 0"));
+
+message = "";
+try { list(ustar.slice(0, 514)); } catch (e) { message = "" + e; }
+assert(message.includes("tar: truncated data for 'hello.txt' at offset 0"));
+
+const badType = ustar.slice();
+badType[156] = 51;
+fixChecksum(badType, 0);
+message = "";
+try { list(badType); } catch (e) { message = "" + e; }
+assert(message.includes("tar: unsupported entry type '3' for 'hello.txt'"));
+
+const badNumber = ustar.slice();
+badNumber[100] = 65;
+message = "";
+try { list(badNumber); } catch (e) { message = "" + e; }
+assert(message.includes("tar: bad numeric field in header at offset 0"));
+
 println("tar ok");
