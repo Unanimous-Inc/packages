@@ -230,6 +230,11 @@ while read -r name version url sha; do
     bad "$tarfile's package.tdm names '$tname', not $name"
     continue
   fi
+  tver=$(tar -xzOf "$tarfile" package.tdm 2>/dev/null | tdm_field version)
+  if [ -n "$tver" ] && [ "$tver" != "$version" ]; then
+    bad "$tarfile's package.tdm names version '$tver', not $version"
+    continue
+  fi
   tentry=$(tarball_entry "$tarfile")
   if [ -z "$tentry" ]; then
     bad "$tarfile declares no entry (loki.toon entry: or package.tdm entry =)"
