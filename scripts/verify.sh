@@ -217,7 +217,11 @@ for manifest in packages/*/package.tdm; do
   pdir=${manifest#packages/}
   pdir=${pdir%/package.tdm}
   pname=$(sed -n 's/^[[:space:]]*name[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" | head -1)
-  pentry=$(sed -n 's/^[[:space:]]*entry[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" | head -1)
+  if [ -f "packages/$pdir/loki.toon" ]; then
+    pentry=$(sed -n 's/^entry:[[:space:]]*//p' "packages/$pdir/loki.toon" | head -1 | sed 's/^"//; s/"$//')
+  else
+    pentry=$(sed -n 's/^[[:space:]]*entry[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" | head -1)
+  fi
   psrc=$(sed -n 's/^[[:space:]]*source[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" | head -1)
   if [ -z "$pname" ]; then
     bad "$manifest declares no name"
