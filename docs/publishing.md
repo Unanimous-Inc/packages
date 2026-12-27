@@ -74,6 +74,12 @@ in the `index.tdm` line it proposes. The catalog CI on receipt:
   equal to the name's line in `claims.tdm`, carries `loki.toon`, and declares no
   legacy install keys (`entry`, `deps`, `require`, `catalog`, `targets`,
   `scripts`, `profiles`, `bin`, `links`);
+- fails unless every `loki.toon` (in a tarball or under `packages/<name>/`)
+  passes its own checks: each `require` row names a claimed package at an exact
+  published version or `rolling` (not resolved against this index when the
+  manifest names another `catalog`), each `bin` path stays inside the package,
+  each `links` name is a bare name and needs a `bin`, and `package.tdm`'s `loki`
+  key (when present) is `loki.toon`;
 - checks **every** entry in `index.tdm`, not only the new one: each must have a
   `dist/` tarball whose bytes hash to the sha256 the line states, a name that
   is lowercase letters, digits, `.`, `_` or `-`, a version that is `X.Y.Z`, and
