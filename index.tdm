@@ -21,4 +21,4 @@ crush  0.1.0  https://github.com/Unanimous-Inc/packages/releases/download/crush-
 #
 #   bell         Unanimous-Inc/bell: package.tdm (entry src/main.tdm), no tag or release
 #   hel          Unanimous-Inc/hel: package.tdm (entry src/index.tdm), no tag or release
-#   discord-tdm  Unanimous-Inc/discord-tdm: no package.tdm, no tag or release
+#   discord-tdm  Unanimous-Inc/discord-tdm: package.tdm (entry src/index.tdm), no tag or release
