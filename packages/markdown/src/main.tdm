@@ -1,0 +1,128 @@
+// Markdown to HTML for Tandem programs.
+//
+// `render` turns a CommonMark subset into HTML: ATX headings, paragraphs,
+// emphasis and strong, code spans, fenced and indented code blocks, links,
+// images and autolinks, bullet and ordered lists (nested, tight and loose),
+// blockquotes, thematic breaks, backslash escapes, entities, hard line breaks
+// and HTML escaping. Raw HTML is escaped as text rather than passed through.
+
+interface Atom {
+  kind: string;
+  text: string;
+  len: number;
+  canOpen: boolean;
+  canClose: boolean;
+}
+
+interface Rendered {
+  html: string;
+  lastParagraph: boolean;
+  firstParagraph: boolean;
+}
+
+interface Heading {
+  level: number;
+  text: string;
+}
+
+interface Fence {
+  ch: string;
+  len: number;
+  indent: number;
+  info: string;
+}
+
+interface Marker {
+  kind: string;
+  ch: string;
+  start: number;
+  indent: number;
+  contentIndent: number;
+  firstText: string;
+}
+
+interface LinkParts {
+  ok: boolean;
+  url: string;
+  title: string;
+  next: number;
+}
+
+interface Scan {
+  text: string;
+  next: number;
+}
+
+interface ListResult {
+  html: string;
+  next: number;
+}
+
+fn isAlnum(ch: string): boolean {
+  const c = ch.charCodeAt(0);
+  return (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
+}
+
+fn isAsciiPunct(ch: string): boolean {
+  const c = ch.charCodeAt(0);
+  if (c >= 33 && c <= 47) return true;
+  if (c >= 58 && c <= 64) return true;
+  if (c >= 91 && c <= 96) return true;
+  if (c >= 123 && c <= 126) return true;
+  return false;
+}
+
+fn isDigits(s: string): boolean {
+  if (s.length === 0) return false;
+  let i = 0;
+  while (i < s.length) {
+    const c = s.charCodeAt(i);
+    if (c < 48 || c > 57) return false;
+    i = i + 1;
+  }
+  return true;
+}
+
+fn isHex(s: string): boolean {
+  if (s.length === 0) return false;
+  let i = 0;
+  while (i < s.length) {
+    const c = s.charCodeAt(i);
+    const ok = (c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102);
+    if (!ok) return false;
+    i = i + 1;
+  }
+  return true;
+}
+
+fn codePointString(cp: number): string {
+  if (cp <= 65535) return String.fromCharCode(cp);
+  const hi = Math.floor((cp - 65536) / 1024) + 55296;
+  const lo = ((cp - 65536) % 1024) + 56320;
+  return String.fromCharCode(hi) + String.fromCharCode(lo);
+}
+
+fn escapeHtml(s: string): string {
+  let out = "";
+  let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === "&") out = out + "&amp;";
+    else if (ch === "<") out = out + "&lt;";
+    else if (ch === ">") out = out + "&gt;";
+    else if (ch === "\"") out = out + "&quot;";
+    else out = out + ch;
+    i = i + 1;
+  }
+  return out;
+}
+
+fn textAtom(html: string): Atom {
+  const a: Atom = { kind: "text", text: html, len: 0, canOpen: false, canClose: false };
+  return a;
+}
+
+fn htmlAtom(html: string): Atom {
+  const a: Atom = { kind: "html", text: html, len: 0, canOpen: false, canClose: false };
+  return a;
+}
