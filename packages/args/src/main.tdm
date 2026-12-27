@@ -81,6 +81,12 @@ export fn given(p: Parsed, name: string): boolean {
 }
 
 fn assign(opt: Option, value: string, values: Record<string, string>, given: Record<string, boolean>): void {
+  if (opt.kind === "number") {
+    const n = Number(value);
+    if (!Number.isFinite(n)) {
+      fail("option '--" + opt.name + "' wants a number, got '" + value + "'");
+    }
+  }
   values[opt.name] = value;
   given[opt.name] = true;
 }

@@ -96,4 +96,9 @@ threw = false;
 try { parse(["--no-profile"], opts); } catch (e) { threw = true; }
 assert(threw);
 
+// a non-number for a number option fails
+threw = false;
+try { parse(["--jobs", "many"], opts); } catch (e) { threw = true; }
+assert(threw);
+
 println("args ok");
