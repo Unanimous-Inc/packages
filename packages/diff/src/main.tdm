@@ -274,3 +274,48 @@ fn buildHunks(edits: Edit[], context: number): Hunk[] {
   }
   return hunks;
 }
+
+fn renderHunk(hunk: Hunk, ta: Text, tb: Text): string {
+  let out = hunkHeader(hunk);
+  let i = 0;
+  while (i < hunk.edits.length) {
+    const e = hunk.edits[i];
+    if (e.op === "=") {
+      out = out + " " + e.text + "\n";
+      const oldNo = lineNoNewline(ta, e.oldLine - 1);
+      const newNo = lineNoNewline(tb, e.newLine - 1);
+      if (oldNo || newNo) out = out + "\\ No newline at end of file\n";
+    } else if (e.op === "-") {
+      out = out + "-" + e.text + "\n";
+      if (lineNoNewline(ta, e.oldLine - 1)) out = out + "\\ No newline at end of file\n";
+    } else {
+      out = out + "+" + e.text + "\n";
+      if (lineNoNewline(tb, e.newLine - 1)) out = out + "\\ No newline at end of file\n";
+    }
+    i = i + 1;
+  }
+  return out;
+}
+
+export fn diffWith(a: string, b: string, fromLabel: string, toLabel: string, context: number): string {
+  if (!Number.isFinite(context) || Math.floor(context) !== context || context < 0) {
+    fail("context must be a whole number of lines");
+  }
+  const ta = splitText(a);
+  const tb = splitText(b);
+  const edits = myers(ta, tb);
+  numberEdits(edits);
+  const hunks = buildHunks(edits, context);
+  if (hunks.length === 0) return "";
+  let out = "--- " + fromLabel + "\n+++ " + toLabel + "\n";
+  let h = 0;
+  while (h < hunks.length) {
+    out = out + renderHunk(hunks[h], ta, tb);
+    h = h + 1;
+  }
+  return out;
+}
+
+export fn diff(a: string, b: string): string {
+  return diffWith(a, b, "a", "b", 3);
+}
