@@ -785,3 +785,81 @@ fn parseListMarker(line: string): Marker {
   const r: Marker = { kind: kind, ch: ch, start: start, indent: ind, contentIndent: contentIndent, firstText: firstText };
   return r;
 }
+
+fn renderList(lines: string[], start: number, first: Marker): ListResult {
+  const kind = first.kind;
+  const ch = first.ch;
+  const indent = first.indent;
+  const items: string[][] = [];
+  let loose = false;
+  let i = start;
+  while (i < lines.length) {
+    const m = parseListMarker(lines[i]);
+    if (m.kind !== kind || m.ch !== ch || m.indent !== indent) break;
+    const itemLines: string[] = [m.firstText];
+    const contentIndent = m.contentIndent;
+    i = i + 1;
+    while (i < lines.length) {
+      const l = lines[i];
+      if (isBlank(l)) {
+        let k = i;
+        while (k < lines.length && isBlank(lines[k])) k = k + 1;
+        if (k >= lines.length) {
+          i = k;
+          break;
+        }
+        const nm = parseListMarker(lines[k]);
+        if (nm.kind === kind && nm.ch === ch && nm.indent === indent) {
+          loose = true;
+          i = k;
+          break;
+        }
+        if (indentOf(lines[k]) >= contentIndent) {
+          loose = true;
+          itemLines.push("");
+          i = i + 1;
+          continue;
+        }
+        i = k;
+        break;
+      }
+      const ind = indentOf(l);
+      if (ind >= contentIndent) {
+        itemLines.push(stripIndent(l, contentIndent));
+        i = i + 1;
+        continue;
+      }
+      const nm = parseListMarker(l);
+      if (nm.kind === kind && nm.ch === ch && nm.indent === indent) break;
+      if (ind === 0 && (nm.kind !== "" || parseHeading(l).level > 0 || isThematicBreak(l) || parseFenceOpen(l).ch !== "" || isQuoteLine(l))) break;
+      itemLines.push(l.trimStart());
+      i = i + 1;
+    }
+    items.push(itemLines);
+    if (i >= lines.length) break;
+    const nm = parseListMarker(lines[i]);
+    if (!(nm.kind === kind && nm.ch === ch && nm.indent === indent)) break;
+  }
+  let out = "";
+  if (kind === "ul") out = "<ul>\n";
+  else if (first.start === 1) out = "<ol>\n";
+  else out = "<ol start=\"" + first.start + "\">\n";
+  let n = 0;
+  while (n < items.length) {
+    const r = renderBlocks(items[n], !loose);
+    if (r.html === "") {
+      out = out + "<li></li>\n";
+    } else if (loose) {
+      out = out + "<li>\n" + r.html + "</li>\n";
+    } else {
+      let content = r.html;
+      if (r.lastParagraph && content.endsWith("\n")) content = content.slice(0, content.length - 1);
+      if (r.firstParagraph) out = out + "<li>" + content + "</li>\n";
+      else out = out + "<li>\n" + content + "</li>\n";
+    }
+    n = n + 1;
+  }
+  out = out + (kind === "ul" ? "</ul>\n" : "</ol>\n");
+  const res: ListResult = { html: out, next: i };
+  return res;
+}
