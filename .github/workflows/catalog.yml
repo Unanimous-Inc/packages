@@ -30,3 +30,9 @@ jobs:
 
       - name: verify the offline cases
         run: sh tests/verify-cases.sh
+
+      - name: check the generated catalog page
+        run: sh scripts/catalog-page.sh --check
+
+      - name: verify the catalog page cases
+        run: sh tests/catalog-page-cases.sh
