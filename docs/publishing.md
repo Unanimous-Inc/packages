@@ -8,8 +8,8 @@ verifies before it is trusted.
 There is no server. A publish is a pull request against `Unanimous-Inc/packages`
 that adds:
 
-- `dist/<name>-<version>.tar.gz` — the package tarball (`package.tdm`, `src/`
-  and `tests/` at the top level),
+- `dist/<name>-<version>.tar.gz` — the package tarball (`package.tdm`,
+  `loki.toon`, `src/` and `tests/` at the top level),
 - one line to `index.tdm`: `<name> <version> <url> <sha256>`,
 - for a name that has no owner yet, one line to `claims.tdm`:
   `<name> <owner>/<repo>`.
@@ -62,11 +62,15 @@ in the `index.tdm` line it proposes. The catalog CI on receipt:
   in the pull request and fails unless it equals the `sha256` on the index line
   for that `<name> <version>`;
 - fails unless the tarball is a readable gzip archive with a top-level
-  `package.tdm`, holds only `package.tdm`, `src/` and `tests/`, names no path
-  that escapes the package directory, and contains no links or special files;
-- fails unless the tarball's `package.tdm` names `<name>`, declares an `entry`
-  that is a file in the tarball, and (for a version this pull request adds)
-  declares a `source` equal to the name's line in `claims.tdm`;
+  `package.tdm`, holds only `package.tdm`, `loki.toon`, `src/` and `tests/`,
+  names no path that escapes the package directory, and contains no links or
+  special files;
+- fails unless the tarball's `package.tdm` names `<name>`, its `entry` (from
+  `loki.toon`, or from `package.tdm` for a legacy tarball) is a file in the
+  tarball, and (for a version this pull request adds) its `package.tdm`
+  declares a `source` equal to the name's line in `claims.tdm`, carries
+  `loki.toon`, and declares no legacy install keys (`entry`, `deps`, `require`,
+  `catalog`, `targets`, `scripts`, `profiles`, `bin`, `links`);
 - checks **every** entry in `index.tdm`, not only the new one: each must have a
   `dist/` tarball whose bytes hash to the sha256 the line states, a name that
   is lowercase letters, digits, `.`, `_` or `-`, a version that is `X.Y.Z`, and
@@ -76,15 +80,16 @@ in the `index.tdm` line it proposes. The catalog CI on receipt:
   `https://github.com/Unanimous-Inc/packages/releases/download/<name>-<version>/<name>-<version>.tar.gz`;
 - fails on a duplicate `<name> <version>`, and unless every entry has a line in
   `claims.tdm`;
-- checks every `packages/<name>/package.tdm` in this repository: it must
-  declare a valid `name` equal to its directory, an `entry` that is a file in
-  that directory, and a `source` equal to the name's claim; its `name`, `entry`
-  and (when the tarball declares one) `source` must agree with the latest
-  published tarball for that name.
+- checks every `packages/<name>/` in this repository: `package.tdm` must
+  declare a valid `name` equal to its directory, a `source` equal to the name's
+  claim, and no legacy install keys; `loki.toon` must sit beside it with an
+  `entry` that is a file in that directory; its `name`, `entry` and (when the
+  tarball declares one) `source` must agree with the latest published tarball
+  for that name.
 
-The seeded `ansi` and `semver` 0.1.0 tarballs predate the `source` field in
-`package.tdm`; their `claims.tdm` lines are the owner of record, and every new
-publish must carry `source`. A mismatch means the pull request is refused.
+The seeded `ansi`, `semver` and `args` 0.1.0 tarballs predate `loki.toon` (and
+`ansi`/`semver` predate `source` in `package.tdm`); their `claims.tdm` lines are
+the owner of record, and every new publish must carry `loki.toon` and `source`. A mismatch means the pull request is refused.
 Consumers repeat the hash check at install time (`loki install` refuses a
 tarball whose bytes do not hash to the index's sha256 before unpacking it).
 
@@ -107,7 +112,7 @@ loki publish 0.2.0 --dry-run   # print the tarball, sha256 and lines; send nothi
 ```
 
 It needs `source` in `package.tdm`, `gh` signed in (`gh auth login` — GitHub's
-device flow), and nothing else. It tars `package.tdm`, `src/` and `tests/`,
+device flow), and nothing else. It tars `package.tdm`, `loki.toon`, `src/` and `tests/`,
 computes the sha256, forks `Unanimous-Inc/packages` when you have no fork yet,
 adds the tarball, the `index.tdm` line and (for a new name) the `claims.tdm`
 line on a branch of the fork, and opens the pull request with the hash already

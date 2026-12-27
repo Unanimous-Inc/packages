@@ -13,7 +13,8 @@ name version url sha256
 
 Four packages are published today. The first three live in `packages/`; crush is
 published from its own repository, `Unanimous-Inc/crush`, and its tarball is a
-cut of that repository's package tree (`package.tdm`, `src/`, `tests/`):
+cut of that repository's package tree (`package.tdm`, `loki.toon`, `src/`,
+`tests/`):
 
 - **ansi** — SGR styling for a terminal: bold, dim, italic, underline, the usual
   eight colours, 256-colour foreground and background, and `strip` to take
@@ -42,10 +43,24 @@ A package joins the index once a release carries its
 `<name>-<version>.tar.gz`; the index line takes that file's sha256 and nothing
 is guessed before it exists.
 
-Each package lives under `packages/<name>/` as `package.tdm`, `src/`, `tests/`,
-typechecked with `tandem check tests/<name>.tdm`. A release named for the
-package (`ansi-0.1.0`) carries `ansi-0.1.0.tar.gz`; the index line's sha256 is
-the hash of that exact file.
+Each package lives under `packages/<name>/` as `package.tdm`, `loki.toon`,
+`src/`, `tests/`, typechecked with `tandem check tests/<name>.tdm`. A release
+named for the package (`ansi-0.2.0`) carries `ansi-0.2.0.tar.gz`; the index
+line's sha256 is the hash of that exact file.
+
+## Manifests
+
+A package is two files in its root:
+
+- `package.tdm` — metadata: `name`, `version`, `source` (the GitHub `owner/repo`
+  that owns the name), `compiler` (the minimum Tandem version) and `loki` (the
+  path to the loki manifest, normally `"loki.toon"`).
+- `loki.toon` — TOON holding `entry`, `deps`, `require`, `catalog`, `targets`,
+  `profiles`, `scripts`, `bin` and `links`.
+
+`tandem check tests/<name>.tdm` typechecks a package's tests; `loki` reads both
+files. The 0.2.0 releases of ansi, semver and args carry `loki.toon`; their
+0.1.0 tarballs predate the split and remain in the index for older loki.
 
 ## Verification
 
@@ -55,20 +70,23 @@ pull request and push to `main`. It checks:
 - every `index.tdm` line: a lowercase package name, an `X.Y.Z` version, an
   `https` URL naming `<name>-<version>.tar.gz`, a `dist/` tarball whose bytes
   hash to the recorded sha256, and a line in `claims.tdm`;
-- every tarball: a readable gzip holding only `package.tdm`, `src/` and
-  `tests/`, no escaping paths or links, and a `package.tdm` whose `name` is the
-  package, whose `entry` is a file in the tarball, and whose `source` (when
-  present) is `owner/repo`;
-- every `packages/<name>/package.tdm`: its name matches its directory, its
-  entry exists, its source matches the claim, and it agrees with the latest
-  published tarball;
-- on a pull request: a new version's tarball declares `source` equal to the
-  claim, the author owns the claimed repository, and a moved claim carries the
-  current owner's `/transfer approve` or approving review.
+- every tarball: a readable gzip holding only `package.tdm`, `loki.toon`,
+  `src/` and `tests/`, no escaping paths or links, and a `package.tdm` whose
+  `name` is the package and whose `source` (when present) is `owner/repo`; the
+  `entry` comes from `loki.toon` when the tarball carries one and from
+  `package.tdm` for a legacy tarball, and must be a file in the tarball;
+- every `packages/<name>/`: `package.tdm` declares a name matching its
+  directory and a source matching the claim, with no legacy install keys;
+  `loki.toon` sits beside it and its `entry` exists; the manifest agrees with
+  the latest published tarball;
+- on a pull request: a new version's tarball carries `loki.toon`, its
+  `package.tdm` declares `source` equal to the claim and no legacy install keys,
+  the author owns the claimed repository, and a moved claim carries the current
+  owner's `/transfer approve` or approving review.
 
-The seeded `ansi` and `semver` 0.1.0 tarballs predate `source` in `package.tdm`;
-their `claims.tdm` lines are the owner of record, and every new publish must
-carry `source`.
+The seeded `ansi`, `semver` and `args` 0.1.0 tarballs predate `loki.toon` (and
+`ansi`/`semver` predate `source` in `package.tdm`); their `claims.tdm` lines are
+the owner of record, and every new publish must carry `loki.toon` and `source`.
 
 The offline cases run the same script against a throwaway catalog and a stub
 `gh`:
