@@ -271,3 +271,346 @@ fn normalizePath(p: string): string {
   if (s === ".") return "";
   return s;
 }
+
+fn readEntries(archive: number[], withData: boolean): Parsed[] {
+  const entries: Parsed[] = [];
+  let off = 0;
+  let paxPath = "";
+  let paxLink = "";
+  let paxSize = -1;
+  let paxMtime = 0;
+  let paxHasMtime = false;
+  let gnuPath = "";
+  let gnuLink = "";
+  while (off < archive.length) {
+    if (off + 512 > archive.length) fail("truncated header at offset " + off);
+    if (isZeroBlock(archive, off)) break;
+    const h = parseHeader(archive, off);
+    const dataOff = off + 512;
+    const t = h.typeflag;
+    if (t === 120 || t === 103) {
+      if (dataOff + h.size > archive.length) fail("truncated data for '" + h.name + "' at offset " + off);
+      if (t === 120) {
+        const p = parsePax(archive, dataOff, h.size);
+        if (p.path !== "") paxPath = p.path;
+        if (p.link !== "") paxLink = p.link;
+        if (p.size >= 0) paxSize = p.size;
+        if (p.hasMtime) {
+          paxMtime = p.mtime;
+          paxHasMtime = true;
+        }
+      }
+      off = dataOff + h.size + pad512(h.size);
+      continue;
+    }
+    if (t === 76) {
+      if (dataOff + h.size > archive.length) fail("truncated data for '" + h.name + "' at offset " + off);
+      gnuPath = cstr(archive, dataOff, h.size);
+      off = dataOff + h.size + pad512(h.size);
+      continue;
+    }
+    if (t === 75) {
+      if (dataOff + h.size > archive.length) fail("truncated data for '" + h.name + "' at offset " + off);
+      gnuLink = cstr(archive, dataOff, h.size);
+      off = dataOff + h.size + pad512(h.size);
+      continue;
+    }
+    let kind = "";
+    if (t === 0 || t === 48 || t === 55) kind = "file";
+    else if (t === 49) kind = "hardlink";
+    else if (t === 50) kind = "symlink";
+    else if (t === 53) kind = "dir";
+    else fail("unsupported entry type '" + String.fromCharCode(t) + "' for '" + h.name + "'");
+    let size = h.size;
+    if (paxSize >= 0) size = paxSize;
+    if (dataOff + size > archive.length) fail("truncated data for '" + h.name + "' at offset " + off);
+    let path = h.name;
+    if (h.isUstar && h.prefix !== "") path = h.prefix + "/" + path;
+    if (paxPath !== "") path = paxPath;
+    if (gnuPath !== "") path = gnuPath;
+    let link = h.link;
+    if (paxLink !== "") link = paxLink;
+    if (gnuLink !== "") link = gnuLink;
+    let mtime = h.mtime;
+    if (paxHasMtime) mtime = paxMtime;
+    const norm = normalizePath(path);
+    if (norm !== "") {
+      let data: number[] = [];
+      if (kind === "file" && withData) data = archive.slice(dataOff, dataOff + size);
+      const e: Parsed = { path: norm, kind: kind, size: size, mode: h.mode, mtime: mtime, link: link, data: data };
+      entries.push(e);
+    }
+    paxPath = "";
+    paxLink = "";
+    paxSize = -1;
+    paxMtime = 0;
+    paxHasMtime = false;
+    gnuPath = "";
+    gnuLink = "";
+    off = dataOff + size + pad512(size);
+  }
+  return entries;
+}
+
+export fn list(archive: number[]): FileInfo[] {
+  const entries = readEntries(archive, false);
+  const out: FileInfo[] = [];
+  let i = 0;
+  while (i < entries.length) {
+    const e = entries[i];
+    const f: FileInfo = { path: e.path, kind: e.kind, size: e.size, mode: e.mode, mtime: e.mtime, link: e.link };
+    out.push(f);
+    i = i + 1;
+  }
+  return out;
+}
+
+export fn extract(archive: number[]): Entry[] {
+  const entries = readEntries(archive, true);
+  const out: Entry[] = [];
+  let i = 0;
+  while (i < entries.length) {
+    const e = entries[i];
+    const x: Entry = { path: e.path, kind: e.kind, data: e.data, mode: e.mode, mtime: e.mtime, link: e.link };
+    out.push(x);
+    i = i + 1;
+  }
+  return out;
+}
+
+export fn read(archive: number[], path: string): number[] {
+  const want = normalizePath(path);
+  const entries = readEntries(archive, true);
+  let i = 0;
+  while (i < entries.length) {
+    const e = entries[i];
+    if (e.path === want) {
+      if (e.kind !== "file") fail("'" + want + "' is not a file");
+      return e.data;
+    }
+    i = i + 1;
+  }
+  fail("no entry named '" + want + "'");
+  return [];
+}
+
+fn octalField(value: number, digits: number): number[] {
+  const out: number[] = [];
+  let i = 0;
+  while (i < digits) {
+    out.push(0);
+    i = i + 1;
+  }
+  let v = value;
+  let pos = digits - 2;
+  while (pos >= 0) {
+    out[pos] = 48 + (v % 8);
+    v = Math.floor(v / 8);
+    pos = pos - 1;
+  }
+  if (v > 0) fail("create: value " + value + " does not fit in " + (digits - 1) + " octal digits");
+  return out;
+}
+
+fn writeHeader(out: number[], name: string, mode: number, size: number, mtime: number, typeflag: number, link: string, prefix: string): void {
+  const start = out.length;
+  let i = 0;
+  while (i < 512) {
+    out.push(0);
+    i = i + 1;
+  }
+  const nameBytes = utf8Encode(name);
+  let k = 0;
+  while (k < 100 && k < nameBytes.length) {
+    out[start + k] = nameBytes[k];
+    k = k + 1;
+  }
+  const modeBytes = octalField(mode, 8);
+  k = 0;
+  while (k < 8) {
+    out[start + 100 + k] = modeBytes[k];
+    k = k + 1;
+  }
+  const uidBytes = octalField(0, 8);
+  k = 0;
+  while (k < 8) {
+    out[start + 108 + k] = uidBytes[k];
+    k = k + 1;
+  }
+  const gidBytes = octalField(0, 8);
+  k = 0;
+  while (k < 8) {
+    out[start + 116 + k] = gidBytes[k];
+    k = k + 1;
+  }
+  const sizeBytes = octalField(size, 12);
+  k = 0;
+  while (k < 12) {
+    out[start + 124 + k] = sizeBytes[k];
+    k = k + 1;
+  }
+  const mtimeBytes = octalField(mtime, 12);
+  k = 0;
+  while (k < 12) {
+    out[start + 136 + k] = mtimeBytes[k];
+    k = k + 1;
+  }
+  k = 0;
+  while (k < 8) {
+    out[start + 148 + k] = 32;
+    k = k + 1;
+  }
+  out[start + 156] = typeflag;
+  const linkBytes = utf8Encode(link);
+  k = 0;
+  while (k < 100 && k < linkBytes.length) {
+    out[start + 157 + k] = linkBytes[k];
+    k = k + 1;
+  }
+  out[start + 257] = 117;
+  out[start + 258] = 115;
+  out[start + 259] = 116;
+  out[start + 260] = 97;
+  out[start + 261] = 114;
+  out[start + 262] = 0;
+  out[start + 263] = 48;
+  out[start + 264] = 48;
+  const prefixBytes = utf8Encode(prefix);
+  k = 0;
+  while (k < 155 && k < prefixBytes.length) {
+    out[start + 345 + k] = prefixBytes[k];
+    k = k + 1;
+  }
+  let sum = 0;
+  k = 0;
+  while (k < 512) {
+    sum = sum + out[start + k];
+    k = k + 1;
+  }
+  const chk = octalField(sum, 7);
+  k = 0;
+  while (k < 7) {
+    out[start + 148 + k] = chk[k];
+    k = k + 1;
+  }
+  out[start + 155] = 32;
+}
+
+fn writeData(out: number[], data: number[]): void {
+  let i = 0;
+  while (i < data.length) {
+    out.push(data[i] & 255);
+    i = i + 1;
+  }
+  const pad = pad512(data.length);
+  i = 0;
+  while (i < pad) {
+    out.push(0);
+    i = i + 1;
+  }
+}
+
+fn paxRecord(key: string, value: string): string {
+  const body = " " + key + "=" + value + "\n";
+  const bodyLen = utf8Encode(body).length;
+  let digits = 1;
+  let total = bodyLen + 1;
+  while (true) {
+    total = bodyLen + digits;
+    const d = String(total).length;
+    if (d === digits) break;
+    digits = d;
+  }
+  return String(total) + body;
+}
+
+fn splitUstarName(name: string): Split {
+  const comps = name.split("/");
+  let i = 1;
+  while (i < comps.length) {
+    let prefix = "";
+    let k = 0;
+    while (k < i) {
+      if (k > 0) prefix = prefix + "/";
+      prefix = prefix + comps[k];
+      k = k + 1;
+    }
+    let rest = "";
+    k = i;
+    while (k < comps.length) {
+      if (k > i) rest = rest + "/";
+      rest = rest + comps[k];
+      k = k + 1;
+    }
+    if (utf8Encode(prefix).length <= 155 && utf8Encode(rest).length <= 100) {
+      const r: Split = { ok: true, prefix: prefix, name: rest };
+      return r;
+    }
+    i = i + 1;
+  }
+  const r: Split = { ok: false, prefix: "", name: "" };
+  return r;
+}
+
+export fn create(entries: Entry[]): number[] {
+  const out: number[] = [];
+  let i = 0;
+  while (i < entries.length) {
+    const e = entries[i];
+    const kind = e.kind;
+    if (kind !== "file" && kind !== "dir" && kind !== "symlink" && kind !== "hardlink") {
+      fail("create: entry '" + e.path + "' has unsupported kind '" + kind + "'");
+    }
+    const path = normalizePath(e.path);
+    if (path === "") fail("create: entry path is empty");
+    if (path.startsWith("/")) fail("create: entry path '" + e.path + "' is absolute");
+    const comps = path.split("/");
+    let c = 0;
+    while (c < comps.length) {
+      if (comps[c] === "..") fail("create: entry path '" + e.path + "' contains '..'");
+      c = c + 1;
+    }
+    let headerName = path;
+    if (kind === "dir") headerName = path + "/";
+    let data: number[] = [];
+    if (kind === "file") data = e.data;
+    let link = "";
+    if (kind === "symlink" || kind === "hardlink") link = e.link;
+    let typeflag = 48;
+    if (kind === "dir") typeflag = 53;
+    else if (kind === "symlink") typeflag = 50;
+    else if (kind === "hardlink") typeflag = 49;
+    let mode = Math.floor(e.mode) % 4096;
+    if (mode < 0) mode = mode + 4096;
+    let mtime = Math.floor(e.mtime);
+    if (mtime < 0) mtime = 0;
+    let pax = "";
+    let nameField = headerName;
+    let prefixField = "";
+    if (utf8Encode(headerName).length > 100) {
+      const split = splitUstarName(headerName);
+      if (split.ok) {
+        prefixField = split.prefix;
+        nameField = split.name;
+      } else {
+        pax = pax + paxRecord("path", headerName);
+      }
+    }
+    if (utf8Encode(link).length > 100) {
+      pax = pax + paxRecord("linkpath", link);
+    }
+    if (pax !== "") {
+      const payload = utf8Encode(pax);
+      writeHeader(out, "././@PaxHeader", 0, payload.length, 0, 120, "", "");
+      writeData(out, payload);
+    }
+    writeHeader(out, nameField, mode, data.length, mtime, typeflag, link, prefixField);
+    writeData(out, data);
+    i = i + 1;
+  }
+  let total = out.length + 1024;
+  const rem = total % 10240;
+  if (rem !== 0) total = total + (10240 - rem);
+  while (out.length < total) out.push(0);
+  return out;
+}
