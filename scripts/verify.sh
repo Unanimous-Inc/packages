@@ -360,6 +360,9 @@ for manifest in packages/*/package.tdm; do
     bad "$manifest names source $psrc, but claims.tdm gives $pname to $csource"
   fi
   pver=$(awk -v n="$pname" '$1 == n { print $2 }' "$tmp/index" | sort -V | tail -1)
+  if [ -n "$pver" ] && [ "$pver_decl" != "$pver" ]; then
+    bad "$manifest names version $pver_decl, but the latest published version is $pver"
+  fi
   if [ -n "$pver" ]; then
     ptar="dist/$pname-$pver.tar.gz"
     if [ -f "$ptar" ]; then
