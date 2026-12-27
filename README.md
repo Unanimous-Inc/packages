@@ -78,6 +78,11 @@ pull request and push to `main`. It checks:
   legacy tarball, and must be a file in the tarball; every target `sources`
   entry in `loki.toon` is a file in the tarball and every `roots` entry is a
   directory in it;
+- every `loki.toon` (in a tarball or under `packages/<name>/`): each `require`
+  row names a claimed package at an exact published version or `rolling` (not
+  resolved against this index when the manifest names another `catalog`), each
+  `bin` path stays inside the package, each `links` name is a bare name and
+  needs a `bin`, and `package.tdm`'s `loki` key (when present) is `loki.toon`;
 - every `packages/<name>/`: `package.tdm` declares a name matching its
   directory, a valid `version` equal to the latest published version and a
   source matching the claim, with no legacy install keys; `loki.toon` sits
