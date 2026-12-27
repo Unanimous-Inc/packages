@@ -1,6 +1,6 @@
 # semver: parse and order X.Y.Z versions, with an optional -prerelease suffix.
 name     = "semver"
-version  = "0.2.0"
+version  = "0.3.0"
 compiler = "4.9.100"
 source   = "Unanimous-Inc/packages"
 loki     = "loki.toon"
