@@ -11,7 +11,7 @@ manifest, and checks the pull request author against the name's claim.
 name version url sha256
 ```
 
-Eight packages are published today. The first seven live in `packages/`; crush is
+Nine packages are published today. The first eight live in `packages/`; crush is
 published from its own repository, `Unanimous-Inc/crush`, and its 0.1.0 tarball
 is a legacy cut of that repository's package tree (`package.tdm`, `src/`,
 `tests/`); its next release carries `loki.toon`:
@@ -42,6 +42,10 @@ is a legacy cut of that repository's package tree (`package.tdm`, `src/`,
   `v5`, `validate`, `version`, `variant`, `parse`, `stringify`, `compare`, the
   `NIL` and `MAX` constants and the four `NAMESPACE_*` UUIDs; `import { v4,
   v5, validate } from "uuid"`.
+- **yaml** — parse YAML 1.2 documents into plain objects and arrays: block
+  mappings and sequences, flow collections, plain and quoted scalars, literal
+  and folded block scalars, comments and the core schema; `import { parse } from
+  "yaml"`.
 - **crush** — a lossless compressor: its own `.cr` container with an LZ engine
   and a command line; a project can `import { compress, extract, list, verify }
   from "crush"`.
@@ -77,9 +81,9 @@ A package is two files in its root:
 
 `tandem check tests/<name>.tdm` typechecks a package's tests; `loki` reads both
 files. The 0.2.0 releases of ansi, semver and args, semver 0.3.0, and the
-0.1.0 releases of toml, datetime, csv and uuid carry `loki.toon`; the 0.1.0
-tarballs of ansi, semver and args predate the split and remain in the index
-for older loki.
+0.1.0 releases of toml, datetime, csv, uuid and yaml carry `loki.toon`; the
+0.1.0 tarballs of ansi, semver and args predate the split and remain in the
+index for older loki.
 
 ## Verification
 
