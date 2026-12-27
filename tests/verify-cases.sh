@@ -795,5 +795,66 @@ else
   bad "in-repo malformed version gave status $status" "$out"
 fi
 
+# 56. a tarball whose loki.toon target source is missing fails
+base_state
+sed -i 's|sources\[1\]: src/lib.tdm|sources[1]: src/missing.tdm|' "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names target source 'src/missing.tdm', which is not a file in the tarball"; then
+  ok "a tarball whose target source is missing fails"
+else
+  bad "tarball missing target source gave status $status" "$out"
+fi
+
+# 57. a tarball whose loki.toon target root is missing fails
+base_state
+sed -i 's|sources\[1\]: src/lib.tdm|sources[1]: src/lib.tdm\n    roots[1]: missing|' "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names target root 'missing', which is not a directory in the tarball"; then
+  ok "a tarball whose target root is missing fails"
+else
+  bad "tarball missing target root gave status $status" "$out"
+fi
+
+# 58. a tarball whose loki.toon target source escapes the package directory fails
+base_state
+sed -i 's|sources\[1\]: src/lib.tdm|sources[1]: ../outside.tdm|' "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names target source '../outside.tdm', which is outside the package directory"; then
+  ok "a tarball whose target source escapes the package directory fails"
+else
+  bad "tarball escaping target source gave status $status" "$out"
+fi
+
+# 59. a tarball whose loki.toon lists two target sources passes when both exist
+base_state
+printf 'export fn y(): number { return 3; }\n' > "$work/src/src/extra.tdm"
+sed -i 's|sources\[1\]: src/lib.tdm|sources[2]: src/lib.tdm,src/extra.tdm|' "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 0 ]; then
+  ok "a tarball whose loki.toon lists two existing target sources passes"
+else
+  bad "two-source target gave status $status" "$out"
+fi
+
+# 60. a block-form TOON list for target sources passes
+base_state
+printf 'entry: src/lib.tdm\ndeps: []\ntargets[1]:\n  - name: lib\n    kind: library\n    sources[1]:\n      - src/lib.tdm\n' > "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 0 ]; then
+  ok "a block-form TOON list for target sources passes"
+else
+  bad "block-form target sources gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
