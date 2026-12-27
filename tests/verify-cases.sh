@@ -706,5 +706,29 @@ else
   bad "in-repo legacy key gave status $status" "$out"
 fi
 
+# 49. a tarball whose package.tdm version differs from the index line fails
+base_state
+sed -i 's|^version = "0.1.0"|version = "0.2.0"|' "$work/src/package.tdm"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names version '0.2.0', not 0.1.0"; then
+  ok "a tarball whose version differs from the index line fails"
+else
+  bad "tarball version mismatch gave status $status" "$out"
+fi
+
+# 50. a seeded tarball with no version passes the static check
+base_state
+sed -i '/^version /d' "$work/src/package.tdm"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 0 ]; then
+  ok "a seeded tarball with no version passes the static check"
+else
+  bad "versionless seeded tarball gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
