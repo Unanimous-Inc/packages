@@ -480,6 +480,80 @@ fn parseKey(raw: string, line: number): string {
   return t;
 }
 
+fn parseBlockScalar(p: Parser, header: string, parentIndent: number, line: number): string {
+  const style = header[0];
+  let chomp = "";
+  let explicit = 0;
+  let i = 1;
+  while (i < header.length) {
+    const ch = header[i];
+    if (ch === "-" || ch === "+") {
+      if (chomp !== "") fail(line, "repeated chomping indicator in a block scalar");
+      chomp = ch;
+    } else if (ch >= "1" && ch <= "9") {
+      if (explicit !== 0) fail(line, "repeated indentation indicator in a block scalar");
+      explicit = ch.charCodeAt(0) - 48;
+    } else {
+      fail(line, "unexpected character '" + ch + "' in a block scalar header");
+    }
+    i = i + 1;
+  }
+  let contentIndent = -1;
+  if (explicit > 0) contentIndent = parentIndent + explicit;
+  const rawLines: string[] = [];
+  while (p.pos < p.lines.length) {
+    const l = p.lines[p.pos];
+    if (l.text === "") {
+      rawLines.push("");
+      p.pos = p.pos + 1;
+      continue;
+    }
+    if (contentIndent < 0) {
+      if (l.indent <= parentIndent) break;
+      contentIndent = l.indent;
+    }
+    if (l.indent < contentIndent) break;
+    rawLines.push(spaces(l.indent - contentIndent) + l.text);
+    p.pos = p.pos + 1;
+  }
+  let trail = 0;
+  while (rawLines.length > 0 && rawLines[rawLines.length - 1] === "") {
+    rawLines.pop();
+    trail = trail + 1;
+  }
+  if (rawLines.length === 0) {
+    if (chomp === "+") return "\n".repeat(trail);
+    return "";
+  }
+  let out = "";
+  if (style === "|") {
+    out = rawLines.join("\n");
+  } else {
+    let j = 0;
+    while (j < rawLines.length) {
+      const cur = rawLines[j];
+      if (cur === "") {
+        out = out + "\n";
+        j = j + 1;
+        continue;
+      }
+      if (out !== "" && !out.endsWith("\n")) {
+        const prev = rawLines[j - 1];
+        if (prev.startsWith(" ") || cur.startsWith(" ")) {
+          out = out + "\n";
+        } else {
+          out = out + " ";
+        }
+      }
+      out = out + cur;
+      j = j + 1;
+    }
+  }
+  if (chomp === "-") return out;
+  if (chomp === "+") return out + "\n" + "\n".repeat(trail);
+  return out + "\n";
+}
+
 fn parseInlineValue(p: Parser, text: string, line: number, parentIndent: number): any {
   if (text.startsWith("[") || text.startsWith("{")) return parseFlowValue(p, text, line);
   if (text.startsWith("|") || text.startsWith(">")) return parseBlockScalar(p, text, parentIndent, line);
