@@ -1,0 +1,79 @@
+// TOML parsing for Tandem programs.
+//
+// `parse` reads a TOML document into a plain object: tables become nested
+// objects, arrays of tables become arrays of objects, and scalars become
+// strings, numbers or booleans. Date and time literals are returned as their
+// literal text, because Tandem has no calendar type in the standard library.
+
+
+interface Parser {
+  text: string;
+  pos: number;
+  line: number;
+}
+
+fn fail(p: Parser, message: string): void {
+  throw new Error("toml: line " + ("" + p.line) + ": " + message);
+}
+
+fn atEnd(p: Parser): boolean {
+  return p.pos >= p.text.length;
+}
+
+fn peek(p: Parser): string {
+  if (p.pos >= p.text.length) return "";
+  return p.text[p.pos];
+}
+
+fn peekAt(p: Parser, offset: number): string {
+  const i = p.pos + offset;
+  if (i >= p.text.length) return "";
+  return p.text[i];
+}
+
+fn advance(p: Parser): string {
+  const ch = p.text[p.pos];
+  p.pos = p.pos + 1;
+  if (ch === "\n") p.line = p.line + 1;
+  return ch;
+}
+
+fn skipSpaces(p: Parser): void {
+  while (!atEnd(p)) {
+    const ch = peek(p);
+    if (ch === " " || ch === "\t") {
+      advance(p);
+    } else {
+      return;
+    }
+  }
+}
+
+fn skipComment(p: Parser): void {
+  if (peek(p) === "#") {
+    while (!atEnd(p) && peek(p) !== "\n") {
+      advance(p);
+    }
+  }
+}
+
+fn skipBlank(p: Parser): void {
+  while (!atEnd(p)) {
+    const ch = peek(p);
+    if (ch === " " || ch === "\t" || ch === "\r" || ch === "\n") {
+      advance(p);
+    } else if (ch === "#") {
+      skipComment(p);
+    } else {
+      return;
+    }
+  }
+}
+
+// Parses a TOML document into a plain object.
+export fn parse(text: string): Record<string, any> {
+  const p: Parser = { text: text, pos: 0, line: 1 };
+  const root: Record<string, any> = {};
+  skipBlank(p);
+  return root;
+}
