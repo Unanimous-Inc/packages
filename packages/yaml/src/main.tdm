@@ -466,3 +466,114 @@ fn parseFlowValue(p: Parser, first: string, line: number): any {
   if (f.pos < f.text.length) fail(line, "unexpected text after a flow collection");
   return v;
 }
+
+fn parseKey(raw: string, line: number): string {
+  const t = raw.trim();
+  if (t === "") fail(line, "empty mapping key");
+  if (t.startsWith("\"") || t.startsWith("'")) {
+    const f: Flow = { text: t, pos: 0, line: line };
+    const s = flowQuoted(f);
+    flowSkip(f);
+    if (f.pos < f.text.length) fail(line, "unexpected text after a quoted key");
+    return s;
+  }
+  return t;
+}
+
+fn parseInlineValue(p: Parser, text: string, line: number, parentIndent: number): any {
+  if (text.startsWith("[") || text.startsWith("{")) return parseFlowValue(p, text, line);
+  if (text.startsWith("|") || text.startsWith(">")) return parseBlockScalar(p, text, parentIndent, line);
+  if (text.startsWith("&") || text.startsWith("*")) fail(line, "anchors and aliases are not supported");
+  if (text.startsWith("!")) fail(line, "tags are not supported");
+  if (text.startsWith("\"") || text.startsWith("'")) {
+    const f: Flow = { text: text, pos: 0, line: line };
+    const s = flowQuoted(f);
+    flowSkip(f);
+    if (f.pos < f.text.length) fail(line, "unexpected text after a quoted scalar");
+    return s;
+  }
+  return parsePlain(text);
+}
+
+fn parseMap(p: Parser, indent: number): Record<string, any> {
+  const map: Record<string, any> = {};
+  while (true) {
+    skipBlank(p);
+    if (p.pos >= p.lines.length) break;
+    const l = p.lines[p.pos];
+    if (l.indent < indent) break;
+    if (l.indent === 0 && (l.text === "---" || l.text === "...")) break;
+    if (l.indent > indent) fail(l.line, "unexpected indentation");
+    const text = stripComment(l.text);
+    if (isSeqItem(text)) fail(l.line, "a sequence item cannot sit at the same indentation as a mapping key");
+    const colon = findKeyColon(text);
+    if (colon < 0) fail(l.line, "expected 'key: value'");
+    const key = parseKey(text.slice(0, colon), l.line);
+    const rest = text.slice(colon + 1).trim();
+    if (map[key] !== undefined) fail(l.line, "duplicate key '" + key + "'");
+    p.pos = p.pos + 1;
+    let value: any = null;
+    if (rest === "") {
+      skipBlank(p);
+      if (p.pos < p.lines.length && p.lines[p.pos].indent > indent) {
+        value = parseBlock(p);
+      } else if (p.pos < p.lines.length && p.lines[p.pos].indent === indent && isSeqItem(stripComment(p.lines[p.pos].text))) {
+        value = parseSeq(p, indent);
+      }
+    } else {
+      value = parseInlineValue(p, rest, l.line, indent);
+    }
+    map[key] = value;
+  }
+  return map;
+}
+
+fn parseSeq(p: Parser, indent: number): any[] {
+  const out: any[] = [];
+  while (true) {
+    skipBlank(p);
+    if (p.pos >= p.lines.length) break;
+    const l = p.lines[p.pos];
+    if (l.indent < indent) break;
+    if (l.indent === 0 && (l.text === "---" || l.text === "...")) break;
+    if (l.indent > indent) fail(l.line, "unexpected indentation");
+    const text = stripComment(l.text);
+    if (!isSeqItem(text)) break;
+    let rest = "";
+    if (text.length > 1) rest = text.slice(1).trim();
+    p.pos = p.pos + 1;
+    if (rest === "") {
+      skipBlank(p);
+      if (p.pos < p.lines.length && p.lines[p.pos].indent > indent) {
+        out.push(parseBlock(p));
+      } else {
+        out.push(null);
+      }
+      continue;
+    }
+    const flowStart = rest.startsWith("[") || rest.startsWith("{");
+    if (isSeqItem(rest) || (!flowStart && findKeyColon(rest) >= 0)) {
+      const synth: Line = { indent: indent + 2, text: rest, line: l.line };
+      p.lines.splice(p.pos, 0, synth);
+      out.push(parseBlock(p));
+      continue;
+    }
+    out.push(parseInlineValue(p, rest, l.line, indent));
+  }
+  return out;
+}
+
+fn parseBlock(p: Parser): any {
+  skipBlank(p);
+  if (p.pos >= p.lines.length) return null;
+  const l = p.lines[p.pos];
+  const text = stripComment(l.text);
+  if (isSeqItem(text)) return parseSeq(p, l.indent);
+  if (text.startsWith("[") || text.startsWith("{")) {
+    p.pos = p.pos + 1;
+    return parseFlowValue(p, text, l.line);
+  }
+  if (findKeyColon(text) >= 0) return parseMap(p, l.indent);
+  p.pos = p.pos + 1;
+  return parseInlineValue(p, text, l.line, l.indent);
+}
