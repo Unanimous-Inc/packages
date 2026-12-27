@@ -1,0 +1,6 @@
+# ini: parse and write INI configuration files.
+name     = "ini"
+version  = "0.1.0"
+compiler = "4.13.0"
+source   = "Unanimous-Inc/packages"
+loki     = "loki.toon"
