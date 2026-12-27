@@ -378,6 +378,12 @@ else
         bad "pull request publishes $ename $eversion but its tarball has no loki.toon"
         continue
       fi
+      legacy=$(tar -xzOf "$tarfile" package.tdm 2>/dev/null \
+        | awk '/^[[:space:]]*(entry|deps|require|catalog|targets|scripts|profiles|bin|links)[[:space:]]*=/ { sub(/^[[:space:]]*/, ""); sub(/[[:space:]]*=.*/, ""); print; exit }')
+      if [ -n "$legacy" ]; then
+        bad "pull request publishes $ename $eversion with legacy key '$legacy' in package.tdm; install information belongs in loki.toon"
+        continue
+      fi
     fi
     if verify_author "$author" "$csource"; then
       ok "author $author $va_why: publishes $ename $eversion"
