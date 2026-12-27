@@ -413,3 +413,50 @@ export fn satisfies(version: string, range: string): boolean {
   }
   return false;
 }
+
+fn sortVersions(versions: string[]): string[] {
+  const out: string[] = [];
+  for (const v of versions) {
+    let i = 0;
+    while (i < out.length && compare(out[i], v) <= 0) i = i + 1;
+    out.push(v);
+    let j = out.length - 1;
+    while (j > i) {
+      out[j] = out[j - 1];
+      j = j - 1;
+    }
+    out[i] = v;
+  }
+  return out;
+}
+
+// Every version in `versions` that satisfies `range`, sorted ascending.
+export fn satisfying(versions: string[], range: string): string[] {
+  const sets = parseRange(range);
+  const out: string[] = [];
+  for (const version of versions) {
+    const v = parse(version);
+    let ok = false;
+    for (const set of sets) {
+      if (testSet(set, v)) ok = true;
+    }
+    if (ok) out.push(version);
+  }
+  return sortVersions(out);
+}
+
+// The highest version in `versions` that satisfies `range`, or null when none
+// does.
+export fn maxSatisfying(versions: string[], range: string): string | null {
+  const matches = satisfying(versions, range);
+  if (matches.length === 0) return null;
+  return matches[matches.length - 1];
+}
+
+// The lowest version in `versions` that satisfies `range`, or null when none
+// does.
+export fn minSatisfying(versions: string[], range: string): string | null {
+  const matches = satisfying(versions, range);
+  if (matches.length === 0) return null;
+  return matches[0];
+}
