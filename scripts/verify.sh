@@ -247,6 +247,27 @@ for manifest in packages/*/package.tdm; do
   elif [ "$csource" != "$psrc" ]; then
     bad "$manifest names source $psrc, but claims.tdm gives $pname to $csource"
   fi
+  pver=$(awk -v n="$pname" '$1 == n { print $2 }' "$tmp/index" | sort -V | tail -1)
+  if [ -n "$pver" ]; then
+    ptar="dist/$pname-$pver.tar.gz"
+    if [ -f "$ptar" ]; then
+      tname=$(tar -xzOf "$ptar" package.tdm 2>/dev/null \
+        | sed -n 's/^[[:space:]]*name[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
+      tentry=$(tar -xzOf "$ptar" package.tdm 2>/dev/null \
+        | sed -n 's/^[[:space:]]*entry[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
+      tsource=$(tar -xzOf "$ptar" package.tdm 2>/dev/null \
+        | sed -n 's/^[[:space:]]*source[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
+      if [ "$tname" != "$pname" ]; then
+        bad "$manifest names $pname, but the latest tarball $ptar names '$tname'"
+      fi
+      if [ "$tentry" != "$pentry" ]; then
+        bad "$manifest names entry $pentry, but the latest tarball $ptar names '$tentry'"
+      fi
+      if [ -n "$tsource" ] && [ "$tsource" != "$psrc" ]; then
+        bad "$manifest names source $psrc, but the latest tarball $ptar names '$tsource'"
+      fi
+    fi
+  fi
 done
 
 # ---- who is the author? ------------------------------------------------------
