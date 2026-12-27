@@ -863,3 +863,150 @@ fn renderList(lines: string[], start: number, first: Marker): ListResult {
   const res: ListResult = { html: out, next: i };
   return res;
 }
+
+fn renderBlocks(lines: string[], tight: boolean): Rendered {
+  let out = "";
+  let lastParagraph = false;
+  let firstParagraph = false;
+  let anyBlock = false;
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (isBlank(line)) {
+      i = i + 1;
+      continue;
+    }
+    const h = parseHeading(line);
+    if (h.level > 0) {
+      out = out + "<h" + h.level + ">" + inline(h.text) + "</h" + h.level + ">\n";
+      lastParagraph = false;
+      anyBlock = true;
+      i = i + 1;
+      continue;
+    }
+    if (isThematicBreak(line)) {
+      out = out + "<hr />\n";
+      lastParagraph = false;
+      anyBlock = true;
+      i = i + 1;
+      continue;
+    }
+    const fence = parseFenceOpen(line);
+    if (fence.ch !== "") {
+      let j = i + 1;
+      let content = "";
+      while (j < lines.length && !isFenceClose(lines[j], fence)) {
+        content = content + escapeHtml(stripIndent(lines[j], fence.indent)) + "\n";
+        j = j + 1;
+      }
+      if (j < lines.length) j = j + 1;
+      let lang = "";
+      if (fence.info !== "") {
+        const sp = fence.info.indexOf(" ");
+        lang = sp < 0 ? fence.info : fence.info.slice(0, sp);
+      }
+      if (lang !== "") out = out + "<pre><code class=\"language-" + escapeHtml(lang) + "\">" + content + "</code></pre>\n";
+      else out = out + "<pre><code>" + content + "</code></pre>\n";
+      lastParagraph = false;
+      anyBlock = true;
+      i = j;
+      continue;
+    }
+    if (indentOf(line) >= 4) {
+      let j = i;
+      const codeLines: string[] = [];
+      while (j < lines.length) {
+        if (isBlank(lines[j])) {
+          codeLines.push("");
+          j = j + 1;
+          continue;
+        }
+        if (indentOf(lines[j]) >= 4) {
+          codeLines.push(stripIndent(lines[j], 4));
+          j = j + 1;
+          continue;
+        }
+        break;
+      }
+      while (codeLines.length > 0 && codeLines[codeLines.length - 1] === "") codeLines.pop();
+      let content = "";
+      let k = 0;
+      while (k < codeLines.length) {
+        content = content + escapeHtml(codeLines[k]) + "\n";
+        k = k + 1;
+      }
+      out = out + "<pre><code>" + content + "</code></pre>\n";
+      lastParagraph = false;
+      anyBlock = true;
+      i = j;
+      continue;
+    }
+    if (isQuoteLine(line)) {
+      const inner: string[] = [];
+      let j = i;
+      while (j < lines.length) {
+        if (isQuoteLine(lines[j])) {
+          inner.push(stripQuote(lines[j]));
+          j = j + 1;
+          continue;
+        }
+        if (isBlank(lines[j])) break;
+        if (parseHeading(lines[j]).level > 0 || isThematicBreak(lines[j]) || parseFenceOpen(lines[j]).ch !== "" || parseListMarker(lines[j]).kind !== "") break;
+        inner.push(lines[j]);
+        j = j + 1;
+      }
+      const r = renderBlocks(inner, false);
+      out = out + "<blockquote>\n" + r.html + "</blockquote>\n";
+      lastParagraph = false;
+      anyBlock = true;
+      i = j;
+      continue;
+    }
+    const marker = parseListMarker(line);
+    if (marker.kind !== "") {
+      const list = renderList(lines, i, marker);
+      out = out + list.html;
+      lastParagraph = false;
+      anyBlock = true;
+      i = list.next;
+      continue;
+    }
+    const para: string[] = [line.trimStart()];
+    let j = i + 1;
+    while (j < lines.length) {
+      const l = lines[j];
+      if (isBlank(l)) break;
+      if (parseHeading(l).level > 0) break;
+      if (isThematicBreak(l)) break;
+      if (parseFenceOpen(l).ch !== "") break;
+      if (isQuoteLine(l)) break;
+      if (parseListMarker(l).kind !== "") break;
+      para.push(l.trimStart());
+      j = j + 1;
+    }
+    let text = "";
+    let k = 0;
+    while (k < para.length) {
+      if (k > 0) text = text + "\n";
+      text = text + para[k];
+      k = k + 1;
+    }
+    if (tight) out = out + inline(text) + "\n";
+    else out = out + "<p>" + inline(text) + "</p>\n";
+    if (!anyBlock) firstParagraph = true;
+    anyBlock = true;
+    lastParagraph = true;
+    i = j;
+  }
+  const r: Rendered = { html: out, lastParagraph: lastParagraph, firstParagraph: firstParagraph };
+  return r;
+}
+
+export fn render(text: string): string {
+  let t = text.split("\r\n").join("\n");
+  t = t.split("\r").join("\n");
+  const lines = t.split("\n");
+  if (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
+  const r = renderBlocks(lines, false);
+  return r.html;
+}
