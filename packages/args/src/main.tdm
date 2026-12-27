@@ -219,3 +219,38 @@ export fn parse(argv: string[], options: Option[]): Parsed {
   }
   return { flags: flags, values: values, lists: lists, positionals: positionals, given: given };
 }
+
+fn labelFor(o: Option): string {
+  let label = "";
+  if (o.short.length > 0) {
+    label = "-" + o.short + ", ";
+  }
+  label = label + "--" + o.name;
+  if (o.kind === "string" || o.kind === "number" || o.kind === "list") {
+    label = label + " <value>";
+  }
+  return label;
+}
+
+// Renders the option list as help text: one line per option, aligned on the
+// widest label, with the default named when the option has one.
+export fn usage(program: string, options: Option[]): string {
+  const lines: string[] = [];
+  lines.push("Usage: " + program + " [options] [--] [args...]");
+  let width = 0;
+  for (const o of options) {
+    const label = labelFor(o);
+    if (label.length > width) width = label.length;
+  }
+  for (const o of options) {
+    const label = labelFor(o);
+    let line = "  " + label;
+    while (line.length < width + 4) line = line + " ";
+    line = line + o.help;
+    if (o.def.length > 0) {
+      line = line + " (default: " + o.def + ")";
+    }
+    lines.push(line);
+  }
+  return lines.join("\n");
+}
