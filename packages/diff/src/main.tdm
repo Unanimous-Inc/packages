@@ -72,3 +72,99 @@ fn sameLine(ta: Text, ia: number, tb: Text, ib: number): boolean {
   if (ta.lines[ia] !== tb.lines[ib]) return false;
   return lineNoNewline(ta, ia) === lineNoNewline(tb, ib);
 }
+
+fn myers(ta: Text, tb: Text): Edit[] {
+  const a = ta.lines;
+  const b = tb.lines;
+  const n = a.length;
+  const m = b.length;
+  const edits: Edit[] = [];
+  if (n === 0 && m === 0) return edits;
+  if (n === 0) {
+    let i = 0;
+    while (i < m) {
+      edits.push(edit("+", b[i]));
+      i = i + 1;
+    }
+    return edits;
+  }
+  if (m === 0) {
+    let i = 0;
+    while (i < n) {
+      edits.push(edit("-", a[i]));
+      i = i + 1;
+    }
+    return edits;
+  }
+  const max = n + m;
+  const offset = max;
+  const size = 2 * max + 1;
+  let v: number[] = [];
+  let i = 0;
+  while (i < size) {
+    v.push(0);
+    i = i + 1;
+  }
+  const trace: number[][] = [];
+  let d = 0;
+  let found = false;
+  while (d <= max && !found) {
+    trace.push(v.slice(0));
+    let k = -d;
+    while (k <= d) {
+      let x = 0;
+      if (k === -d || (k !== d && v[offset + k - 1] < v[offset + k + 1])) {
+        x = v[offset + k + 1];
+      } else {
+        x = v[offset + k - 1] + 1;
+      }
+      let y = x - k;
+      while (x < n && y < m && sameLine(ta, x, tb, y)) {
+        x = x + 1;
+        y = y + 1;
+      }
+      v[offset + k] = x;
+      if (x >= n && y >= m) {
+        found = true;
+        break;
+      }
+      k = k + 2;
+    }
+    d = d + 1;
+  }
+  let x = n;
+  let y = m;
+  let dd = trace.length - 1;
+  while (dd > 0) {
+    const vv = trace[dd];
+    const k = x - y;
+    let prevK = 0;
+    if (k === -dd || (k !== dd && vv[offset + k - 1] < vv[offset + k + 1])) {
+      prevK = k + 1;
+    } else {
+      prevK = k - 1;
+    }
+    const prevX = vv[offset + prevK];
+    const prevY = prevX - prevK;
+    while (x > prevX && y > prevY) {
+      x = x - 1;
+      y = y - 1;
+      edits.push(edit("=", a[x]));
+    }
+    if (x === prevX) {
+      y = y - 1;
+      edits.push(edit("+", b[y]));
+    } else {
+      x = x - 1;
+      edits.push(edit("-", a[x]));
+    }
+    dd = dd - 1;
+  }
+  while (x > 0 && y > 0) {
+    x = x - 1;
+    y = y - 1;
+    edits.push(edit("=", a[x]));
+  }
+  edits.reverse();
+  return edits;
+}
