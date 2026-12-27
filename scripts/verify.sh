@@ -247,6 +247,7 @@ toon_require() {
 check_requires() {
   cr_where=$1
   cr_file=$2
+  cr_catalog=$(sed -n 's/^[[:space:]]*catalog:[[:space:]]*//p' "$cr_file" | head -1 | sed 's/^"//; s/"$//')
   toon_require < "$cr_file" > "$tmp/requires"
   while IFS="$(printf '\t')" read -r rname rver; do
     if [ -z "$rname" ]; then
@@ -264,6 +265,20 @@ check_requires() {
     if [ "$rver" != "rolling" ] && ! valid_version "$rver"; then
       bad "$cr_where requires $rname at '$rver', which is not X.Y.Z or rolling"
       continue
+    fi
+    if [ -n "$cr_catalog" ]; then
+      continue
+    fi
+    if [ -z "$(claim_of "$rname")" ]; then
+      bad "$cr_where requires $rname, which claims.tdm does not name"
+      continue
+    fi
+    if ! awk -v n="$rname" '$1 == n { found = 1 } END { exit !found }' "$tmp/index"; then
+      bad "$cr_where requires $rname, which index.tdm does not publish"
+      continue
+    fi
+    if [ "$rver" != "rolling" ] && ! awk -v n="$rname" -v v="$rver" '$1 == n && $2 == v { found = 1 } END { exit !found }' "$tmp/index"; then
+      bad "$cr_where requires $rname $rver, which index.tdm does not publish"
     fi
   done < "$tmp/requires"
 }
