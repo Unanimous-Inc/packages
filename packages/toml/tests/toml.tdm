@@ -66,4 +66,40 @@ assert(doc["inf"] === Number("1e999"));
 assert(doc["ninf"] === Number("-1e999"));
 assert(doc["nan"] !== doc["nan"]);
 
+// arrays: empty, inline, multiline with trailing comma, nested, mixed
+doc = parse("empty = []\nlist = [1, 2, 3]\nmulti = [\n  \"a\",\n  \"b\", # comment\n]\nnested = [[1, 2], [3]]\nmixed = [1, \"two\", true]\n");
+assert(doc["empty"].length === 0);
+assert(doc["list"].join(",") === "1,2,3");
+assert(doc["multi"].join(",") === "a,b");
+assert(doc["nested"][1][0] === 3);
+assert(doc["mixed"][1] === "two");
+assert(doc["mixed"][2] === true);
+
+// inline tables, including nested tables and arrays
+doc = parse("point = { x = 1, y = 2 }\nnested = { a = { b = \"c\" }, d = [1, 2] }\n");
+assert(doc["point"]["x"] === 1);
+assert(doc["point"]["y"] === 2);
+assert(doc["nested"]["a"]["b"] === "c");
+assert(doc["nested"]["d"][1] === 2);
+
+// tables and nested tables
+doc = parse("[server]\nhost = \"localhost\"\nport = 8080\n\n[server.tls]\nenabled = true\n\n[client]\nretries = 3\n");
+assert(doc["server"]["host"] === "localhost");
+assert(doc["server"]["port"] === 8080);
+assert(doc["server"]["tls"]["enabled"] === true);
+assert(doc["client"]["retries"] === 3);
+
+// arrays of tables
+doc = parse("[[products]]\nname = \"hammer\"\nsku = 738594937\n\n[[products]]\nname = \"nail\"\nsku = 284758393\n");
+assert(doc["products"].length === 2);
+assert(doc["products"][0]["name"] === "hammer");
+assert(doc["products"][1]["sku"] === 284758393);
+
+// nested arrays of tables attach to the last element of the parent array
+doc = parse("[[fruits]]\nname = \"apple\"\n[[fruits.varieties]]\nname = \"red delicious\"\n[[fruits.varieties]]\nname = \"granny smith\"\n[[fruits]]\nname = \"banana\"\n");
+assert(doc["fruits"].length === 2);
+assert(doc["fruits"][0]["varieties"].length === 2);
+assert(doc["fruits"][0]["varieties"][1]["name"] === "granny smith");
+assert(doc["fruits"][1]["name"] === "banana");
+
 println("toml ok");
