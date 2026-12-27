@@ -43,3 +43,39 @@ fn maskFor(prefix: number, bitPos: number): number {
   if (prefix <= bitPos) return 0;
   return 255 - ((1 << (8 - (prefix - bitPos))) - 1);
 }
+
+export fn parseIPv4(s: string): number[] {
+  const parts = s.split(".");
+  if (parts.length !== 4) fail("invalid IPv4 address '" + s + "': expected 4 octets");
+  const out: number[] = [];
+  let i = 0;
+  while (i < 4) {
+    const p = parts[i];
+    if (p.length === 0) fail("invalid IPv4 address '" + s + "': empty octet");
+    if (p.length > 1 && p[0] === "0") fail("invalid IPv4 address '" + s + "': octet '" + p + "' has a leading zero");
+    let v = 0;
+    let j = 0;
+    while (j < p.length) {
+      if (!isDigit(p[j])) fail("invalid IPv4 address '" + s + "': octet '" + p + "' is not a number");
+      v = v * 10 + (p.charCodeAt(j) - 48);
+      j = j + 1;
+    }
+    if (v > 255) fail("invalid IPv4 address '" + s + "': octet '" + p + "' is out of range");
+    out.push(v);
+    i = i + 1;
+  }
+  return out;
+}
+
+export fn formatIPv4(bytes: number[]): string {
+  if (bytes.length !== 4) fail("formatIPv4 expects 4 bytes, got " + bytes.length);
+  let out = "";
+  let i = 0;
+  while (i < 4) {
+    checkByte(bytes[i], i);
+    if (i > 0) out = out + ".";
+    out = out + bytes[i];
+    i = i + 1;
+  }
+  return out;
+}
