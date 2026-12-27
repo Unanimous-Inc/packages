@@ -252,3 +252,116 @@ fn expandTilde(p: Partial): Comparator[] {
   out.push(comp("<", p.major, p.minor + 1, 0, ""));
   return out;
 }
+
+fn expandOp(op: string, p: Partial): Comparator[] {
+  const out: Comparator[] = [];
+  if (op === "=") return expandX(p);
+  if (op === ">=") {
+    if (p.majorX) {
+      out.push(comp(">=", 0, 0, 0, ""));
+      return out;
+    }
+    out.push(comp(">=", p.major, p.minor, p.patch, p.pre));
+    return out;
+  }
+  if (op === ">") {
+    if (p.majorX) {
+      out.push(comp("<", 0, 0, 0, ""));
+      return out;
+    }
+    if (p.minorX) {
+      out.push(comp(">=", p.major + 1, 0, 0, ""));
+      return out;
+    }
+    if (p.patchX) {
+      out.push(comp(">=", p.major, p.minor + 1, 0, ""));
+      return out;
+    }
+    out.push(comp(">", p.major, p.minor, p.patch, p.pre));
+    return out;
+  }
+  if (op === "<") {
+    if (p.majorX) {
+      out.push(comp("<", 0, 0, 0, ""));
+      return out;
+    }
+    out.push(comp("<", p.major, p.minor, p.patch, p.pre));
+    return out;
+  }
+  if (op === "<=") {
+    if (p.majorX) {
+      out.push(comp(">=", 0, 0, 0, ""));
+      return out;
+    }
+    if (p.minorX) {
+      out.push(comp("<", p.major + 1, 0, 0, ""));
+      return out;
+    }
+    if (p.patchX) {
+      out.push(comp("<", p.major, p.minor + 1, 0, ""));
+      return out;
+    }
+    out.push(comp("<=", p.major, p.minor, p.patch, p.pre));
+    return out;
+  }
+  throw new Error("semver: unknown range operator '" + op + "'");
+}
+
+fn expandHyphen(left: Partial, right: Partial): Comparator[] {
+  const out: Comparator[] = [];
+  if (left.majorX) {
+    out.push(comp(">=", 0, 0, 0, ""));
+  } else {
+    out.push(comp(">=", left.major, left.minor, left.patch, left.pre));
+  }
+  if (right.majorX) {
+    return out;
+  }
+  if (right.minorX) {
+    out.push(comp("<", right.major + 1, 0, 0, ""));
+    return out;
+  }
+  if (right.patchX) {
+    out.push(comp("<", right.major, right.minor + 1, 0, ""));
+    return out;
+  }
+  out.push(comp("<=", right.major, right.minor, right.patch, right.pre));
+  return out;
+}
+
+fn expandToken(token: string): Comparator[] {
+  if (token.startsWith("^")) return expandCaret(parsePartial(token.slice(1)));
+  if (token.startsWith("~")) return expandTilde(parsePartial(token.slice(1)));
+  if (token.startsWith(">=")) return expandOp(">=", parsePartial(token.slice(2)));
+  if (token.startsWith("<=")) return expandOp("<=", parsePartial(token.slice(2)));
+  if (token.startsWith(">")) return expandOp(">", parsePartial(token.slice(1)));
+  if (token.startsWith("<")) return expandOp("<", parsePartial(token.slice(1)));
+  if (token.startsWith("=")) return expandOp("=", parsePartial(token.slice(1)));
+  return expandX(parsePartial(token));
+}
+
+fn parseSet(text: string): Comparator[] {
+  const tokens = splitWhitespace(text);
+  if (tokens.length === 0) throw new Error("semver: empty range set");
+  if (tokens.length === 3 && tokens[1] === "-") {
+    return expandHyphen(parsePartial(tokens[0]), parsePartial(tokens[2]));
+  }
+  const out: Comparator[] = [];
+  for (const token of tokens) {
+    if (token === "-") throw new Error("semver: '-' needs a version on each side in '" + text + "'");
+    const comps = expandToken(token);
+    for (const c of comps) out.push(c);
+  }
+  return out;
+}
+
+fn parseRange(range: string): Comparator[][] {
+  const sets: Comparator[][] = [];
+  const parts = range.split("||");
+  for (const part of parts) {
+    const trimmed = trim(part);
+    if (trimmed.length === 0) throw new Error("semver: empty range set in '" + range + "'");
+    sets.push(parseSet(trimmed));
+  }
+  return sets;
+}
