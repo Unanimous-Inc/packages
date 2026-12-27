@@ -1,7 +1,6 @@
 # ansi: SGR styling for a terminal, with no dependencies.
 name     = "ansi"
-entry    = "src/main.tdm"
+version  = "0.2.0"
 compiler = "4.9.100"
-deps     = []
-require  = []
 source   = "Unanimous-Inc/packages"
+loki     = "loki.toon"
