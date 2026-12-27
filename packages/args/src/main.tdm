@@ -109,9 +109,18 @@ export fn parse(argv: string[], options: Option[]): Parsed {
   }
 
   let i = 0;
+  let endOfOptions = false;
   while (i < argv.length) {
     const word = argv[i];
     i = i + 1;
+    if (endOfOptions) {
+      positionals.push(word);
+      continue;
+    }
+    if (word === "--") {
+      endOfOptions = true;
+      continue;
+    }
     if (word.startsWith("--")) {
       let body = word.slice(2);
       let inline = "";
@@ -122,12 +131,21 @@ export fn parse(argv: string[], options: Option[]): Parsed {
         body = body.slice(0, eq);
         hasInline = true;
       }
-      const opt = findLong(options, body);
+      let negated = false;
+      let name = body;
+      if (body.startsWith("no-") && body.length > 3) {
+        const candidate = findLong(options, body.slice(3));
+        if (candidate !== null && candidate.kind === "bool") {
+          negated = true;
+          name = body.slice(3);
+        }
+      }
+      const opt = findLong(options, name);
       if (opt === null) {
         fail("unknown option '--" + body + "'");
       }
       if (opt.kind === "bool") {
-        flags[opt.name] = true;
+        flags[opt.name] = !negated;
         given[opt.name] = true;
         continue;
       }
