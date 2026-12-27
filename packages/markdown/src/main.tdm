@@ -457,3 +457,113 @@ fn resolveEmphasis(atoms: Atom[]): string {
   }
   return out;
 }
+
+fn inline(text: string): string {
+  const atoms: Atom[] = [];
+  let i = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === "\\") {
+      if (i + 1 < text.length && isAsciiPunct(text[i + 1])) {
+        atoms.push(textAtom(escapeHtml(text[i + 1])));
+        i = i + 2;
+        continue;
+      }
+      atoms.push(textAtom("\\"));
+      i = i + 1;
+      continue;
+    }
+    if (ch === "`") {
+      const r = codeSpanAt(text, i);
+      atoms.push(htmlAtom(r.text));
+      i = r.next;
+      continue;
+    }
+    if (ch === "&") {
+      const r = entityAt(text, i);
+      atoms.push(textAtom(r.text));
+      i = r.next;
+      continue;
+    }
+    if (ch === "<") {
+      const r = autolinkAt(text, i);
+      atoms.push(htmlAtom(r.text));
+      i = r.next;
+      continue;
+    }
+    if (ch === "!" && i + 1 < text.length && text[i + 1] === "[") {
+      const close = findCloseBracket(text, i + 1);
+      if (close >= 0 && close + 1 < text.length && text[close + 1] === "(") {
+        const tail = parseLinkTail(text, close + 1);
+        if (tail.ok) {
+          const label = text.slice(i + 2, close);
+          let html = "<img src=\"" + escapeHtml(tail.url) + "\" alt=\"" + escapeHtml(plainText(label)) + "\"";
+          if (tail.title !== "") html = html + " title=\"" + escapeHtml(tail.title) + "\"";
+          html = html + " />";
+          atoms.push(htmlAtom(html));
+          i = tail.next;
+          continue;
+        }
+      }
+      atoms.push(textAtom("!"));
+      i = i + 1;
+      continue;
+    }
+    if (ch === "[") {
+      const close = findCloseBracket(text, i);
+      if (close >= 0 && close + 1 < text.length && text[close + 1] === "(") {
+        const tail = parseLinkTail(text, close + 1);
+        if (tail.ok) {
+          const label = text.slice(i + 1, close);
+          let html = "<a href=\"" + escapeHtml(tail.url) + "\"";
+          if (tail.title !== "") html = html + " title=\"" + escapeHtml(tail.title) + "\"";
+          html = html + ">" + inline(label) + "</a>";
+          atoms.push(htmlAtom(html));
+          i = tail.next;
+          continue;
+        }
+      }
+      atoms.push(textAtom("["));
+      i = i + 1;
+      continue;
+    }
+    if (ch === "*" || ch === "_") {
+      let n = 0;
+      while (i + n < text.length && text[i + n] === ch) n = n + 1;
+      const prev = i > 0 ? text[i - 1] : "";
+      const next = i + n < text.length ? text[i + n] : "";
+      let canOpen = next !== "" && next !== " " && next !== "\t" && next !== "\n";
+      let canClose = prev !== "" && prev !== " " && prev !== "\t" && prev !== "\n";
+      if (ch === "_") {
+        if (prev !== "" && isAlnum(prev)) canOpen = false;
+        if (next !== "" && isAlnum(next)) canClose = false;
+      }
+      const a: Atom = { kind: "delim", text: ch, len: n, canOpen: canOpen, canClose: canClose };
+      atoms.push(a);
+      i = i + n;
+      continue;
+    }
+    if (ch === "\n") {
+      const last = atoms.length - 1;
+      if (last >= 1 && atoms[last].kind === "text" && atoms[last].text === " " && atoms[last - 1].kind === "text" && atoms[last - 1].text === " ") {
+        atoms.pop();
+        atoms.pop();
+        atoms.push(htmlAtom("<br />\n"));
+        i = i + 1;
+        continue;
+      }
+      if (last >= 0 && atoms[last].kind === "text" && atoms[last].text === "\\") {
+        atoms.pop();
+        atoms.push(htmlAtom("<br />\n"));
+        i = i + 1;
+        continue;
+      }
+      atoms.push(textAtom("\n"));
+      i = i + 1;
+      continue;
+    }
+    atoms.push(textAtom(escapeHtml(ch)));
+    i = i + 1;
+  }
+  return resolveEmphasis(atoms);
+}
