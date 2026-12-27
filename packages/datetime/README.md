@@ -43,3 +43,18 @@ optional offset.
 - `dayOfWeek(dt)` — ISO weekday, 1 (Monday) to 7 (Sunday).
 - `dayOfYear(dt)` — 1 to 366.
 - `isoWeek(dt)` — `{ year, week }` in ISO 8601 week numbering.
+
+## Notes
+
+- All arithmetic is UTC; there is no local timezone or DST handling. Shift a
+  value for a fixed offset with `addMinutes`.
+- `parseIso` requires at least a date; a time needs `HH:MM`, seconds and
+  milliseconds are optional, and a fraction is padded to milliseconds.
+- Malformed input throws an `Error` whose message starts with `datetime:`.
+
+## Tests
+
+```
+tandem check tests/datetime.tdm
+tandem run tests/datetime.tdm
+```
