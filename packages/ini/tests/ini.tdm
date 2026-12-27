@@ -1,0 +1,44 @@
+import { parse, stringify, get, has, section, Ini } from "../src/main.tdm";
+
+// sections, keys, values, comments and both delimiters
+const text = `# a comment
+; another comment
+[server]
+host = localhost
+port: 8080
+url = https://example.com/?a=1&b=2
+empty =
+[paths]
+data = /var/lib/app
+log = /var/log/app
+`;
+const doc = parse(text);
+assert(Object.keys(doc.sections).join(",") === "server,paths");
+assert(get(doc, "server", "host") === "localhost");
+assert(get(doc, "server", "port") === "8080");
+assert(get(doc, "server", "url") === "https://example.com/?a=1&b=2");
+assert(get(doc, "server", "empty") === "");
+assert(get(doc, "paths", "data") === "/var/lib/app");
+assert(get(doc, "paths", "log") === "/var/log/app");
+assert(has(doc, "server", "host"));
+assert(!has(doc, "server", "missing"));
+assert(!has(doc, "missing", "host"));
+assert(section(doc, "server")["port"] === "8080");
+assert(Object.keys(section(doc, "paths")).join(",") === "data,log");
+assert(Object.keys(doc.globals).length === 0);
+
+// keys before the first section are globals
+const withGlobals = parse(`name = app
+version = 1
+[server]
+host = example.com
+`);
+assert(get(withGlobals, "", "name") === "app");
+assert(get(withGlobals, "", "version") === "1");
+assert(has(withGlobals, "", "name"));
+assert(!has(withGlobals, "", "missing"));
+assert(withGlobals.globals["name"] === "app");
+assert(get(withGlobals, "server", "host") === "example.com");
+
+
+println("ini ok");
