@@ -93,6 +93,13 @@ total_packages=$(wc -l < "$tmp/published" | tr -d ' ')
       printf '\n'
     done < "$tmp/published"
   fi
+  if [ -s "$tmp/unpublished" ]; then
+    printf '## Claimed, not published yet\n\n'
+    while read -r name owner; do
+      printf -- '- **%s** — `%s`\n' "$name" "$owner"
+    done < "$tmp/unpublished"
+    printf '\n'
+  fi
 } > "$tmp/page"
 
 case "$mode" in
