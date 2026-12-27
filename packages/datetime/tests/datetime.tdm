@@ -1,0 +1,14 @@
+import { fromParts, isLeapYear, daysInMonth } from "../src/main.tdm";
+
+// construction
+const dt = fromParts(2024, 3, 5, 7, 8, 9, 42);
+assert(dt.year === 2024 && dt.month === 3 && dt.day === 5);
+assert(dt.hour === 7 && dt.minute === 8 && dt.second === 9 && dt.millisecond === 42);
+assert(isLeapYear(2024) === true && isLeapYear(2023) === false);
+assert(daysInMonth(2024, 2) === 29 && daysInMonth(2023, 2) === 28);
+
+let threw = false;
+try { fromParts(2023, 2, 29, 0, 0, 0, 0); } catch (e) { threw = true; }
+assert(threw);
+
+println("datetime ok");

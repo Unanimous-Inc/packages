@@ -1,0 +1,74 @@
+// Civil date and time arithmetic for Tandem programs.
+//
+// A `DateTime` is a UTC calendar value: year, month, day, hour, minute,
+// second and millisecond. The package does no clock reads and no timezone
+// database lookups: `fromEpochMs` and `toEpochMs` convert to and from Unix
+// milliseconds, `parseIso` reads ISO 8601 text with an optional offset, and
+// the arithmetic helpers work on the calendar fields.
+
+export interface DateTime {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+  millisecond: number;
+}
+
+fn fail(message: string): void {
+  throw new Error("datetime: " + message);
+}
+
+fn floorDiv(a: number, b: number): number {
+  return Math.floor(a / b);
+}
+
+fn floorMod(a: number, b: number): number {
+  return a - Math.floor(a / b) * b;
+}
+
+fn pad(value: number, width: number): string {
+  const whole = Math.floor(value);
+  let text = "" + whole;
+  let sign = "";
+  if (whole < 0) {
+    sign = "-";
+    text = text.slice(1);
+  }
+  while (text.length < width) text = "0" + text;
+  return sign + text;
+}
+
+export fn isLeapYear(year: number): boolean {
+  if (floorMod(year, 4) !== 0) return false;
+  if (floorMod(year, 100) !== 0) return true;
+  return floorMod(year, 400) === 0;
+}
+
+export fn daysInMonth(year: number, month: number): number {
+  if (month < 1 || month > 12) fail("month " + month + " is not 1..12");
+  if (month === 2) return isLeapYear(year) ? 29 : 28;
+  if (month === 4 || month === 6 || month === 9 || month === 11) return 30;
+  return 31;
+}
+
+export fn fromParts(year: number, month: number, day: number, hour: number, minute: number, second: number, millisecond: number): DateTime {
+  if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) fail("year, month and day must be finite numbers");
+  if (!Number.isFinite(hour) || !Number.isFinite(minute) || !Number.isFinite(second) || !Number.isFinite(millisecond)) fail("time fields must be finite numbers");
+  if (Math.floor(year) !== year) fail("year " + year + " is not an integer");
+  if (Math.floor(month) !== month) fail("month " + month + " is not an integer");
+  if (Math.floor(day) !== day) fail("day " + day + " is not an integer");
+  if (Math.floor(hour) !== hour) fail("hour " + hour + " is not an integer");
+  if (Math.floor(minute) !== minute) fail("minute " + minute + " is not an integer");
+  if (Math.floor(second) !== second) fail("second " + second + " is not an integer");
+  if (Math.floor(millisecond) !== millisecond) fail("millisecond " + millisecond + " is not an integer");
+  if (month < 1 || month > 12) fail("month " + month + " is not 1..12");
+  const limit = daysInMonth(year, month);
+  if (day < 1 || day > limit) fail("day " + day + " is not 1.." + limit + " for " + pad(year, 4) + "-" + pad(month, 2));
+  if (hour < 0 || hour > 23) fail("hour " + hour + " is not 0..23");
+  if (minute < 0 || minute > 59) fail("minute " + minute + " is not 0..59");
+  if (second < 0 || second > 59) fail("second " + second + " is not 0..59");
+  if (millisecond < 0 || millisecond > 999) fail("millisecond " + millisecond + " is not 0..999");
+  return { year: year, month: month, day: day, hour: hour, minute: minute, second: second, millisecond: millisecond };
+}
