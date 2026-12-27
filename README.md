@@ -3,9 +3,9 @@
 The catalog `loki` resolves against: `index.tdm` names every published package
 version, its tarball and that tarball's sha256; `claims.tdm` names the GitHub
 repository that owns each package name. `scripts/verify.sh` (run by
-`.github/workflows/catalog.yml` on every pull request) recomputes every
-tarball's sha256 from `dist/` and checks the pull request author against the
-name's claim.
+`.github/workflows/catalog.yml` on every pull request and push to `main`)
+recomputes every tarball's sha256 from `dist/`, checks each tarball's layout and
+manifest, and checks the pull request author against the name's claim.
 
 ```
 name version url sha256
@@ -42,6 +42,39 @@ Each package lives under `packages/<name>/` as `package.tdm`, `src/`, `tests/`,
 typechecked with `tandem check tests/<name>.tdm`. A release named for the
 package (`ansi-0.1.0`) carries `ansi-0.1.0.tar.gz`; the index line's sha256 is
 the hash of that exact file.
+
+## Verification
+
+`scripts/verify.sh` is the gate, run by `.github/workflows/catalog.yml` on every
+pull request and push to `main`. It checks:
+
+- every `index.tdm` line: a lowercase package name, an `X.Y.Z` version, an
+  `https` URL naming `<name>-<version>.tar.gz`, a `dist/` tarball whose bytes
+  hash to the recorded sha256, and a line in `claims.tdm`;
+- every tarball: a readable gzip holding only `package.tdm`, `src/` and
+  `tests/`, no escaping paths or links, and a `package.tdm` whose `name` is the
+  package, whose `entry` is a file in the tarball, and whose `source` (when
+  present) is `owner/repo`;
+- every `packages/<name>/package.tdm`: its name matches its directory, its
+  entry exists, its source matches the claim, and it agrees with the latest
+  published tarball;
+- on a pull request: a new version's tarball declares `source` equal to the
+  claim, the author owns the claimed repository, and a moved claim carries the
+  current owner's `/transfer approve` or approving review.
+
+The seeded `ansi` and `semver` 0.1.0 tarballs predate `source` in `package.tdm`;
+their `claims.tdm` lines are the owner of record, and every new publish must
+carry `source`.
+
+The offline cases run the same script against a throwaway catalog and a stub
+`gh`:
+
+```
+sh tests/verify-cases.sh
+```
+
+CI runs both `scripts/verify.sh` and `tests/verify-cases.sh` on every pull
+request and push to `main`.
 
 ## Publishing
 

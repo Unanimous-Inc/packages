@@ -61,16 +61,41 @@ in the `index.tdm` line it proposes. The catalog CI on receipt:
 - recomputes `sha256sum dist/<name>-<version>.tar.gz` from the bytes committed
   in the pull request and fails unless it equals the `sha256` on the index line
   for that `<name> <version>`;
-- fails unless the tarball has a top-level `package.tdm`, names no path that
-  escapes the package directory, and that manifest's `name` equals `<name>`;
+- fails unless the tarball is a readable gzip archive with a top-level
+  `package.tdm`, holds only `package.tdm`, `src/` and `tests/`, names no path
+  that escapes the package directory, and contains no links or special files;
+- fails unless the tarball's `package.tdm` names `<name>`, declares an `entry`
+  that is a file in the tarball, and (for a version this pull request adds)
+  declares a `source` equal to the name's line in `claims.tdm`;
 - checks **every** entry in `index.tdm`, not only the new one: each must have a
-  `dist/` tarball whose bytes hash to the sha256 the line states;
+  `dist/` tarball whose bytes hash to the sha256 the line states, a name that
+  is lowercase letters, digits, `.`, `_` or `-`, a version that is `X.Y.Z`, and
+  an `https` URL that is either
+  `https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/<name>-<version>.tar.gz`
+  or
+  `https://github.com/Unanimous-Inc/packages/releases/download/<name>-<version>/<name>-<version>.tar.gz`;
 - fails on a duplicate `<name> <version>`, and unless every entry has a line in
-  `claims.tdm`.
+  `claims.tdm`;
+- checks every `packages/<name>/package.tdm` in this repository: it must
+  declare a valid `name` equal to its directory, an `entry` that is a file in
+  that directory, and a `source` equal to the name's claim; its `name`, `entry`
+  and (when the tarball declares one) `source` must agree with the latest
+  published tarball for that name.
 
-A mismatch means the pull request is refused. Consumers repeat the hash check
-at install time (`loki install` refuses a tarball whose bytes do not hash to the
-index's sha256 before unpacking it).
+The seeded `ansi` and `semver` 0.1.0 tarballs predate the `source` field in
+`package.tdm`; their `claims.tdm` lines are the owner of record, and every new
+publish must carry `source`. A mismatch means the pull request is refused.
+Consumers repeat the hash check at install time (`loki install` refuses a
+tarball whose bytes do not hash to the index's sha256 before unpacking it).
+
+The same gate runs offline against a throwaway catalog and a stub `gh`:
+
+```
+sh tests/verify-cases.sh
+```
+
+CI runs both `scripts/verify.sh` and `tests/verify-cases.sh` on every pull
+request and on every push to `main`.
 
 ## What makes publishing easy
 
