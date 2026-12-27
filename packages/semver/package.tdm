@@ -1,7 +1,6 @@
 # semver: parse and order X.Y.Z versions, with an optional -prerelease suffix.
+# The install and build information is in loki.toon beside this file.
 name     = "semver"
-entry    = "src/main.tdm"
 compiler = "4.9.100"
-deps     = []
-require  = []
 source   = "Unanimous-Inc/packages"
+loki     = "loki.toon"
