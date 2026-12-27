@@ -145,9 +145,15 @@ export fn parse(argv: string[], options: Option[]): Parsed {
         fail("unknown option '--" + body + "'");
       }
       if (opt.kind === "bool") {
+        if (hasInline) {
+          fail("option '--" + opt.name + "' takes no value");
+        }
         flags[opt.name] = !negated;
         given[opt.name] = true;
         continue;
+      }
+      if (negated) {
+        fail("option '--" + opt.name + "' is not a boolean");
       }
       let value = inline;
       if (!hasInline) {
