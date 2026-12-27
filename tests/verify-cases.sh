@@ -625,5 +625,29 @@ else
   bad "loki.toon missing entry gave status $status" "$out"
 fi
 
+# 43. an in-repo package whose entry is declared in loki.toon passes
+base_state
+sed -i '/^entry /d' "$work/cat/packages/demo/package.tdm"
+printf 'entry: src/lib.tdm\n' > "$work/cat/packages/demo/loki.toon"
+commit_head
+run octocat
+if [ "$status" -eq 0 ]; then
+  ok "an in-repo package whose entry is declared in loki.toon passes"
+else
+  bad "in-repo loki.toon entry gave status $status" "$out"
+fi
+
+# 44. an in-repo package whose loki.toon entry is missing fails
+base_state
+sed -i '/^entry /d' "$work/cat/packages/demo/package.tdm"
+printf 'entry: src/missing.tdm\n' > "$work/cat/packages/demo/loki.toon"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'names entry src/missing.tdm, which is not a file in packages/demo'; then
+  ok "an in-repo package whose loki.toon entry is missing fails"
+else
+  bad "in-repo loki.toon missing entry gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
