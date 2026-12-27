@@ -132,3 +132,54 @@ export fn parseWith(text: string, delimiter: string): string[][] {
 export fn parse(text: string): string[][] {
   return parseWith(text, ",");
 }
+
+fn needsQuotes(field: string, delimiter: string): boolean {
+  if (field.indexOf(delimiter) >= 0) return true;
+  if (field.indexOf("\"") >= 0) return true;
+  if (field.indexOf("\n") >= 0) return true;
+  if (field.indexOf("\r") >= 0) return true;
+  return false;
+}
+
+fn quoteField(field: string, delimiter: string): string {
+  if (!needsQuotes(field, delimiter)) return field;
+  let out = "\"";
+  let i = 0;
+  while (i < field.length) {
+    const ch = field[i];
+    if (ch === "\"") {
+      out = out + "\"\"";
+    } else {
+      out = out + ch;
+    }
+    i = i + 1;
+  }
+  return out + "\"";
+}
+
+// Writes rows as CSV text with `delimiter`, CRLF line endings and a trailing
+// CRLF after the last row. A field is quoted only when it holds the delimiter,
+// a quote or a line break.
+export fn stringifyWith(rows: string[][], delimiter: string): string {
+  checkDelimiter(delimiter);
+  let out = "";
+  for (const row of rows) {
+    let i = 0;
+    while (i < row.length) {
+      if (i > 0) out = out + delimiter;
+      out = out + quoteField(row[i], delimiter);
+      i = i + 1;
+    }
+    out = out + "\r\n";
+  }
+  return out;
+}
+
+// Writes rows as comma-separated CSV text.
+export fn stringify(rows: string[][]): string {
+  return stringifyWith(rows, ",");
+}
+
+// Parses CSV text with `delimiter` and a header row into objects keyed by
+// column name. A short row fills the missing columns with ""; a row with more
+// fields than the header, a duplicate column or an empty header throws.
