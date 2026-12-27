@@ -4,4 +4,66 @@ import { parse } from "../src/main.tdm";
 let doc = parse("");
 assert(Object.keys(doc).length === 0);
 
+// comments and blank lines are ignored
+doc = parse("# a comment\n\n  # another\n");
+assert(Object.keys(doc).length === 0);
+
+// bare keys and scalar values
+doc = parse("name = \"tandem\"\ncount = 3\nratio = 0.5\nenabled = true\noff = false\n");
+assert(doc["name"] === "tandem");
+assert(doc["count"] === 3);
+assert(doc["ratio"] === 0.5);
+assert(doc["enabled"] === true);
+assert(doc["off"] === false);
+
+// quoted keys and dotted keys
+doc = parse("\"quoted key\" = 1\n'literal key' = 2\nsite.name = \"tandem\"\nsite.port = 8080\n");
+assert(doc["quoted key"] === 1);
+assert(doc["literal key"] === 2);
+assert(doc["site"]["name"] === "tandem");
+assert(doc["site"]["port"] === 8080);
+
+// basic string escapes
+doc = parse("s = \"a\\tb\\nc\\\"d\\\\e\\u0041\\U0001F600\"\n");
+assert(doc["s"] === "a\tb\nc\"d\\eA" + String.fromCharCode(55357) + String.fromCharCode(56832));
+
+// literal strings take no escapes
+doc = parse("path = 'C:\\Users\\name'\n");
+assert(doc["path"] === "C:\\Users\\name");
+
+// multiline basic strings trim the first newline
+doc = parse("text = \"\"\"\nline one\nline two\"\"\"\n");
+assert(doc["text"] === "line one\nline two");
+
+// a line-ending backslash joins lines and trims the next line's indent
+doc = parse("text = \"\"\"\nThe quick \\\n  brown fox\"\"\"\n");
+assert(doc["text"] === "The quick brown fox");
+
+// quotes just before the closing delimiter are content
+doc = parse("q = \"\"\"a\"\"\"\"\n");
+assert(doc["q"] === "a\"");
+
+// multiline literal strings take no escapes and trim the first newline
+doc = parse("raw = '''\nfirst\nsecond'''\n");
+assert(doc["raw"] === "first\nsecond");
+
+// integers: decimal, signs, underscores, hex, octal, binary
+doc = parse("int = 42\nneg = -17\nplus = +5\nunder = 1_000_000\nhex = 0xdead_beef\noct = 0o755\nbin = 0b1010_0101\n");
+assert(doc["int"] === 42);
+assert(doc["neg"] === -17);
+assert(doc["plus"] === 5);
+assert(doc["under"] === 1000000);
+assert(doc["hex"] === 3735928559);
+assert(doc["oct"] === 493);
+assert(doc["bin"] === 165);
+
+// floats, exponents, infinities and not-a-number
+doc = parse("float = 3.14\nexp = 1e3\nexp2 = -2.5E-2\ninf = inf\nninf = -inf\nnan = nan\n");
+assert(doc["float"] === 3.14);
+assert(doc["exp"] === 1000);
+assert(doc["exp2"] === -0.025);
+assert(doc["inf"] === Number("1e999"));
+assert(doc["ninf"] === Number("-1e999"));
+assert(doc["nan"] !== doc["nan"]);
+
 println("toml ok");
