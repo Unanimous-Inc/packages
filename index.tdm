@@ -18,6 +18,7 @@ semver 0.2.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist
 args   0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/args-0.1.0.tar.gz  7f8d02ca1aedc950700db84eab2dbdb339648b998b535f9b2a7f55bef2af27af
 args   0.2.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/args-0.2.0.tar.gz  d4ee6cd1e06636a4a03cbcfea8f28372086168afcde74881e165703d8563ca80
 crush  0.1.0  https://github.com/Unanimous-Inc/packages/releases/download/crush-0.1.0/crush-0.1.0.tar.gz  1a3ab31357163fce639ded05516ffd3635d82d13905ecce733de7b726e3e8407
+toml   0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/toml-0.1.0.tar.gz  2fea53338008691a7d6bd03c22e261c09b6b5d7babc214f23f4a2f4441a50ec7
 
 # Named for the catalog but not published yet — no release artefact exists, so
 # there is no url and no sha256 to record, and a placeholder hash would fail
