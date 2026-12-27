@@ -289,3 +289,70 @@ assert(threw);
 threw = false;
 try { compare("bad", "10.0.0.1"); } catch (e) { threw = true; }
 assert(threw);
+
+// error messages name the problem
+let message = "";
+try { parseIPv4("1.2.3"); } catch (e) { message = "" + e; }
+assert(message.includes("ip: invalid IPv4 address '1.2.3': expected 4 octets"));
+
+message = "";
+try { parseIPv4("010.1.1.1"); } catch (e) { message = "" + e; }
+assert(message.includes("ip: invalid IPv4 address '010.1.1.1': octet '010' has a leading zero"));
+
+message = "";
+try { parseIPv4("256.1.1.1"); } catch (e) { message = "" + e; }
+assert(message.includes("ip: invalid IPv4 address '256.1.1.1': octet '256' is out of range"));
+
+message = "";
+try { parseIPv4("1.2.3.a"); } catch (e) { message = "" + e; }
+assert(message.includes("ip: invalid IPv4 address '1.2.3.a': octet 'a' is not a number"));
+
+message = "";
+try { parseIPv6("1::2::3"); } catch (e) { message = "" + e; }
+assert(message.includes("ip: invalid IPv6 address '1::2::3': more than one '::'"));
+
+message = "";
+try { parseIPv6("12345::"); } catch (e) { message = "" + e; }
+assert(message.includes("ip: invalid IPv6 address '12345::': group '12345' is longer than 4 hex digits"));
+
+message = "";
+try { parseIPv6("g::"); } catch (e) { message = "" + e; }
+assert(message.includes("ip: invalid IPv6 address 'g::': group 'g' is not hex"));
+
+message = "";
+try { parseIPv6("1:2:3:4:5:6:7:8::"); } catch (e) { message = "" + e; }
+assert(message.includes("ip: invalid IPv6 address '1:2:3:4:5:6:7:8::': '::' must stand for at least one group"));
+
+message = "";
+try { parseIPv6("1:2:3:4:5:6:7"); } catch (e) { message = "" + e; }
+assert(message.includes("ip: invalid IPv6 address '1:2:3:4:5:6:7': expected 8 groups, got 7"));
+
+message = "";
+try { parseIPv6("fe80::1%eth0"); } catch (e) { message = "" + e; }
+assert(message.includes("ip: invalid IPv6 address 'fe80::1%eth0': zone ids are not supported"));
+
+message = "";
+try { parseCidr("10.0.0.0/33"); } catch (e) { message = "" + e; }
+assert(message.includes("ip: invalid CIDR '10.0.0.0/33': prefix 33 is longer than 32 bits"));
+
+message = "";
+try { parseCidr("10.0.0.0/x"); } catch (e) { message = "" + e; }
+assert(message.includes("ip: invalid CIDR '10.0.0.0/x': prefix 'x' is not a number"));
+
+message = "";
+try { parseCidr("10.0.0.0/"); } catch (e) { message = "" + e; }
+assert(message.includes("ip: invalid CIDR '10.0.0.0/': missing prefix length"));
+
+message = "";
+try { compare("10.0.0.1", "::1"); } catch (e) { message = "" + e; }
+assert(message.includes("ip: cannot compare an IPv4 address with an IPv6 address"));
+
+message = "";
+try { formatIPv4([1, 2, 3, 256]); } catch (e) { message = "" + e; }
+assert(message.includes("ip: byte 3 is not an integer from 0 to 255"));
+
+message = "";
+try { format([1, 2, 3]); } catch (e) { message = "" + e; }
+assert(message.includes("ip: format expects 4 or 16 bytes, got 3"));
+
+println("ip ok");
