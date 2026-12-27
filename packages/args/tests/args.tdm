@@ -1,4 +1,4 @@
-import { boolOpt, stringOpt, numberOpt, listOpt, parse, flag, value, numberValue, list, given } from "../src/main.tdm";
+import { boolOpt, stringOpt, numberOpt, listOpt, parse, flag, value, numberValue, list, given, usage } from "../src/main.tdm";
 
 const opts = [
   boolOpt("verbose", "v", "print more"),
@@ -105,5 +105,14 @@ assert(threw);
 p = parse(["--include", "a", "-I", "b", "--include=c"], opts);
 assert(list(p, "include").join(",") === "a,b,c");
 assert(given(p, "include"));
+
+// usage names every option and the default
+const help = usage("tool", opts);
+assert(help.startsWith("Usage: tool [options]"));
+assert(help.includes("-v, --verbose"));
+assert(help.includes("-p, --profile <value>"));
+assert(help.includes("(default: dev)"));
+assert(help.includes("(default: 1)"));
+assert(help.includes("extra include path"));
 
 println("args ok");
