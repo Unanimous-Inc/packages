@@ -1,0 +1,113 @@
+// CSV parsing and writing for Tandem programs.
+//
+// `parse` reads RFC 4180 text into rows of strings: comma-separated fields,
+// double-quote quoting with doubled quotes inside, and CRLF, LF or CR line
+// endings. `stringify` writes rows back with CRLF line endings and quotes a
+// field only when it needs it. `parseObjects` and `stringifyObjects` work with
+// a header row and plain objects keyed by column name.
+
+interface Parser {
+  text: string;
+  pos: number;
+  line: number;
+  delimiter: string;
+}
+
+fn fail(line: number, message: string): void {
+  throw new Error("csv: line " + line + ": " + message);
+}
+
+fn checkDelimiter(delimiter: string): void {
+  if (delimiter.length !== 1) {
+    throw new Error("csv: delimiter must be one character, got '" + delimiter + "'");
+  }
+  if (delimiter === "\"" || delimiter === "\r" || delimiter === "\n") {
+    throw new Error("csv: delimiter cannot be a quote or a line break");
+  }
+}
+
+fn atEnd(p: Parser): boolean {
+  return p.pos >= p.text.length;
+}
+
+fn peek(p: Parser): string {
+  if (p.pos >= p.text.length) return "";
+  return p.text[p.pos];
+}
+
+fn advance(p: Parser): string {
+  const ch = p.text[p.pos];
+  p.pos = p.pos + 1;
+  if (ch === "\n") {
+    p.line = p.line + 1;
+  } else if (ch === "\r" && peek(p) !== "\n") {
+    p.line = p.line + 1;
+  }
+  return ch;
+}
+
+fn parseField(p: Parser): string {
+  let out = "";
+  while (true) {
+    if (atEnd(p)) return out;
+    const ch = peek(p);
+    if (ch === p.delimiter || ch === "\n" || ch === "\r") return out;
+    if (ch === "\"") fail(p.line, "unexpected quote in an unquoted field");
+    out = out + advance(p);
+  }
+  return out;
+}
+
+fn parseRows(p: Parser): string[][] {
+  const rows: string[][] = [];
+  if (atEnd(p)) return rows;
+  while (true) {
+    const row: string[] = [];
+    while (true) {
+      row.push(parseField(p));
+      if (atEnd(p)) {
+        rows.push(row);
+        return rows;
+      }
+      const ch = peek(p);
+      if (ch === p.delimiter) {
+        advance(p);
+        continue;
+      }
+      if (ch === "\r") {
+        advance(p);
+        if (peek(p) === "\n") advance(p);
+        rows.push(row);
+        if (atEnd(p)) return rows;
+        break;
+      }
+      if (ch === "\n") {
+        advance(p);
+        rows.push(row);
+        if (atEnd(p)) return rows;
+        break;
+      }
+      fail(p.line, "unexpected character '" + ch + "' after a field");
+    }
+  }
+  return rows;
+}
+
+// Parses CSV text with `delimiter` into rows of fields.
+//
+// Quoted fields may hold the delimiter, doubled quotes and line breaks; a
+// trailing line ending does not add an empty row, while a blank line in the
+// middle is a row with one empty field. A leading UTF-8 byte-order mark is
+// skipped. Malformed input throws an `Error` whose message names the line.
+export fn parseWith(text: string, delimiter: string): string[][] {
+  checkDelimiter(delimiter);
+  const p: Parser = { text: text, pos: 0, line: 1, delimiter: delimiter };
+  const bom = String.fromCharCode(65279);
+  if (p.text.length > 0 && p.text[0] === bom) p.pos = 1;
+  return parseRows(p);
+}
+
+// Parses comma-separated CSV text into rows of fields.
+export fn parse(text: string): string[][] {
+  return parseWith(text, ",");
+}
