@@ -241,6 +241,33 @@ toon_require() {
   '
 }
 
+# Check the registry requirements in a loki.toon: each row names a package and
+# an exact X.Y.Z version or `rolling`. $1 is the label for messages, $2 the
+# loki.toon file.
+check_requires() {
+  cr_where=$1
+  cr_file=$2
+  toon_require < "$cr_file" > "$tmp/requires"
+  while IFS="$(printf '\t')" read -r rname rver; do
+    if [ -z "$rname" ]; then
+      bad "$cr_where has a require entry with no name"
+      continue
+    fi
+    if ! valid_name "$rname"; then
+      bad "$cr_where names require '$rname', which is not a package name"
+      continue
+    fi
+    if [ -z "$rver" ]; then
+      bad "$cr_where requires $rname with no version"
+      continue
+    fi
+    if [ "$rver" != "rolling" ] && ! valid_version "$rver"; then
+      bad "$cr_where requires $rname at '$rver', which is not X.Y.Z or rolling"
+      continue
+    fi
+  done < "$tmp/requires"
+}
+
 # ---- every entry: hash, layout, name, claim ---------------------------------
 
 while read -r name version url sha; do
@@ -324,7 +351,9 @@ while read -r name version url sha; do
     continue
   fi
   if printf '%s\n' "$listing" | grep -Fxq 'loki.toon'; then
-    tar -xzOf "$tarfile" loki.toon 2>/dev/null | toon_list sources > "$tmp/tsources"
+    tar -xzOf "$tarfile" loki.toon 2>/dev/null > "$tmp/ttoon"
+    check_requires "$tarfile" "$tmp/ttoon"
+    toon_list sources < "$tmp/ttoon" > "$tmp/tsources"
     while IFS= read -r tsrc; do
       [ -n "$tsrc" ] || continue
       case "$tsrc" in
@@ -337,7 +366,7 @@ while read -r name version url sha; do
         bad "$tarfile names target source '$tsrc', which is not a file in the tarball"
       fi
     done < "$tmp/tsources"
-    tar -xzOf "$tarfile" loki.toon 2>/dev/null | toon_list roots > "$tmp/troots"
+    toon_list roots < "$tmp/ttoon" > "$tmp/troots"
     while IFS= read -r troot; do
       [ -n "$troot" ] || continue
       case "$troot" in
@@ -444,6 +473,7 @@ for manifest in packages/*/package.tdm; do
       bad "$manifest names target root $proot, which is not a directory in packages/$pdir"
     fi
   done < "$tmp/proots"
+  check_requires "$manifest" "packages/$pdir/loki.toon"
   if [ -z "$psrc" ]; then
     bad "$manifest declares no source"
     continue
