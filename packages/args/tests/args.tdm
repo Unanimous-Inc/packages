@@ -71,4 +71,19 @@ threw = false;
 try { parse(["-j"], opts); } catch (e) { threw = true; }
 assert(threw);
 
+// --no-name turns a boolean off
+p = parse(["--verbose", "--no-verbose"], opts);
+assert(flag(p, "verbose") === false);
+assert(given(p, "verbose"));
+
+// -- ends option parsing; later words are positionals
+p = parse(["--verbose", "--", "--profile", "-x", "tail"], opts);
+assert(flag(p, "verbose") === true);
+assert(value(p, "profile") === "dev");
+assert(p.positionals.join(",") === "--profile,-x,tail");
+
+// a lone dash is a positional
+p = parse(["-"], opts);
+assert(p.positionals.join(",") === "-");
+
 println("args ok");
