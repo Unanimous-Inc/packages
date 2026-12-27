@@ -762,5 +762,38 @@ else
   bad "new publish version mismatch gave status $status" "$out"
 fi
 
+# 53. an in-repo manifest whose version differs from the latest published version fails
+base_state
+sed -i 's|^version = "0.1.0"|version = "0.2.0"|' "$work/cat/packages/demo/package.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'names version 0.2.0, but the latest published version is 0.1.0'; then
+  ok "an in-repo manifest whose version differs from the latest published version fails"
+else
+  bad "in-repo version drift gave status $status" "$out"
+fi
+
+# 54. an in-repo manifest with no version fails
+base_state
+sed -i '/^version /d' "$work/cat/packages/demo/package.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'packages/demo/package.tdm declares no version'; then
+  ok "an in-repo manifest with no version fails"
+else
+  bad "in-repo manifest without version gave status $status" "$out"
+fi
+
+# 55. an in-repo manifest whose version is not X.Y.Z fails
+base_state
+sed -i 's|^version = "0.1.0"|version = "v1"|' "$work/cat/packages/demo/package.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names version 'v1', which is not X.Y.Z"; then
+  ok "an in-repo manifest whose version is not X.Y.Z fails"
+else
+  bad "in-repo malformed version gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
