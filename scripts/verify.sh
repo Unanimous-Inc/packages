@@ -138,12 +138,22 @@ while read -r name version url sha; do
   fi
   ok "sha256 $name $version matches $tarfile"
 
-  unsafe=$(tar -tzf "$tarfile" 2>/dev/null | grep -E '(^/|(^|/)\.\.(/|$))' | head -1)
+  listing=$(tar -tzf "$tarfile" --absolute-names 2>/dev/null)
+  if [ -z "$listing" ]; then
+    bad "$tarfile is not a readable gzip tarball"
+    continue
+  fi
+  unsafe=$(printf '%s\n' "$listing" | grep -E '(^/|(^|/)\.\.(/|$))' | head -1)
   if [ -n "$unsafe" ]; then
     bad "$tarfile names '$unsafe', a path outside the package directory"
     continue
   fi
-  if ! tar -tzf "$tarfile" 2>/dev/null | grep -qx 'package.tdm'; then
+  stray=$(printf '%s\n' "$listing" | grep -Ev '^(package\.tdm|src(/.*)?|tests(/.*)?)$' | head -1)
+  if [ -n "$stray" ]; then
+    bad "$tarfile names '$stray'; a package tarball holds only package.tdm, src/ and tests/"
+    continue
+  fi
+  if ! printf '%s\n' "$listing" | grep -qx 'package.tdm'; then
     bad "$tarfile has no package.tdm at its top level"
     continue
   fi
