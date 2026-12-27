@@ -1,0 +1,60 @@
+// tar: read and write tar archives.
+//
+// `extract` and `list` read ustar archives, including pax extended headers
+// (`x`) and GNU long names (`L`, `K`); `create` writes ustar headers, with pax
+// extended headers for names or link targets that do not fit, padded to a
+// 10240-byte record like GNU tar and Python's tarfile. gzip is not part of the
+// format: wrap the bytes with the runtime's `gzip.decompress` / `gzip.compress`.
+
+export interface Entry {
+  path: string;
+  kind: string;
+  data: number[];
+  mode: number;
+  mtime: number;
+  link: string;
+}
+
+export interface FileInfo {
+  path: string;
+  kind: string;
+  size: number;
+  mode: number;
+  mtime: number;
+  link: string;
+}
+
+interface Header {
+  name: string;
+  mode: number;
+  size: number;
+  mtime: number;
+  typeflag: number;
+  link: string;
+  prefix: string;
+  isUstar: boolean;
+}
+
+interface Pax {
+  path: string;
+  link: string;
+  size: number;
+  mtime: number;
+  hasMtime: boolean;
+}
+
+interface Parsed {
+  path: string;
+  kind: string;
+  size: number;
+  mode: number;
+  mtime: number;
+  link: string;
+  data: number[];
+}
+
+interface Split {
+  ok: boolean;
+  prefix: string;
+  name: string;
+}
