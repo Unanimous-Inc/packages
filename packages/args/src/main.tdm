@@ -142,6 +142,39 @@ export fn parse(argv: string[], options: Option[]): Parsed {
       assign(opt, value, values, given);
       continue;
     }
+    if (word.startsWith("-") && word.length > 1) {
+      let j = 1;
+      while (j < word.length) {
+        const ch = word[j];
+        j = j + 1;
+        const opt = findShort(options, ch);
+        if (opt === null) {
+          fail("unknown option '-" + ch + "'");
+        }
+        if (opt.kind === "bool") {
+          flags[opt.name] = true;
+          given[opt.name] = true;
+          continue;
+        }
+        let value = "";
+        if (j < word.length) {
+          if (word[j] === "=") {
+            value = word.slice(j + 1);
+          } else {
+            value = word.slice(j);
+          }
+          j = word.length;
+        } else {
+          if (i >= argv.length) {
+            fail("option '-" + ch + "' needs a value");
+          }
+          value = argv[i];
+          i = i + 1;
+        }
+        assign(opt, value, values, given);
+      }
+      continue;
+    }
     positionals.push(word);
   }
   return { flags: flags, values: values, lists: lists, positionals: positionals, given: given };
