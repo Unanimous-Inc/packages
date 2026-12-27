@@ -217,6 +217,30 @@ fn parseMultilineBasic(p: Parser): string {
   return out;
 }
 
+fn parseBasicString(p: Parser): string {
+  if (peekAt(p, 1) === "\"" && peekAt(p, 2) === "\"") {
+    return parseMultilineBasic(p);
+  }
+  advance(p);
+  let out = "";
+  while (true) {
+    if (atEnd(p)) fail(p, "unterminated string");
+    const ch = peek(p);
+    if (ch === "\"") {
+      advance(p);
+      return out;
+    }
+    if (ch === "\n" || ch === "\r") fail(p, "a basic string cannot span lines");
+    advance(p);
+    if (ch === "\\") {
+      out = out + parseEscape(p);
+    } else {
+      out = out + ch;
+    }
+  }
+  return out;
+}
+
 fn parseMultilineLiteral(p: Parser): string {
   advance(p);
   advance(p);
@@ -247,6 +271,26 @@ fn parseMultilineLiteral(p: Parser): string {
       return out;
     }
     out = out + advance(p);
+  }
+  return out;
+}
+
+fn parseLiteralString(p: Parser): string {
+  if (peekAt(p, 1) === "'" && peekAt(p, 2) === "'") {
+    return parseMultilineLiteral(p);
+  }
+  advance(p);
+  let out = "";
+  while (true) {
+    if (atEnd(p)) fail(p, "unterminated literal string");
+    const ch = peek(p);
+    if (ch === "'") {
+      advance(p);
+      return out;
+    }
+    if (ch === "\n" || ch === "\r") fail(p, "a literal string cannot span lines");
+    advance(p);
+    out = out + ch;
   }
   return out;
 }
@@ -455,6 +499,16 @@ fn parseScalar(p: Parser): any {
   return parseNumberToken(token, p);
 }
 
+fn parseValue(p: Parser): any {
+  skipSpaces(p);
+  const ch = peek(p);
+  if (ch === "\"") return parseBasicString(p);
+  if (ch === "'") return parseLiteralString(p);
+  if (ch === "[") return parseArray(p);
+  if (ch === "{") return parseInlineTable(p);
+  return parseScalar(p);
+}
+
 fn parseArray(p: Parser): any[] {
   advance(p);
   const items: any[] = [];
@@ -518,23 +572,71 @@ fn parseInlineTable(p: Parser): Record<string, any> {
   return table;
 }
 
-fn parseValue(p: Parser): any {
+fn parseTableHeader(p: Parser, root: Record<string, any>, seen: Record<string, boolean>): Record<string, any> {
+  advance(p);
+  let arrayOfTables = false;
+  if (peek(p) === "[") {
+    arrayOfTables = true;
+    advance(p);
+  }
+  const parts = parseKeyPath(p);
   skipSpaces(p);
-  const ch = peek(p);
-  if (ch === "\"") return parseBasicString(p);
-  if (ch === "'") return parseLiteralString(p);
-  if (ch === "[") return parseArray(p);
-  if (ch === "{") return parseInlineTable(p);
-  return parseScalar(p);
+  if (peek(p) !== "]") fail(p, "expected ']' after a table name, got '" + (atEnd(p) ? "end of input" : peek(p)) + "'");
+  advance(p);
+  if (arrayOfTables) {
+    if (peek(p) !== "]") fail(p, "expected ']]' after an array-of-tables name, got '" + (atEnd(p) ? "end of input" : peek(p)) + "'");
+    advance(p);
+  }
+  expectLineEnd(p);
+  const parent = descend(root, parts, parts.length - 1, p);
+  const last = parts[parts.length - 1];
+  const existing: any = parent[last];
+  if (arrayOfTables) {
+    const fresh: Record<string, any> = {};
+    if (existing === undefined) {
+      const arr: any[] = [];
+      arr.push(fresh);
+      parent[last] = arr;
+    } else if (Array.isArray(existing)) {
+      existing.push(fresh);
+    } else {
+      fail(p, "key '" + last + "' is not an array of tables");
+    }
+    return fresh;
+  }
+  const key = parts.join(".");
+  if (seen[key] === true) fail(p, "table '" + key + "' is defined twice");
+  seen[key] = true;
+  if (existing === undefined) {
+    const fresh: Record<string, any> = {};
+    parent[last] = fresh;
+    return fresh;
+  }
+  if (isTable(existing)) {
+    return existing as Record<string, any>;
+  }
+  fail(p, "key '" + last + "' is not a table");
+  return root;
 }
 
 // Parses a TOML document into a plain object.
+//
+// Tables become nested objects, `[[name]]` arrays of tables become arrays of
+// objects, and values become strings, numbers or booleans. Date and time
+// literals are returned as their literal text. Malformed input throws an
+// `Error` whose message names the line.
 export fn parse(text: string): Record<string, any> {
   const p: Parser = { text: text, pos: 0, line: 1 };
   const root: Record<string, any> = {};
+  const seen: Record<string, boolean> = {};
+  let current = root;
   while (true) {
     skipBlank(p);
     if (atEnd(p)) return root;
+    if (peek(p) === "[") {
+      current = parseTableHeader(p, root, seen);
+      continue;
+    }
     const parts = parseKeyPath(p);
     skipSpaces(p);
     if (peek(p) !== "=") {
@@ -543,7 +645,7 @@ export fn parse(text: string): Record<string, any> {
     advance(p);
     skipSpaces(p);
     const value = parseValue(p);
-    assignPath(root, parts, value, p);
+    assignPath(current, parts, value, p);
     expectLineEnd(p);
   }
   return root;
