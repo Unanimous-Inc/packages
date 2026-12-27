@@ -1,0 +1,55 @@
+// Command-line argument parsing for Tandem programs.
+//
+// A program declares its options once, hands `parse` the raw `argv` slice, and
+// reads flags, values, lists and positionals back by name. `usage` renders the
+// same declaration as help text, so the parser and the help cannot drift.
+
+export interface Option {
+  name: string;    // long name without the leading "--"
+  short: string;   // single-letter alias without "-", or ""
+  kind: string;    // "bool", "string", "number" or "list"
+  def: string;     // default for string/number; "" means unset
+  help: string;    // one-line description for usage()
+}
+
+export interface Parsed {
+  flags: Record<string, boolean>;
+  values: Record<string, string>;
+  lists: Record<string, string[]>;
+  positionals: string[];
+  given: Record<string, boolean>;
+}
+
+export fn boolOpt(name: string, short: string, help: string): Option {
+  return { name: name, short: short, kind: "bool", def: "", help: help };
+}
+
+export fn stringOpt(name: string, short: string, def: string, help: string): Option {
+  return { name: name, short: short, kind: "string", def: def, help: help };
+}
+
+export fn numberOpt(name: string, short: string, def: string, help: string): Option {
+  return { name: name, short: short, kind: "number", def: def, help: help };
+}
+
+export fn listOpt(name: string, short: string, help: string): Option {
+  return { name: name, short: short, kind: "list", def: "", help: help };
+}
+
+fn fail(message: string): void {
+  throw new Error("args: " + message);
+}
+
+fn findLong(options: Option[], name: string): Option | null {
+  for (const o of options) {
+    if (o.name === name) return o;
+  }
+  return null;
+}
+
+fn findShort(options: Option[], ch: string): Option | null {
+  for (const o of options) {
+    if (o.short.length > 0 && o.short === ch) return o;
+  }
+  return null;
+}
