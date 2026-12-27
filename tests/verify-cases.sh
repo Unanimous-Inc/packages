@@ -562,5 +562,28 @@ else
   bad "in-repo manifest without claim gave status $status" "$out"
 fi
 
+# 38. an in-repo manifest whose entry differs from the latest tarball fails
+base_state
+sed -i 's|^entry = "src/lib.tdm"|entry = "src/other.tdm"|' "$work/cat/packages/demo/package.tdm"
+printf 'export fn y(): number { return 3; }\n' > "$work/cat/packages/demo/src/other.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names entry src/other.tdm, but the latest tarball dist/demo-0.1.0.tar.gz names 'src/lib.tdm'"; then
+  ok "an in-repo manifest whose entry differs from the latest tarball fails"
+else
+  bad "in-repo entry drift gave status $status" "$out"
+fi
+
+# 39. an in-repo manifest whose source differs from the latest tarball fails
+base_state
+sed -i 's|^source = "Unanimous-Inc/packages"|source = "other/repo"|' "$work/cat/packages/demo/package.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names source other/repo, but the latest tarball dist/demo-0.1.0.tar.gz names 'Unanimous-Inc/packages'"; then
+  ok "an in-repo manifest whose source differs from the latest tarball fails"
+else
+  bad "in-repo source drift gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
