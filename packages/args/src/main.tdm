@@ -53,3 +53,29 @@ fn findShort(options: Option[], ch: string): Option | null {
   }
   return null;
 }
+
+export fn flag(p: Parsed, name: string): boolean {
+  const v = p.flags[name];
+  return v === undefined ? false : v;
+}
+
+export fn value(p: Parsed, name: string): string {
+  const v = p.values[name];
+  return v === undefined ? "" : v;
+}
+
+export fn numberValue(p: Parsed, name: string): number {
+  const v = p.values[name];
+  if (v === undefined || v.length === 0) return 0;
+  return Number(v);
+}
+
+export fn list(p: Parsed, name: string): string[] {
+  const v = p.lists[name];
+  return v === undefined ? [] : v;
+}
+
+export fn given(p: Parsed, name: string): boolean {
+  const v = p.given[name];
+  return v === undefined ? false : v;
+}
