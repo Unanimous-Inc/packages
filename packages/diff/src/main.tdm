@@ -319,3 +319,80 @@ export fn diffWith(a: string, b: string, fromLabel: string, toLabel: string, con
 export fn diff(a: string, b: string): string {
   return diffWith(a, b, "a", "b", 3);
 }
+
+fn parseCount(s: string, line: number): number {
+  if (s.length === 0) fail("line " + line + ": bad hunk range");
+  let i = 0;
+  while (i < s.length) {
+    const c = s.charCodeAt(i);
+    if (c < 48 || c > 57) fail("line " + line + ": bad hunk range '" + s + "'");
+    i = i + 1;
+  }
+  return Number(s);
+}
+
+fn parseRange(s: string, line: number): Range {
+  const comma = s.indexOf(",");
+  if (comma < 0) {
+    const r: Range = { start: parseCount(s, line), count: 1 };
+    return r;
+  }
+  const r: Range = { start: parseCount(s.slice(0, comma), line), count: parseCount(s.slice(comma + 1), line) };
+  return r;
+}
+
+fn parseHunks(diffText: string): PatchHunk[] {
+  const raw = diffText.split("\n");
+  const hunks: PatchHunk[] = [];
+  let i = 0;
+  let seenHunk = false;
+  while (i < raw.length) {
+    let line = raw[i];
+    if (line.endsWith("\r")) line = line.slice(0, line.length - 1);
+    if (line === "") {
+      i = i + 1;
+      continue;
+    }
+    if (line.startsWith("--- ") || line.startsWith("+++ ")) {
+      if (seenHunk) fail("line " + (i + 1) + ": a diff for more than one file is not supported");
+      i = i + 1;
+      continue;
+    }
+    if (line.startsWith("@@ ")) {
+      const end = line.indexOf(" @@", 3);
+      if (end < 0) fail("line " + (i + 1) + ": bad hunk header");
+      const spec = line.slice(3, end);
+      const parts = spec.split(" ");
+      if (parts.length !== 2 || !parts[0].startsWith("-") || !parts[1].startsWith("+")) {
+        fail("line " + (i + 1) + ": bad hunk header");
+      }
+      const oldRange = parseRange(parts[0].slice(1), i + 1);
+      const newRange = parseRange(parts[1].slice(1), i + 1);
+      const h: PatchHunk = { oldStart: oldRange.start, oldCount: oldRange.count, newStart: newRange.start, newCount: newRange.count, lines: [] };
+      i = i + 1;
+      while (i < raw.length) {
+        let l = raw[i];
+        if (l.endsWith("\r")) l = l.slice(0, l.length - 1);
+        if (l.startsWith("@@ ") || l.startsWith("--- ") || l.startsWith("+++ ")) break;
+        if (l === "") {
+          if (i === raw.length - 1) break;
+          h.lines.push(" ");
+          i = i + 1;
+          continue;
+        }
+        const c = l[0];
+        if (c === " " || c === "-" || c === "+" || c === "\\") {
+          h.lines.push(l);
+          i = i + 1;
+          continue;
+        }
+        fail("line " + (i + 1) + ": unexpected line in a hunk");
+      }
+      hunks.push(h);
+      seenHunk = true;
+      continue;
+    }
+    fail("line " + (i + 1) + ": unexpected line in a diff");
+  }
+  return hunks;
+}
