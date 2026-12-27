@@ -374,6 +374,10 @@ else
         bad "pull request publishes $ename $eversion with source $tsource, but claims.tdm gives $ename to $csource"
         continue
       fi
+      if ! tar -tzf "$tarfile" --absolute-names 2>/dev/null | grep -Fxq 'loki.toon'; then
+        bad "pull request publishes $ename $eversion but its tarball has no loki.toon"
+        continue
+      fi
     fi
     if verify_author "$author" "$csource"; then
       ok "author $author $va_why: publishes $ename $eversion"
