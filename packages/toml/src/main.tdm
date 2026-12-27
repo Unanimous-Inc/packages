@@ -406,11 +406,39 @@ fn parseScalar(p: Parser): any {
   return parseNumberToken(token, p);
 }
 
+fn parseArray(p: Parser): any[] {
+  advance(p);
+  const items: any[] = [];
+  while (true) {
+    skipBlank(p);
+    if (atEnd(p)) fail(p, "unterminated array");
+    if (peek(p) === "]") {
+      advance(p);
+      return items;
+    }
+    items.push(parseValue(p));
+    skipBlank(p);
+    if (atEnd(p)) fail(p, "unterminated array");
+    const ch = peek(p);
+    if (ch === ",") {
+      advance(p);
+      continue;
+    }
+    if (ch === "]") {
+      advance(p);
+      return items;
+    }
+    fail(p, "expected ',' or ']' in an array, got '" + ch + "'");
+  }
+  return items;
+}
+
 fn parseValue(p: Parser): any {
   skipSpaces(p);
   const ch = peek(p);
   if (ch === "\"") return parseBasicString(p);
   if (ch === "'") return parseLiteralString(p);
+  if (ch === "[") return parseArray(p);
   return parseScalar(p);
 }
 
