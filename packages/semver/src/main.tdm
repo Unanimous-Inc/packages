@@ -176,3 +176,79 @@ fn parsePartial(text: string): Partial {
 fn comp(op: string, major: number, minor: number, patch: number, pre: string): Comparator {
   return { op: op, major: major, minor: minor, patch: patch, pre: pre };
 }
+
+fn expandX(p: Partial): Comparator[] {
+  const out: Comparator[] = [];
+  if (p.majorX) {
+    out.push(comp(">=", 0, 0, 0, ""));
+    return out;
+  }
+  if (p.minorX) {
+    out.push(comp(">=", p.major, 0, 0, ""));
+    out.push(comp("<", p.major + 1, 0, 0, ""));
+    return out;
+  }
+  if (p.patchX) {
+    out.push(comp(">=", p.major, p.minor, 0, ""));
+    out.push(comp("<", p.major, p.minor + 1, 0, ""));
+    return out;
+  }
+  out.push(comp("=", p.major, p.minor, p.patch, p.pre));
+  return out;
+}
+
+fn expandCaret(p: Partial): Comparator[] {
+  const out: Comparator[] = [];
+  if (p.majorX) {
+    out.push(comp(">=", 0, 0, 0, ""));
+    return out;
+  }
+  if (p.minorX) {
+    out.push(comp(">=", p.major, 0, 0, ""));
+    out.push(comp("<", p.major + 1, 0, 0, ""));
+    return out;
+  }
+  if (p.patchX) {
+    if (p.major > 0) {
+      out.push(comp(">=", p.major, p.minor, 0, ""));
+      out.push(comp("<", p.major + 1, 0, 0, ""));
+    } else if (p.minor > 0) {
+      out.push(comp(">=", 0, p.minor, 0, ""));
+      out.push(comp("<", 0, p.minor + 1, 0, ""));
+    } else {
+      out.push(comp(">=", 0, 0, 0, ""));
+      out.push(comp("<", 0, 1, 0, ""));
+    }
+    return out;
+  }
+  out.push(comp(">=", p.major, p.minor, p.patch, p.pre));
+  if (p.major > 0) {
+    out.push(comp("<", p.major + 1, 0, 0, ""));
+  } else if (p.minor > 0) {
+    out.push(comp("<", 0, p.minor + 1, 0, ""));
+  } else {
+    out.push(comp("<", 0, 0, p.patch + 1, ""));
+  }
+  return out;
+}
+
+fn expandTilde(p: Partial): Comparator[] {
+  const out: Comparator[] = [];
+  if (p.majorX) {
+    out.push(comp(">=", 0, 0, 0, ""));
+    return out;
+  }
+  if (p.minorX) {
+    out.push(comp(">=", p.major, 0, 0, ""));
+    out.push(comp("<", p.major + 1, 0, 0, ""));
+    return out;
+  }
+  if (p.patchX) {
+    out.push(comp(">=", p.major, p.minor, 0, ""));
+    out.push(comp("<", p.major, p.minor + 1, 0, ""));
+    return out;
+  }
+  out.push(comp(">=", p.major, p.minor, p.patch, p.pre));
+  out.push(comp("<", p.major, p.minor + 1, 0, ""));
+  return out;
+}
