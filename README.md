@@ -122,11 +122,12 @@ pull request and push to `main`. It checks:
 - every tarball: a readable gzip holding only `package.tdm`, `loki.toon`,
   `src/` and `tests/`, no escaping paths or links, and a `package.tdm` whose
   `name` is the package, whose `version` (when present) is the index line's
-  version and whose `source` (when present) is `owner/repo`; the `entry` comes
-  from `loki.toon` when the tarball carries one and from `package.tdm` for a
-  legacy tarball, and must be a file in the tarball; every target `sources`
-  entry in `loki.toon` is a file in the tarball and every `roots` entry is a
-  directory in it;
+  version and whose `source` (when present) is `owner/repo` — and, for the
+  latest published version of a name, the name's claim in `claims.tdm`; the
+  `entry` comes from `loki.toon` when the tarball carries one and from
+  `package.tdm` for a legacy tarball, and must be a file in the tarball; every
+  target `sources` entry in `loki.toon` is a file in the tarball and every
+  `roots` entry is a directory in it;
 - every `loki.toon` (in a tarball or under `packages/<name>/`): each `require`
   row names a claimed package at an exact published version or `rolling` (not
   resolved against this index when the manifest names another `catalog`), each
