@@ -93,3 +93,39 @@ else
   bad "no entry key error" "$(cat "$work/out" "$work/err")"
 fi
 
+new_repo
+mkdir -p "$work/repo/packages/leaf/src"
+printf 'name = "leaf"\nentry = "src/main.tdm"\ndeps = []\n' > "$work/repo/packages/leaf/package.tdm"
+printf 'export fn leaf(): string { return "leaf"; }\n' > "$work/repo/packages/leaf/src/main.tdm"
+printf '```tandem\nimport { leaf } from "leaf";\n```\n' > "$work/repo/packages/leaf/README.md"
+if run_check "$work/repo"; then
+  ok "local packages under packages/ are checked alongside the root"
+else
+  bad "nested package fixture" "$(cat "$work/out" "$work/err")"
+fi
+
+new_repo
+printf 'name = "demo"\nentry = "src/lib.tdm"\n' > "$work/repo/package.tdm"
+printf '```tandem\nimport { hi } from "../lib.tdm";\n```\n' > "$work/repo/README.md"
+if run_check "$work/repo"; then
+  bad "relative entry path import was accepted"
+elif grep -q "../lib.tdm" "$work/err"; then
+  ok "a relative import of the package entry module is refused"
+else
+  bad "relative entry path error" "$(cat "$work/out" "$work/err")"
+fi
+
+new_repo
+rm -f "$work/repo/src/lib.tdm"
+mkdir -p "$work/repo/src"
+printf 'entry: src/main.tdm\ndeps: []\n' > "$work/repo/loki.toon"
+printf 'export fn hi(): string { return "hi"; }\n' > "$work/repo/src/main.tdm"
+printf 'name = "demo"\nversion = "0.1.0"\nloki = "loki.toon"\n' > "$work/repo/package.tdm"
+if run_check "$work/repo"; then
+  ok "an entry declared in loki.toon resolves"
+else
+  bad "loki.toon fixture" "$(cat "$work/out" "$work/err")"
+fi
+
+printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
+[ "$fails" -eq 0 ]
