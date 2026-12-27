@@ -36,8 +36,8 @@ Three more are named for the catalog and have **no release artefact yet**, so
   but no tag and no release tarball.
 - **hel** — `Unanimous-Inc/hel` has a `package.tdm` (`entry = "src/index.tdm"`),
   but no tag and no release tarball.
-- **discord-tdm** — `Unanimous-Inc/discord-tdm` has a `package.tdm`
-  (`entry = "src/index.tdm"`), but no tag and no release tarball.
+- **discord-tdm** — `Unanimous-Inc/discord-tdm` has no package manifest yet, and
+  no tag or release tarball.
 
 A package joins the index once a release carries its
 `<name>-<version>.tar.gz`; the index line takes that file's sha256 and nothing
@@ -95,9 +95,9 @@ pull request and push to `main`. It checks:
   or approving review.
 
 The seeded `ansi`, `semver` and `args` 0.1.0 tarballs and `crush` 0.1.0 predate
-`loki.toon` (and `ansi`/`semver` predate `source` in `package.tdm`); their
-`claims.tdm` lines are the owner of record, and every new publish must carry
-`loki.toon` and `source`.
+`loki.toon` (and `ansi`/`semver` predate `source` and `version` in
+`package.tdm`); their `claims.tdm` lines are the owner of record, and every new
+publish must carry `loki.toon`, `source` and `version`.
 
 The offline cases run the same script against a throwaway catalog and a stub
 `gh`:
