@@ -117,3 +117,44 @@ export fn toEpochMs(dt: DateTime): number {
   const days = daysFromCivil(dt.year, dt.month, dt.day);
   return days * 86400000 + dt.hour * 3600000 + dt.minute * 60000 + dt.second * 1000 + dt.millisecond;
 }
+
+export fn addMilliseconds(dt: DateTime, n: number): DateTime {
+  if (!Number.isFinite(n)) fail("milliseconds to add must be a finite number");
+  return fromEpochMs(toEpochMs(dt) + Math.floor(n));
+}
+
+export fn addSeconds(dt: DateTime, n: number): DateTime {
+  if (!Number.isFinite(n)) fail("seconds to add must be a finite number");
+  return fromEpochMs(toEpochMs(dt) + Math.floor(n) * 1000);
+}
+
+export fn addMinutes(dt: DateTime, n: number): DateTime {
+  if (!Number.isFinite(n)) fail("minutes to add must be a finite number");
+  return fromEpochMs(toEpochMs(dt) + Math.floor(n) * 60000);
+}
+
+export fn addHours(dt: DateTime, n: number): DateTime {
+  if (!Number.isFinite(n)) fail("hours to add must be a finite number");
+  return fromEpochMs(toEpochMs(dt) + Math.floor(n) * 3600000);
+}
+
+export fn addDays(dt: DateTime, n: number): DateTime {
+  if (!Number.isFinite(n)) fail("days to add must be a finite number");
+  return fromEpochMs(toEpochMs(dt) + Math.floor(n) * 86400000);
+}
+
+export fn addMonths(dt: DateTime, n: number): DateTime {
+  if (!Number.isFinite(n)) fail("months to add must be a finite number");
+  const total = dt.year * 12 + (dt.month - 1) + Math.floor(n);
+  const year = floorDiv(total, 12);
+  const month = total - year * 12 + 1;
+  let day = dt.day;
+  const limit = daysInMonth(year, month);
+  if (day > limit) day = limit;
+  return fromParts(year, month, day, dt.hour, dt.minute, dt.second, dt.millisecond);
+}
+
+export fn addYears(dt: DateTime, n: number): DateTime {
+  if (!Number.isFinite(n)) fail("years to add must be a finite number");
+  return addMonths(dt, Math.floor(n) * 12);
+}
