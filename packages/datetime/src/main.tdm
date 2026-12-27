@@ -72,3 +72,48 @@ export fn fromParts(year: number, month: number, day: number, hour: number, minu
   if (millisecond < 0 || millisecond > 999) fail("millisecond " + millisecond + " is not 0..999");
   return { year: year, month: month, day: day, hour: hour, minute: minute, second: second, millisecond: millisecond };
 }
+
+fn daysFromCivil(year: number, month: number, day: number): number {
+  let y = year;
+  if (month <= 2) y = y - 1;
+  const era = floorDiv(y, 400);
+  const yoe = y - era * 400;
+  let mp = month - 3;
+  if (month <= 2) mp = month + 9;
+  const doy = floorDiv(153 * mp + 2, 5) + day - 1;
+  const doe = yoe * 365 + floorDiv(yoe, 4) - floorDiv(yoe, 100) + doy;
+  return era * 146097 + doe - 719468;
+}
+
+fn civilFromDays(days: number): number[] {
+  const z = days + 719468;
+  const era = floorDiv(z, 146097);
+  const doe = z - era * 146097;
+  const yoe = floorDiv(doe - floorDiv(doe, 1460) + floorDiv(doe, 36524) - floorDiv(doe, 146096), 365);
+  let y = yoe + era * 400;
+  const doy = doe - (365 * yoe + floorDiv(yoe, 4) - floorDiv(yoe, 100));
+  const mp = floorDiv(5 * doy + 2, 153);
+  const d = doy - floorDiv(153 * mp + 2, 5) + 1;
+  let m = mp - 9;
+  if (mp < 10) m = mp + 3;
+  if (m <= 2) y = y + 1;
+  return [y, m, d];
+}
+
+export fn fromEpochMs(ms: number): DateTime {
+  if (!Number.isFinite(ms)) fail("epoch milliseconds must be a finite number");
+  const whole = Math.floor(ms);
+  const days = floorDiv(whole, 86400000);
+  const rem = whole - days * 86400000;
+  const ymd = civilFromDays(days);
+  const hour = floorDiv(rem, 3600000);
+  const minute = floorDiv(rem - hour * 3600000, 60000);
+  const second = floorDiv(rem - hour * 3600000 - minute * 60000, 1000);
+  const millisecond = rem - hour * 3600000 - minute * 60000 - second * 1000;
+  return { year: ymd[0], month: ymd[1], day: ymd[2], hour: hour, minute: minute, second: second, millisecond: millisecond };
+}
+
+export fn toEpochMs(dt: DateTime): number {
+  const days = daysFromCivil(dt.year, dt.month, dt.day);
+  return days * 86400000 + dt.hour * 3600000 + dt.minute * 60000 + dt.second * 1000 + dt.millisecond;
+}
