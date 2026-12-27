@@ -96,3 +96,30 @@ export fn variant(s: string): string {
   if ((nibble & 2) === 0) return "Microsoft";
   return "Future";
 }
+
+export fn parse(s: string): number[] {
+  if (!validate(s)) fail("not a UUID: '" + s + "'");
+  const hex = stripDashes(s.toLowerCase());
+  const out: number[] = [];
+  let i = 0;
+  while (i < 32) {
+    out.push(hexByte(hex[i], hex[i + 1]));
+    i = i + 2;
+  }
+  return out;
+}
+
+export fn stringify(bytes: number[]): string {
+  if (bytes.length !== 16) fail("stringify expects 16 bytes, got " + bytes.length);
+  let hex = "";
+  let i = 0;
+  while (i < 16) {
+    const b = bytes[i];
+    if (!Number.isFinite(b) || Math.floor(b) !== b || b < 0 || b > 255) {
+      fail("byte " + i + " is not an integer from 0 to 255");
+    }
+    hex = hex + byteHex(b);
+    i = i + 1;
+  }
+  return formatHex(hex);
+}
