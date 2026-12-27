@@ -433,12 +433,49 @@ fn parseArray(p: Parser): any[] {
   return items;
 }
 
+fn parseInlineTable(p: Parser): Record<string, any> {
+  advance(p);
+  const table: Record<string, any> = {};
+  skipSpaces(p);
+  if (peek(p) === "}") {
+    advance(p);
+    return table;
+  }
+  while (true) {
+    skipSpaces(p);
+    if (peek(p) === "\n" || peek(p) === "\r") fail(p, "an inline table cannot span lines");
+    const parts = parseKeyPath(p);
+    skipSpaces(p);
+    if (peek(p) !== "=") fail(p, "expected '=' after a key, got '" + (atEnd(p) ? "end of input" : peek(p)) + "'");
+    advance(p);
+    skipSpaces(p);
+    const value = parseValue(p);
+    assignPath(table, parts, value, p);
+    skipSpaces(p);
+    if (atEnd(p)) fail(p, "unterminated inline table");
+    const ch = peek(p);
+    if (ch === ",") {
+      advance(p);
+      skipSpaces(p);
+      if (peek(p) === "}") fail(p, "an inline table cannot end with a comma");
+      continue;
+    }
+    if (ch === "}") {
+      advance(p);
+      return table;
+    }
+    fail(p, "expected ',' or '}' in an inline table, got '" + ch + "'");
+  }
+  return table;
+}
+
 fn parseValue(p: Parser): any {
   skipSpaces(p);
   const ch = peek(p);
   if (ch === "\"") return parseBasicString(p);
   if (ch === "'") return parseLiteralString(p);
   if (ch === "[") return parseArray(p);
+  if (ch === "{") return parseInlineTable(p);
   return parseScalar(p);
 }
 
