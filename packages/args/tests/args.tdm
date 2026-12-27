@@ -1,0 +1,46 @@
+import { boolOpt, stringOpt, numberOpt, listOpt, parse, flag, value, numberValue, list, given } from "../src/main.tdm";
+
+const opts = [
+  boolOpt("verbose", "v", "print more"),
+  boolOpt("force", "f", "overwrite"),
+  stringOpt("profile", "p", "dev", "build profile"),
+  numberOpt("jobs", "j", "1", "parallel jobs"),
+  listOpt("include", "I", "extra include path"),
+];
+
+// defaults
+let p = parse([], opts);
+assert(flag(p, "verbose") === false);
+assert(flag(p, "force") === false);
+assert(value(p, "profile") === "dev");
+assert(numberValue(p, "jobs") === 1);
+assert(list(p, "include").length === 0);
+assert(p.positionals.length === 0);
+assert(!given(p, "verbose"));
+assert(!given(p, "profile"));
+
+// long flags and values
+p = parse(["--verbose", "--profile", "release", "--jobs=4", "build", "app"], opts);
+assert(flag(p, "verbose") === true);
+assert(value(p, "profile") === "release");
+assert(numberValue(p, "jobs") === 4);
+assert(given(p, "verbose"));
+assert(given(p, "profile"));
+assert(given(p, "jobs"));
+assert(p.positionals.join(",") === "build,app");
+
+// repeated scalar options: last wins
+p = parse(["--profile", "dev", "--profile", "release"], opts);
+assert(value(p, "profile") === "release");
+
+// unknown long options fail
+let threw = false;
+try { parse(["--nope"], opts); } catch (e) { threw = true; }
+assert(threw);
+
+// missing long values fail
+threw = false;
+try { parse(["--profile"], opts); } catch (e) { threw = true; }
+assert(threw);
+
+println("args ok");
