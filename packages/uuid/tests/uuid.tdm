@@ -1,4 +1,4 @@
-import { NIL, MAX, NAMESPACE_DNS, NAMESPACE_URL, NAMESPACE_OID, NAMESPACE_X500, validate, version, variant, parse, stringify } from "../src/main.tdm";
+import { NIL, MAX, NAMESPACE_DNS, NAMESPACE_URL, NAMESPACE_OID, NAMESPACE_X500, validate, version, variant, parse, stringify, compare } from "../src/main.tdm";
 
 // the standard constants
 assert(NIL === "00000000-0000-0000-0000-000000000000");
@@ -87,3 +87,12 @@ assert(stringify(parse(MAX)) === MAX);
 assert(stringify(parse(NAMESPACE_DNS)) === NAMESPACE_DNS);
 assert(stringify(parse("ABCDEF01-2345-4678-9ABC-DEF012345678")) === "abcdef01-2345-4678-9abc-def012345678");
 assert(stringify([1, 2, 3, 4, 5, 6, 71, 8, 137, 10, 11, 12, 13, 14, 15, 16]) === "01020304-0506-4708-890a-0b0c0d0e0f10");
+
+// compare orders by the canonical text
+assert(compare(NIL, NIL) === 0);
+assert(compare(NIL, MAX) === -1);
+assert(compare(MAX, NIL) === 1);
+assert(compare("00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000001") === -1);
+assert(compare("00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000000") === 1);
+assert(compare("ABCDEF01-2345-4678-9ABC-DEF012345678", "abcdef01-2345-4678-9abc-def012345678") === 0);
+assert(compare("00000000-0000-4000-8000-000000000000", "00000000-0000-4000-9000-000000000000") === -1);
