@@ -1,0 +1,18 @@
+import { parse } from "../src/main.tdm";
+
+// empty input and simple rows
+assert(parse("").length === 0);
+let rows = parse("a,b,c");
+assert(rows.length === 1);
+assert(rows[0].join("|") === "a|b|c");
+rows = parse("a,b\nc,d");
+assert(rows.length === 2);
+assert(rows[0].join("|") === "a|b");
+assert(rows[1].join("|") === "c|d");
+rows = parse("a,b,");
+assert(rows[0].length === 3);
+assert(rows[0][2] === "");
+rows = parse("a,,c");
+assert(rows[0][1] === "");
+
+println("csv ok");
