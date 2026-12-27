@@ -202,9 +202,45 @@ done < "$tmp/index"
 
 for manifest in packages/*/package.tdm; do
   [ -f "$manifest" ] || continue
+  pdir=${manifest#packages/}
+  pdir=${pdir%/package.tdm}
   pname=$(sed -n 's/^[[:space:]]*name[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" | head -1)
+  pentry=$(sed -n 's/^[[:space:]]*entry[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" | head -1)
   psrc=$(sed -n 's/^[[:space:]]*source[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" | head -1)
-  [ -n "$psrc" ] || continue
+  if [ -z "$pname" ]; then
+    bad "$manifest declares no name"
+    continue
+  fi
+  if ! valid_name "$pname"; then
+    bad "$manifest names '$pname', which is not a package name"
+    continue
+  fi
+  if [ "$pname" != "$pdir" ]; then
+    bad "$manifest names $pname, but it lives in packages/$pdir"
+    continue
+  fi
+  if [ -z "$pentry" ]; then
+    bad "$manifest declares no entry"
+    continue
+  fi
+  case "$pentry" in
+    /*|../*|*/../*|*/..)
+      bad "$manifest names entry $pentry, which is outside packages/$pdir"
+      continue
+      ;;
+  esac
+  if [ ! -f "packages/$pdir/$pentry" ]; then
+    bad "$manifest names entry $pentry, which is not a file in packages/$pdir"
+    continue
+  fi
+  if [ -z "$psrc" ]; then
+    bad "$manifest declares no source"
+    continue
+  fi
+  if ! valid_slug "$psrc"; then
+    bad "$manifest names source '$psrc', which is not owner/repo"
+    continue
+  fi
   csource=$(claim_of "$pname")
   if [ -z "$csource" ]; then
     bad "$manifest names source $psrc but claims.tdm gives $pname no owner"

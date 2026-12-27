@@ -64,11 +64,12 @@ chmod +x "$work/bin/gh"
 
 base_state() {
   rm -rf "$work/cat" "$work/src" "$work/gh.env"
-  mkdir -p "$work/cat/dist" "$work/cat/scripts" "$work/cat/packages/demo" "$work/src/src"
+  mkdir -p "$work/cat/dist" "$work/cat/scripts" "$work/cat/packages/demo/src" "$work/src/src"
   cp "$here/scripts/verify.sh" "$work/cat/scripts/verify.sh"
   printf 'name = "demo"\nentry = "src/lib.tdm"\nsource = "Unanimous-Inc/packages"\ndeps = []\n' > "$work/src/package.tdm"
   printf 'export fn x(): number { return 2; }\n' > "$work/src/src/lib.tdm"
   cp "$work/src/package.tdm" "$work/cat/packages/demo/package.tdm"
+  printf 'export fn x(): number { return 2; }\n' > "$work/cat/packages/demo/src/lib.tdm"
   ( cd "$work/src" && tar -czf "$work/cat/dist/demo-0.1.0.tar.gz" package.tdm src )
   sha=$(sha256sum "$work/cat/dist/demo-0.1.0.tar.gz" | cut -d' ' -f1)
   printf 'demo 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/demo-0.1.0.tar.gz %s\n' "$sha" > "$work/cat/index.tdm"
@@ -80,10 +81,11 @@ base_state() {
 
 publish_version() { # name version source
   rm -rf "$work/src"
-  mkdir -p "$work/src/src" "$work/cat/packages/$1"
+  mkdir -p "$work/src/src" "$work/cat/packages/$1/src"
   printf 'name = "%s"\nentry = "src/lib.tdm"\nsource = "%s"\ndeps = []\n' "$1" "$3" > "$work/src/package.tdm"
   printf 'export fn x(): number { return 2; }\n' > "$work/src/src/lib.tdm"
   cp "$work/src/package.tdm" "$work/cat/packages/$1/package.tdm"
+  printf 'export fn x(): number { return 2; }\n' > "$work/cat/packages/$1/src/lib.tdm"
   ( cd "$work/src" && tar -czf "$work/cat/dist/$1-$2.tar.gz" package.tdm src )
   sha=$(sha256sum "$work/cat/dist/$1-$2.tar.gz" | cut -d' ' -f1)
   printf '%s %s https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/%s-%s.tar.gz %s\n' "$1" "$2" "$1" "$2" "$sha" >> "$work/cat/index.tdm"
@@ -503,6 +505,61 @@ if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'publishes extra 0.1.0 wi
   ok "a new publish whose tarball source differs from the claim fails"
 else
   bad "new publish source mismatch gave status $status" "$out"
+fi
+
+# 33. an in-repo manifest with no source fails
+base_state
+sed -i '/^source /d' "$work/cat/packages/demo/package.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'packages/demo/package.tdm declares no source'; then
+  ok "an in-repo manifest with no source fails"
+else
+  bad "in-repo manifest without source gave status $status" "$out"
+fi
+
+# 34. an in-repo manifest whose name differs from its directory fails
+base_state
+sed -i 's|^name = "demo"|name = "other"|' "$work/cat/packages/demo/package.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'names other, but it lives in packages/demo'; then
+  ok "an in-repo manifest whose name differs from its directory fails"
+else
+  bad "in-repo manifest name mismatch gave status $status" "$out"
+fi
+
+# 35. an in-repo manifest whose entry file is missing fails
+base_state
+sed -i 's|^entry = "src/lib.tdm"|entry = "src/missing.tdm"|' "$work/cat/packages/demo/package.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'names entry src/missing.tdm, which is not a file in packages/demo'; then
+  ok "an in-repo manifest whose entry file is missing fails"
+else
+  bad "in-repo missing entry gave status $status" "$out"
+fi
+
+# 36. an in-repo manifest whose source differs from the claim fails
+base_state
+sed -i 's|^source = "Unanimous-Inc/packages"|source = "other/repo"|' "$work/cat/packages/demo/package.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'names source other/repo, but claims.tdm gives demo to Unanimous-Inc/packages'; then
+  ok "an in-repo manifest whose source differs from the claim fails"
+else
+  bad "in-repo source mismatch gave status $status" "$out"
+fi
+
+# 37. an in-repo manifest whose name has no claim fails
+base_state
+sed -i '/^demo /d' "$work/cat/claims.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'claims.tdm has no line for demo'; then
+  ok "an in-repo manifest whose name has no claim fails"
+else
+  bad "in-repo manifest without claim gave status $status" "$out"
 fi
 
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
