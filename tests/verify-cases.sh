@@ -74,7 +74,8 @@ base_state() {
   sha=$(sha256sum "$work/cat/dist/demo-0.1.0.tar.gz" | cut -d' ' -f1)
   printf 'demo 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/demo-0.1.0.tar.gz %s\n' "$sha" > "$work/cat/index.tdm"
   printf '# claims\ndemo Unanimous-Inc/packages\n' > "$work/cat/claims.tdm"
-  ( cd "$work/cat" && git init -q && git add -A && git commit -qm base )
+  ( cd "$work/cat" && git init -q && git add -A \
+    && git -c user.name=cases -c user.email=cases@example.invalid commit -qm base )
   BASE=$(cd "$work/cat" && git rev-parse HEAD)
   HEAD=$BASE
 }
@@ -92,7 +93,8 @@ publish_version() { # name version source
 }
 
 commit_head() {
-  ( cd "$work/cat" && git add -A && git commit -qm head )
+  ( cd "$work/cat" && git add -A \
+    && git -c user.name=cases -c user.email=cases@example.invalid commit -qm head )
   HEAD=$(cd "$work/cat" && git rev-parse HEAD)
 }
 
