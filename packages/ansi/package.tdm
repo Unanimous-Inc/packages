@@ -1,7 +1,6 @@
 # ansi: SGR styling for a terminal, with no dependencies.
+# The install and build information is in loki.toon beside this file.
 name     = "ansi"
-entry    = "src/main.tdm"
 compiler = "4.9.100"
-deps     = []
-require  = []
 source   = "Unanimous-Inc/packages"
+loki     = "loki.toon"
