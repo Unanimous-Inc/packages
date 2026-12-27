@@ -11,7 +11,7 @@ manifest, and checks the pull request author against the name's claim.
 name version url sha256
 ```
 
-Three packages are published today. The first two live in `packages/`; crush is
+Four packages are published today. The first three live in `packages/`; crush is
 published from its own repository, `Unanimous-Inc/crush`, and its tarball is a
 cut of that repository's package tree (`package.tdm`, `src/`, `tests/`):
 
@@ -20,6 +20,10 @@ cut of that repository's package tree (`package.tdm`, `src/`, `tests/`):
   escape sequences back out.
 - **semver** — parse and order `X.Y.Z` versions, with an optional `-prerelease`
   suffix: `valid`, `parse`, `format`, `compare`.
+- **args** — parse command-line arguments against a declared option list:
+  boolean flags, string and number values, repeated lists, short clusters,
+  `--no-name`, `--`, and `usage` help text; `import { parse, boolOpt, stringOpt,
+  numberOpt, listOpt, flag, value, numberValue, list, given, usage } from "args"`.
 - **crush** — a lossless compressor: its own `.cr` container with an LZ engine
   and a command line; a project can `import { compress, extract, list, verify }
   from "crush"`.
