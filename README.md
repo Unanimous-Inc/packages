@@ -20,7 +20,9 @@ is a legacy cut of that repository's package tree (`package.tdm`, `src/`,
   eight colours, 256-colour foreground and background, and `strip` to take
   escape sequences back out.
 - **semver** — parse and order `X.Y.Z` versions, with an optional `-prerelease`
-  suffix: `valid`, `parse`, `format`, `compare`.
+  suffix, and resolve ranges (`^`, `~`, x-ranges, hyphen, comparators, `||`):
+  `valid`, `parse`, `format`, `compare`, `validRange`, `satisfies`,
+  `satisfying`, `maxSatisfying`, `minSatisfying`.
 - **args** — parse command-line arguments against a declared option list:
   boolean flags, string and number values, repeated lists, short clusters,
   `--no-name`, `--`, and `usage` help text; `import { parse, boolOpt, stringOpt,
