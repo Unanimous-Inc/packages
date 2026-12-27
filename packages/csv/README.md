@@ -24,3 +24,25 @@ println(stringify([["a", "b"], ["c", "d"]]));
   `columns`.
 - `stringifyObjectsWith(rows, columns, delimiter)` — the same with a
   one-character delimiter.
+
+## Rules
+
+- Fields are separated by the delimiter (`,` by default); records end with
+  CRLF, LF or CR.
+- A field may be quoted with `"`; inside a quoted field `""` is a literal
+  quote and the delimiter and line breaks are kept as written.
+- A trailing line ending does not add an empty row; a blank line in the middle
+  is a row with one empty field. A leading UTF-8 byte-order mark is skipped.
+- `stringify` writes CRLF after every row and quotes a field only when it
+  holds the delimiter, a quote or a line break.
+- `parseObjects` fills missing columns with `""` and throws on a row with more
+  fields than the header, a duplicate column or an empty header.
+- Malformed input throws an `Error` whose message starts with `csv:`; parse
+  errors name the line.
+
+## Tests
+
+```
+tandem check tests/csv.tdm
+tandem run tests/csv.tdm
+```
