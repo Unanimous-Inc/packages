@@ -153,6 +153,11 @@ while read -r name version url sha; do
     bad "$tarfile names '$stray'; a package tarball holds only package.tdm, src/ and tests/"
     continue
   fi
+  special=$(tar -tvzf "$tarfile" --absolute-names 2>/dev/null | grep -Ev '^[-d]' | head -1)
+  if [ -n "$special" ]; then
+    bad "$tarfile contains a link or special file: $special"
+    continue
+  fi
   if ! printf '%s\n' "$listing" | grep -qx 'package.tdm'; then
     bad "$tarfile has no package.tdm at its top level"
     continue
