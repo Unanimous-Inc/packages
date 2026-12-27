@@ -1001,5 +1001,53 @@ else
   bad "block-form require gave status $status" "$out"
 fi
 
+# 73. a tarball whose loki.toon names a link that is not a bare name fails
+base_state
+printf 'bin[1]: bin/tool\nlinks[1]: a/b\n' >> "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names link 'a/b', which is not a bare name"; then
+  ok "a tarball whose link is not a bare name fails"
+else
+  bad "non-bare link gave status $status" "$out"
+fi
+
+# 74. a tarball whose loki.toon names links but no bin fails
+base_state
+printf 'links[1]: tool\n' >> "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'names links but declares no bin'; then
+  ok "a tarball whose links have no bin fails"
+else
+  bad "links without bin gave status $status" "$out"
+fi
+
+# 75. a tarball whose loki.toon names a bin path outside the package fails
+base_state
+printf 'bin[1]: ../tool\n' >> "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names bin path '../tool', which is outside the package directory"; then
+  ok "a tarball whose bin path escapes the package directory fails"
+else
+  bad "escaping bin path gave status $status" "$out"
+fi
+
+# 76. a tarball whose loki.toon declares bin and links passes
+base_state
+printf 'bin[1]: bin/tool\nlinks[1]: tool\n' >> "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 0 ]; then
+  ok "a tarball whose loki.toon declares bin and links passes"
+else
+  bad "bin and links gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
