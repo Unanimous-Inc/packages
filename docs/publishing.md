@@ -111,8 +111,17 @@ The same gate runs offline against a throwaway catalog and a stub `gh`:
 sh tests/verify-cases.sh
 ```
 
-CI runs both `scripts/verify.sh` and `tests/verify-cases.sh` on every pull
-request and on every push to `main`.
+`docs/catalog.md` is generated from `index.tdm` and `claims.tdm` by
+`scripts/catalog-page.sh`: a publish that adds an index line also regenerates
+it, and CI fails when the committed page is stale. Its offline cases run with:
+
+```
+sh tests/catalog-page-cases.sh
+```
+
+CI runs `scripts/verify.sh`, `tests/verify-cases.sh`,
+`scripts/catalog-page.sh --check` and `tests/catalog-page-cases.sh` on every
+pull request and on every push to `main`.
 
 ## What makes publishing easy
 
