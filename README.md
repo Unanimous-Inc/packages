@@ -11,7 +11,7 @@ manifest, and checks the pull request author against the name's claim.
 name version url sha256
 ```
 
-Six packages are published today. The first five live in `packages/`; crush is
+Seven packages are published today. The first six live in `packages/`; crush is
 published from its own repository, `Unanimous-Inc/crush`, and its 0.1.0 tarball
 is a legacy cut of that repository's package tree (`package.tdm`, `src/`,
 `tests/`); its next release carries `loki.toon`:
@@ -32,6 +32,10 @@ is a legacy cut of that repository's package tree (`package.tdm`, `src/`,
   `fromEpochMs`, `toEpochMs`, `parseIso`, `formatIso`, `format`, `addDays`,
   `addMonths`, `addYears`, `diffDays`, `compare`, `dayOfWeek`, `isoWeek` and
   more; `import { parseIso, addDays, formatIso } from "datetime"`.
+- **csv** — parse and write RFC 4180 CSV text: quoted fields with doubled
+  quotes, CRLF/LF/CR line endings, custom delimiters, header-row objects and
+  CRLF output; `import { parse, parseWith, parseObjects, stringify,
+  stringifyWith, stringifyObjects } from "csv"`.
 - **crush** — a lossless compressor: its own `.cr` container with an LZ engine
   and a command line; a project can `import { compress, extract, list, verify }
   from "crush"`.
