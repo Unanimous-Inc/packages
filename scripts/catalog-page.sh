@@ -81,6 +81,17 @@ total_packages=$(wc -l < "$tmp/published" | tr -d ' ')
       printf '| [%s](#%s) | %s | `%s` | %s |\n' "$name" "$name" "$latest" "$owner" "$list"
     done < "$tmp/published"
     printf '\n'
+    while read -r name owner; do
+      printf '## %s\n\n' "$name"
+      printf 'Owner: `%s`\n\n' "$owner"
+      printf '| Version | Tarball | sha256 |\n'
+      printf '| --- | --- | --- |\n'
+      awk -v n="$name" '$1 == n { print $2, $3, $4 }' "$tmp/index" | sort -t. -k1,1nr -k2,2nr -k3,3nr | while read -r version url sha; do
+        file=${url##*/}
+        printf '| %s | [%s](%s) | `%s` |\n' "$version" "$file" "$url" "$sha"
+      done
+      printf '\n'
+    done < "$tmp/published"
   fi
 } > "$tmp/page"
 
