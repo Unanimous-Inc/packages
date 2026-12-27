@@ -102,4 +102,107 @@ assert(doc["fruits"][0]["varieties"].length === 2);
 assert(doc["fruits"][0]["varieties"][1]["name"] === "granny smith");
 assert(doc["fruits"][1]["name"] === "banana");
 
+// date and time literals come back as their literal text
+doc = parse("offset = 1979-05-27T07:32:00Z\nlocal = 1979-05-27T07:32:00\nldate = 1979-05-27\nltime = 07:32:00\n");
+assert(doc["offset"] === "1979-05-27T07:32:00Z");
+assert(doc["local"] === "1979-05-27T07:32:00");
+assert(doc["ldate"] === "1979-05-27");
+assert(doc["ltime"] === "07:32:00");
+
+// CRLF line endings
+doc = parse("a = 1\r\nb = 2\r\n");
+assert(doc["a"] === 1);
+assert(doc["b"] === 2);
+
+// each parse call starts from a clean state
+const first = parse("a = 1\n");
+const second = parse("b = 2\n");
+assert(first["a"] === 1 && first["b"] === undefined);
+assert(second["b"] === 2 && second["a"] === undefined);
+
+// malformed input throws, and the message names the line
+let message = "";
+try { parse("a = 1\nb = \"oops\n"); } catch (e) { message = "" + e; }
+assert(message.includes("toml: line 2"));
+
+message = "";
+try { parse("a = \"\\q\""); } catch (e) { message = "" + e; }
+assert(message.includes("unknown escape"));
+
+message = "";
+try { parse("a = 1__0"); } catch (e) { message = "" + e; }
+assert(message.includes("invalid number"));
+
+message = "";
+try { parse("a = 0x"); } catch (e) { message = "" + e; }
+assert(message.includes("invalid number"));
+
+message = "";
+try { parse("a = 1.2.3"); } catch (e) { message = "" + e; }
+assert(message.includes("invalid number"));
+
+message = "";
+try { parse("a = 1\na = 2\n"); } catch (e) { message = "" + e; }
+assert(message.includes("defined twice"));
+
+message = "";
+try { parse("[a]\nx = 1\n[a]\ny = 2\n"); } catch (e) { message = "" + e; }
+assert(message.includes("defined twice"));
+
+message = "";
+try { parse("a 1"); } catch (e) { message = "" + e; }
+assert(message.includes("expected '='"));
+
+message = "";
+try { parse("a ="); } catch (e) { message = "" + e; }
+assert(message.includes("expected a value"));
+
+message = "";
+try { parse("a = 1 b = 2"); } catch (e) { message = "" + e; }
+assert(message.includes("expected a newline"));
+
+message = "";
+try { parse("a = [1, 2"); } catch (e) { message = "" + e; }
+assert(message.includes("unterminated array"));
+
+message = "";
+try { parse("a = { x = 1"); } catch (e) { message = "" + e; }
+assert(message.includes("unterminated inline table"));
+
+message = "";
+try { parse("a = { x = 1, }"); } catch (e) { message = "" + e; }
+assert(message.includes("cannot end with a comma"));
+
+message = "";
+try { parse("[a"); } catch (e) { message = "" + e; }
+assert(message.includes("expected ']'"));
+
+message = "";
+try { parse("a = 1\n[a.b]\nx = 2\n"); } catch (e) { message = "" + e; }
+assert(message.includes("is not a table"));
+
+message = "";
+try { parse("a = 1\n[[a]]\nx = 2\n"); } catch (e) { message = "" + e; }
+assert(message.includes("is not an array of tables"));
+
+message = "";
+try { parse("a = 1\na.b = 2\n"); } catch (e) { message = "" + e; }
+assert(message.includes("is not a table"));
+
+message = "";
+try { parse("a = \"\"\"never closed"); } catch (e) { message = "" + e; }
+assert(message.includes("unterminated multiline string"));
+
+message = "";
+try { parse("a = \"x\ny\""); } catch (e) { message = "" + e; }
+assert(message.includes("cannot span lines"));
+
+message = "";
+try { parse("a = { x = 1,\ny = 2 }"); } catch (e) { message = "" + e; }
+assert(message.includes("cannot span lines"));
+
+message = "";
+try { parse("a = \"\\u12\""); } catch (e) { message = "" + e; }
+assert(message.includes("hex digits"));
+
 println("toml ok");
