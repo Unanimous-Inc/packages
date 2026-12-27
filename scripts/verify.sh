@@ -436,6 +436,14 @@ while read -r name version url sha; do
     bad "$tarfile's package.tdm names source '$tsource', which is not owner/repo"
     continue
   fi
+  if [ -n "$tsource" ]; then
+    tclaim=$(claim_of "$name")
+    tlatest=$(awk -v n="$name" '$1 == n { print $2 }' "$tmp/index" | sort -V | tail -1)
+    if [ -n "$tclaim" ] && [ "$version" = "$tlatest" ] && [ "$tsource" != "$tclaim" ]; then
+      bad "$tarfile's package.tdm names source '$tsource', but claims.tdm gives $name to $tclaim"
+      continue
+    fi
+  fi
   ok "tarball $name $version has package.tdm naming $name and entry $tentry"
 done < "$tmp/index"
 
