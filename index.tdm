@@ -20,6 +20,7 @@ args   0.2.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist
 crush  0.1.0  https://github.com/Unanimous-Inc/packages/releases/download/crush-0.1.0/crush-0.1.0.tar.gz  1a3ab31357163fce639ded05516ffd3635d82d13905ecce733de7b726e3e8407
 toml   0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/toml-0.1.0.tar.gz  2fea53338008691a7d6bd03c22e261c09b6b5d7babc214f23f4a2f4441a50ec7
 datetime 0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/datetime-0.1.0.tar.gz  cd2ba649de8174c9a7820c7aa34f0c65e2a7f67c55841a7d644d98fb5da3e5a3
+csv    0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/csv-0.1.0.tar.gz  33c91edf2605fa3aee1037bc6f3f15f9f37a7332c16e8894cce050c5c155c35c
 
 # Named for the catalog but not published yet — no release artefact exists, so
 # there is no url and no sha256 to record, and a placeholder hash would fail
