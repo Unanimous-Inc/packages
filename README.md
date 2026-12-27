@@ -66,6 +66,10 @@ tarball carries `package.tdm`, `loki.toon`, `src/` and `tests/`:
   archives with pax extended headers and GNU long names, and `create` for
   ustar/pax archives holding files, directories, symlinks and hardlinks;
   `import { list, extract, read, create } from "tar"`.
+- **ini** — parse and write INI configuration files: sections, global keys,
+  `=`/`:` delimiters, `#`/`;` comments, continuation lines, `parse`,
+  `stringify`, `get`, `has` and `section`; `import { parse, get, stringify }
+  from "ini"`.
 - **crush** — a lossless compressor: its own `.cr` container with an LZ engine,
   a BWT engine and a per-block chooser, content-defined blocks deduplicated
   across files, multi-file archives with directories, symlinks, modes and
