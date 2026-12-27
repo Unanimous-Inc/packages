@@ -157,3 +157,57 @@ export fn parseIPv6(s: string): number[] {
   }
   return out;
 }
+
+export fn formatIPv6(bytes: number[]): string {
+  if (bytes.length !== 16) fail("formatIPv6 expects 16 bytes, got " + bytes.length);
+  const groups: number[] = [];
+  let i = 0;
+  while (i < 16) {
+    checkByte(bytes[i], i);
+    checkByte(bytes[i + 1], i + 1);
+    groups.push(bytes[i] * 256 + bytes[i + 1]);
+    i = i + 2;
+  }
+  if (groups[0] === 0 && groups[1] === 0 && groups[2] === 0 && groups[3] === 0 && groups[4] === 0 && groups[5] === 65535) {
+    return "::ffff:" + bytes[12] + "." + bytes[13] + "." + bytes[14] + "." + bytes[15];
+  }
+  let bestStart = -1;
+  let bestLen = 0;
+  let runStart = -1;
+  let runLen = 0;
+  i = 0;
+  while (i < 8) {
+    if (groups[i] === 0) {
+      if (runStart < 0) {
+        runStart = i;
+        runLen = 0;
+      }
+      runLen = runLen + 1;
+      if (runLen > bestLen) {
+        bestLen = runLen;
+        bestStart = runStart;
+      }
+    } else {
+      runStart = -1;
+      runLen = 0;
+    }
+    i = i + 1;
+  }
+  if (bestLen < 2) {
+    bestStart = -1;
+    bestLen = 0;
+  }
+  let out = "";
+  i = 0;
+  while (i < 8) {
+    if (bestLen > 0 && i === bestStart) {
+      out = out + "::";
+      i = i + bestLen;
+      continue;
+    }
+    if (out !== "" && !out.endsWith(":")) out = out + ":";
+    out = out + groups[i].toString(16);
+    i = i + 1;
+  }
+  return out;
+}
