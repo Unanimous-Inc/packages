@@ -187,3 +187,18 @@ A publish is a pull request: `loki publish <version>` opens one that adds the
 tarball, the index line and the name's claim. Who may publish a name, how the
 tarball's sha256 is checked and what happens when two people claim one name is
 in [docs/publishing.md](docs/publishing.md).
+
+## Import checks
+
+`scripts/check-imports.py` enforces the import contract on the catalog and on
+the package repositories listed in `scripts/package-repos.txt`:
+
+- every `package.tdm` names a package and an entry module that exists on disk
+  (either its own `entry` key or the `entry:` in the `loki.toon` it points to);
+- no README, docs page or example imports a package by a path — a path into
+  `src/`, a `<package>/…` specifier, or a relative path to a package entry
+  module is refused. A bare name such as `import { bold } from "ansi"` passes.
+
+The `bare imports` workflow runs the check on every pull request and push to
+main, fetching the repositories in `scripts/package-repos.txt` and running the
+offline fixtures in `tests/import-cases.sh`.
