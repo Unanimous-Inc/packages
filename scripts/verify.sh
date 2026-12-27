@@ -250,6 +250,34 @@ while read -r name version url sha; do
     bad "$tarfile names entry '$tentry', which is not a file in the tarball"
     continue
   fi
+  if printf '%s\n' "$listing" | grep -Fxq 'loki.toon'; then
+    tar -xzOf "$tarfile" loki.toon 2>/dev/null | toon_list sources > "$tmp/tsources"
+    while IFS= read -r tsrc; do
+      [ -n "$tsrc" ] || continue
+      case "$tsrc" in
+        /*|../*|*/../*|*/..)
+          bad "$tarfile names target source '$tsrc', which is outside the package directory"
+          continue
+          ;;
+      esac
+      if ! printf '%s\n' "$listing" | grep -Fxq "$tsrc"; then
+        bad "$tarfile names target source '$tsrc', which is not a file in the tarball"
+      fi
+    done < "$tmp/tsources"
+    tar -xzOf "$tarfile" loki.toon 2>/dev/null | toon_list roots > "$tmp/troots"
+    while IFS= read -r troot; do
+      [ -n "$troot" ] || continue
+      case "$troot" in
+        /*|../*|*/../*|*/..)
+          bad "$tarfile names target root '$troot', which is outside the package directory"
+          continue
+          ;;
+      esac
+      if ! printf '%s\n' "$listing" | awk -v r="$troot/" 'index($0, r) == 1 { found = 1 } END { exit !found }'; then
+        bad "$tarfile names target root '$troot', which is not a directory in the tarball"
+      fi
+    done < "$tmp/troots"
+  fi
   tsource=$(tar -xzOf "$tarfile" package.tdm 2>/dev/null \
     | sed -n 's/^[[:space:]]*source[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
   if [ -n "$tsource" ] && ! valid_slug "$tsource"; then
