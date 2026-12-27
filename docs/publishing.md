@@ -66,10 +66,12 @@ in the `index.tdm` line it proposes. The catalog CI on receipt:
   names no path that escapes the package directory, and contains no links or
   special files;
 - fails unless the tarball's `package.tdm` names `<name>`, its `version` (when
-  present) is the index line's version, its `entry` (from `loki.toon`, or from
-  `package.tdm` for a legacy tarball) is a file in the tarball, every target
-  `sources` entry in `loki.toon` is a file in the tarball and every `roots`
-  entry is a directory in it, and (for a version this pull request adds) its
+  present) is the index line's version, its `source` (when present) is the
+  name's line in `claims.tdm` for the latest published version, its `entry`
+  (from `loki.toon`, or from `package.tdm` for a legacy tarball) is a file in
+  the tarball, every target `sources` entry in `loki.toon` is a file in the
+  tarball and every `roots` entry is a directory in it, and (for a version this
+  pull request adds) its
   `package.tdm` declares a `version` equal to the new index line and a `source`
   equal to the name's line in `claims.tdm`, carries `loki.toon`, and declares no
   legacy install keys (`entry`, `deps`, `require`, `catalog`, `targets`,
@@ -100,8 +102,11 @@ in the `index.tdm` line it proposes. The catalog CI on receipt:
 The seeded `ansi`, `semver` and `args` 0.1.0 tarballs and `crush` 0.1.0 predate
 `loki.toon` (and `ansi`/`semver` predate `source` and `version` in
 `package.tdm`); their `claims.tdm` lines are the owner of record, and every new
-publish must carry `loki.toon`, `source` and `version`. A mismatch means the
-pull request is refused.
+publish must carry `loki.toon`, `source` and `version`. crush 0.2.0 is the
+first out-of-repo release to carry all three. The latest published version's
+tarball must declare the name's claim in `claims.tdm` as its `source`; a
+mismatch means the pull request is refused. Older versions keep the source they
+were published with, so a transfer does not invalidate them.
 Consumers repeat the hash check at install time (`loki install` refuses a
 tarball whose bytes do not hash to the index's sha256 before unpacking it).
 
@@ -146,7 +151,8 @@ New index lines point at the committed tarball:
 so no release asset has to be uploaded by someone without write access here.
 (The seeded entries — `ansi` 0.1.0, `semver` 0.1.0 and `crush` 0.1.0 — keep the
 release-asset URLs they were published with; their files under `dist/` hash to
-the same sha256.)
+the same sha256. Later releases of those names, such as `crush` 0.2.0, point at
+their committed tarball under `dist/`.)
 
 ## When two people claim one name
 
