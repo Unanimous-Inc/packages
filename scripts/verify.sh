@@ -374,6 +374,11 @@ while read -r name version url sha; do
     bad "$tarfile's package.tdm names '$tname', not $name"
     continue
   fi
+  tloki=$(tar -xzOf "$tarfile" package.tdm 2>/dev/null | tdm_field loki)
+  if [ -n "$tloki" ] && [ "$tloki" != "loki.toon" ]; then
+    bad "$tarfile's package.tdm names loki manifest '$tloki', not loki.toon"
+    continue
+  fi
   tver=$(tar -xzOf "$tarfile" package.tdm 2>/dev/null | tdm_field version)
   if [ -n "$tver" ] && [ "$tver" != "$version" ]; then
     bad "$tarfile's package.tdm names version '$tver', not $version"
@@ -467,6 +472,11 @@ for manifest in packages/*/package.tdm; do
   fi
   if [ "$pname" != "$pdir" ]; then
     bad "$manifest names $pname, but it lives in packages/$pdir"
+    continue
+  fi
+  ploki=$(tdm_value "$manifest" loki)
+  if [ -n "$ploki" ] && [ "$ploki" != "loki.toon" ]; then
+    bad "$manifest names loki manifest '$ploki', not loki.toon"
     continue
   fi
   pver_decl=$(tdm_value "$manifest" version)
