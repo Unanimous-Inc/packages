@@ -16,3 +16,4 @@ crush   Unanimous-Inc/crush
 toml    Unanimous-Inc/packages
 datetime Unanimous-Inc/packages
 csv     Unanimous-Inc/packages
+uuid    Unanimous-Inc/packages
