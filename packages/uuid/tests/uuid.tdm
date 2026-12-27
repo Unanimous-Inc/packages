@@ -1,4 +1,4 @@
-import { NIL, MAX, NAMESPACE_DNS, NAMESPACE_URL, NAMESPACE_OID, NAMESPACE_X500, validate, version, variant, parse, stringify, compare, v4 } from "../src/main.tdm";
+import { NIL, MAX, NAMESPACE_DNS, NAMESPACE_URL, NAMESPACE_OID, NAMESPACE_X500, validate, version, variant, parse, stringify, compare, v4, v7, v7At } from "../src/main.tdm";
 
 // the standard constants
 assert(NIL === "00000000-0000-0000-0000-000000000000");
@@ -117,3 +117,29 @@ while (i < 200) {
   seen[u] = true;
   i = i + 1;
 }
+
+// v7At puts the millisecond timestamp first
+const t0 = v7At(0);
+assert(validate(t0));
+assert(version(t0) === 7);
+assert(variant(t0) === "RFC4122");
+assert(t0.startsWith("00000000-0000-7"));
+const t1 = v7At(1700000000000);
+assert(validate(t1));
+assert(version(t1) === 7);
+assert(variant(t1) === "RFC4122");
+assert(t1.startsWith("018bcfe5-6800-7"));
+const tmax = v7At(281474976710655);
+assert(validate(tmax));
+assert(version(tmax) === 7);
+assert(tmax.startsWith("ffffffff-ffff-7"));
+assert(compare(v7At(1000), v7At(2000)) === -1);
+assert(compare(v7At(2000), v7At(1000)) === 1);
+const sameMsA = v7At(1000);
+const sameMsB = v7At(1000);
+assert(sameMsA !== sameMsB);
+assert(compare(sameMsA, sameMsB) !== 0);
+const now = v7();
+assert(validate(now));
+assert(version(now) === 7);
+assert(variant(now) === "RFC4122");
