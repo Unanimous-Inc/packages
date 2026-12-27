@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
-"""Check every package entry resolves.
+"""Check every package entry resolves and docs/examples import packages bare.
 
 Usage: python3 scripts/check-imports.py <repo-root> [<repo-root> ...]
+
+A repository root either holds a package.tdm itself or packages/<name>/package.tdm
+manifests. Every manifest must name a package and an entry module that exists.
+Then every README, docs file and example in the repository is scanned for import
+specifiers: a path into a package's src/ directory, a path beginning with a
+package name, or a path to a package entry module is refused.
 """
 
 import os
@@ -46,6 +52,18 @@ def read_manifest(path):
     return values
 
 
+def docs_files(root):
+    root = Path(root)
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        for filename in filenames:
+            path = Path(dirpath) / filename
+            rel = path.relative_to(root).parts
+            in_examples = "examples" in rel[:-1]
+            if filename.endswith((".md", ".mdx")) or in_examples:
+                yield path
+
+
 def check_package(directory, package_names, entry_names):
     global checked_packages
     manifest = directory / "package.tdm"
@@ -64,6 +82,32 @@ def check_package(directory, package_names, entry_names):
         fail(f"{manifest}: entry '{entry}' does not exist in {directory}")
         return
     checked_packages += 1
+
+
+def check_imports(path, known_names, entry_names):
+    global scanned_files
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError as exc:
+        fail(f"{path}: cannot read ({exc})")
+        return
+    scanned_files += 1
+    for lineno, line in enumerate(text.splitlines(), 1):
+        for spec in IMPORT_RE.findall(line):
+            if not spec:
+                continue
+            bare = "/" not in spec and not spec.startswith(".")
+            if bare:
+                continue
+            bad = False
+            if any(spec.startswith(name + "/") for name in known_names):
+                bad = True
+            if "/src/" in spec or spec.startswith("src/"):
+                bad = True
+            if spec.startswith("..") and Path(spec).name in entry_names:
+                bad = True
+            if bad:
+                fail(f"{path}:{lineno}: path import '{spec}' must be a bare package name")
 
 
 def main(argv):
@@ -85,11 +129,16 @@ def main(argv):
         package_dirs.extend(found)
     for directory in package_dirs:
         check_package(directory, known_names, entry_names)
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for path in docs_files(root):
+            check_imports(path, known_names, entry_names)
     if failures:
         for message in failures:
             print(f"FAIL {message}", file=sys.stderr)
         return 1
-    print(f"ok {checked_packages} package entries resolve")
+    print(f"ok {checked_packages} package entries resolve; {scanned_files} docs/examples scanned")
     return 0
 
 
