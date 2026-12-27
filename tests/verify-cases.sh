@@ -94,6 +94,14 @@ commit_head() {
   HEAD=$(cd "$work/cat" && git rev-parse HEAD)
 }
 
+# Rebuild the demo 0.1.0 tarball from $work/src with the given tar members and
+# update its index line to the new sha256.
+rebuild_demo_tar() {
+  ( cd "$work/src" && tar -czf "$work/cat/dist/demo-0.1.0.tar.gz" "$@" )
+  sha=$(sha256sum "$work/cat/dist/demo-0.1.0.tar.gz" | cut -d' ' -f1)
+  sed -i "s|^demo 0.1.0 .*|demo 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/demo-0.1.0.tar.gz $sha|" "$work/cat/index.tdm"
+}
+
 run() { # author
   out=$(cd "$work/cat" && PATH="$work/bin:$PATH" BASE_SHA="$BASE" HEAD_SHA="$HEAD" AUTHOR="$1" PR_NUMBER=1 sh scripts/verify.sh 2>&1)
   status=$?
@@ -307,6 +315,78 @@ if [ "$status" -eq 0 ]; then
   ok "a release-asset URL for the catalog passes"
 else
   bad "release-asset URL gave status $status" "$out"
+fi
+
+# 18. a tarball with a file outside package.tdm, src/ and tests/ fails
+base_state
+printf 'notes\n' > "$work/src/README.md"
+rebuild_demo_tar package.tdm src README.md
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names 'README.md'; a package tarball holds only package.tdm, src/ and tests/"; then
+  ok "a tarball with an extra top-level file fails"
+else
+  bad "extra tarball file gave status $status" "$out"
+fi
+
+# 19. a tarball naming a path outside the package directory fails
+base_state
+rebuild_demo_tar package.tdm src --transform='s|^src/|../src/|'
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'a path outside the package directory'; then
+  ok "a tarball naming a path outside the package directory fails"
+else
+  bad "escaping tarball path gave status $status" "$out"
+fi
+
+# 20. a file that is not a gzip tarball fails
+base_state
+printf 'not a tarball\n' > "$work/cat/dist/demo-0.1.0.tar.gz"
+sha=$(sha256sum "$work/cat/dist/demo-0.1.0.tar.gz" | cut -d' ' -f1)
+sed -i "s|^demo 0.1.0 .*|demo 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/demo-0.1.0.tar.gz $sha|" "$work/cat/index.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'is not a readable gzip tarball'; then
+  ok "a file that is not a gzip tarball fails"
+else
+  bad "non-gzip tarball gave status $status" "$out"
+fi
+
+# 21. a tarball with no package.tdm fails
+base_state
+rebuild_demo_tar src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'has no package.tdm at its top level'; then
+  ok "a tarball with no package.tdm fails"
+else
+  bad "tarball without package.tdm gave status $status" "$out"
+fi
+
+# 22. a tarball whose package.tdm names a different package fails
+base_state
+sed -i 's|name = "demo"|name = "other"|' "$work/src/package.tdm"
+rebuild_demo_tar package.tdm src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "package.tdm names 'other', not demo"; then
+  ok "a tarball whose package.tdm names a different package fails"
+else
+  bad "tarball name mismatch gave status $status" "$out"
+fi
+
+# 23. a tarball naming an absolute path fails
+base_state
+( cd "$work/src" && tar -czPf "$work/cat/dist/demo-0.1.0.tar.gz" package.tdm src --transform='s|^src/|/src/|' )
+sha=$(sha256sum "$work/cat/dist/demo-0.1.0.tar.gz" | cut -d' ' -f1)
+sed -i "s|^demo 0.1.0 .*|demo 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/demo-0.1.0.tar.gz $sha|" "$work/cat/index.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'a path outside the package directory'; then
+  ok "a tarball naming an absolute path fails"
+else
+  bad "absolute tarball path gave status $status" "$out"
 fi
 
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
