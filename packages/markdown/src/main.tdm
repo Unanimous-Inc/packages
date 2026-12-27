@@ -156,3 +156,29 @@ fn entityAt(text: string, pos: number): Scan {
   const r: Scan = { text: "&amp;" + escapeHtml(body) + ";", next: semi + 1 };
   return r;
 }
+
+fn codeSpanAt(text: string, pos: number): Scan {
+  let n = 0;
+  while (pos + n < text.length && text[pos + n] === "`") n = n + 1;
+  let i = pos + n;
+  while (i < text.length) {
+    if (text[i] === "`") {
+      let run = 0;
+      while (i + run < text.length && text[i + run] === "`") run = run + 1;
+      if (run === n) {
+        let content = text.slice(pos + n, i);
+        content = content.split("\n").join(" ");
+        if (content.length >= 2 && content[0] === " " && content[content.length - 1] === " " && content.trim() !== "") {
+          content = content.slice(1, content.length - 1);
+        }
+        const r: Scan = { text: "<code>" + escapeHtml(content) + "</code>", next: i + run };
+        return r;
+      }
+      i = i + run;
+      continue;
+    }
+    i = i + 1;
+  }
+  const r: Scan = { text: "`".repeat(n), next: pos + n };
+  return r;
+}
