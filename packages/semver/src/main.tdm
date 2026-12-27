@@ -61,3 +61,118 @@ fn compareParsed(x: Version, y: Version): number {
 export fn compare(a: string, b: string): number {
   return compareParsed(parse(a), parse(b));
 }
+
+// ---- ranges -----------------------------------------------------------------
+
+interface Partial {
+  major: number;
+  minor: number;
+  patch: number;
+  pre: string;
+  majorX: boolean;
+  minorX: boolean;
+  patchX: boolean;
+}
+
+interface Comparator {
+  op: string;
+  major: number;
+  minor: number;
+  patch: number;
+  pre: string;
+}
+
+fn isSpace(ch: string): boolean {
+  return ch === " " || ch === "\t" || ch === "\n" || ch === "\r";
+}
+
+fn trim(s: string): string {
+  let start = 0;
+  let end = s.length;
+  while (start < end && isSpace(s[start])) start = start + 1;
+  while (end > start && isSpace(s[end - 1])) end = end - 1;
+  return s.slice(start, end);
+}
+
+fn splitWhitespace(s: string): string[] {
+  const out: string[] = [];
+  let i = 0;
+  while (i < s.length) {
+    while (i < s.length && isSpace(s[i])) i = i + 1;
+    if (i >= s.length) break;
+    const start = i;
+    while (i < s.length && !isSpace(s[i])) i = i + 1;
+    out.push(s.slice(start, i));
+  }
+  return out;
+}
+
+fn isWildcard(s: string): boolean {
+  return s === "x" || s === "X" || s === "*";
+}
+
+fn parseNumber(text: string, whole: string): number {
+  if (text.length === 0) throw new Error("semver: not a version in a range: '" + whole + "'");
+  let i = 0;
+  while (i < text.length) {
+    const c = text.charCodeAt(i);
+    if (c < 48 || c > 57) throw new Error("semver: not a version in a range: '" + whole + "'");
+    i = i + 1;
+  }
+  return Number(text);
+}
+
+fn parsePartial(text: string): Partial {
+  if (text.length === 0) throw new Error("semver: empty version in a range");
+  let core = text;
+  let pre = "";
+  const dash = text.indexOf("-");
+  if (dash === 0) throw new Error("semver: not a version in a range: '" + text + "'");
+  if (dash > 0) {
+    core = text.slice(0, dash);
+    pre = text.slice(dash + 1);
+    if (pre.length === 0) throw new Error("semver: empty prerelease in a range: '" + text + "'");
+  }
+  const parts = core.split(".");
+  if (parts.length > 3) throw new Error("semver: not a version in a range: '" + text + "'");
+  let major = 0;
+  let minor = 0;
+  let patch = 0;
+  let majorX = false;
+  let minorX = true;
+  let patchX = true;
+  if (isWildcard(parts[0])) {
+    majorX = true;
+  } else {
+    major = parseNumber(parts[0], text);
+  }
+  if (parts.length >= 2) {
+    if (isWildcard(parts[1])) {
+      minorX = true;
+    } else {
+      minor = parseNumber(parts[1], text);
+      minorX = false;
+    }
+  }
+  if (parts.length >= 3) {
+    if (isWildcard(parts[2])) {
+      patchX = true;
+    } else {
+      patch = parseNumber(parts[2], text);
+      patchX = false;
+    }
+  }
+  if (majorX) {
+    minorX = true;
+    patchX = true;
+  }
+  if (minorX) patchX = true;
+  if (pre.length > 0 && (majorX || minorX || patchX)) {
+    throw new Error("semver: a prerelease needs a full version in a range: '" + text + "'");
+  }
+  return { major: major, minor: minor, patch: patch, pre: pre, majorX: majorX, minorX: minorX, patchX: patchX };
+}
+
+fn comp(op: string, major: number, minor: number, patch: number, pre: string): Comparator {
+  return { op: op, major: major, minor: minor, patch: patch, pre: pre };
+}
