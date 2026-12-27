@@ -168,5 +168,50 @@ case "$out" in
   *) ok "empty catalog has no summary table" ;;
 esac
 
+# 8. the default run writes docs/catalog.md and creates docs/
+setup "$(line alpha 0.1.0 $sha_a)
+" "alpha Unanimous-Inc/packages
+"
+run
+if [ "$status" -eq 0 ] && [ -f "$work/cat/docs/catalog.md" ]; then ok "writes docs/catalog.md"; else bad "writes docs/catalog.md" "$out"; fi
+case "$out" in
+  *"wrote docs/catalog.md"*) ok "says what it wrote" ;;
+  *) bad "says what it wrote" "$out" ;;
+esac
+if grep -q '^| \[alpha\](#alpha) | 0.1.0 |' "$work/cat/docs/catalog.md"; then ok "written page has the summary row"; else bad "written page has the summary row" "$(cat "$work/cat/docs/catalog.md" 2>/dev/null)"; fi
+
+# 9. --check passes when the page matches
+run --check
+if [ "$status" -eq 0 ]; then ok "--check passes on a fresh page"; else bad "--check passes on a fresh page" "$out"; fi
+case "$out" in
+  *"ok   docs/catalog.md matches index.tdm and claims.tdm"*) ok "--check says the page matches" ;;
+  *) bad "--check says the page matches" "$out" ;;
+esac
+
+# 10. --check fails when the page is stale
+printf '\nstale line\n' >> "$work/cat/docs/catalog.md"
+run --check
+if [ "$status" -ne 0 ]; then ok "--check fails on a stale page"; else bad "--check fails on a stale page" "$out"; fi
+case "$out" in
+  *"docs/catalog.md is stale"*) ok "--check names the stale page" ;;
+  *) bad "--check names the stale page" "$out" ;;
+esac
+
+# 11. --check fails when the page is missing
+rm -f "$work/cat/docs/catalog.md"
+run --check
+if [ "$status" -ne 0 ]; then ok "--check fails on a missing page"; else bad "--check fails on a missing page" "$out"; fi
+case "$out" in
+  *"docs/catalog.md is missing"*) ok "--check names the missing page" ;;
+  *) bad "--check names the missing page" "$out" ;;
+esac
+
+# 12. --stdout writes nothing
+setup "$(line alpha 0.1.0 $sha_a)
+" "alpha Unanimous-Inc/packages
+"
+run --stdout
+if [ "$status" -eq 0 ] && [ ! -e "$work/cat/docs/catalog.md" ]; then ok "--stdout writes no file"; else bad "--stdout writes no file" "$out"; fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
