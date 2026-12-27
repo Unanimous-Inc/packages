@@ -856,5 +856,38 @@ else
   bad "block-form target sources gave status $status" "$out"
 fi
 
+# 61. an in-repo manifest whose loki.toon target source is missing fails
+base_state
+sed -i 's|sources\[1\]: src/lib.tdm|sources[1]: src/missing.tdm|' "$work/cat/packages/demo/loki.toon"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'names target source src/missing.tdm, which is not a file in packages/demo'; then
+  ok "an in-repo manifest whose target source is missing fails"
+else
+  bad "in-repo missing target source gave status $status" "$out"
+fi
+
+# 62. an in-repo manifest whose loki.toon target root is missing fails
+base_state
+sed -i 's|sources\[1\]: src/lib.tdm|sources[1]: src/lib.tdm\n    roots[1]: missing|' "$work/cat/packages/demo/loki.toon"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'names target root missing, which is not a directory in packages/demo'; then
+  ok "an in-repo manifest whose target root is missing fails"
+else
+  bad "in-repo missing target root gave status $status" "$out"
+fi
+
+# 63. an in-repo manifest whose loki.toon target source escapes the package directory fails
+base_state
+sed -i 's|sources\[1\]: src/lib.tdm|sources[1]: ../outside.tdm|' "$work/cat/packages/demo/loki.toon"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'names target source ../outside.tdm, which is outside packages/demo'; then
+  ok "an in-repo manifest whose target source escapes the package directory fails"
+else
+  bad "in-repo escaping target source gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
