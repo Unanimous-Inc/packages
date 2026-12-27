@@ -259,3 +259,132 @@ fn autolinkAt(text: string, pos: number): Scan {
   const r: Scan = { text: "&lt;", next: pos + 1 };
   return r;
 }
+
+fn findCloseBracket(text: string, open: number): number {
+  let depth = 0;
+  let i = open;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === "\\") {
+      i = i + 2;
+      continue;
+    }
+    if (ch === "`") {
+      let n = 0;
+      while (i + n < text.length && text[i + n] === "`") n = n + 1;
+      let j = i + n;
+      let closed = false;
+      while (j < text.length) {
+        if (text[j] === "`") {
+          let run = 0;
+          while (j + run < text.length && text[j + run] === "`") run = run + 1;
+          if (run === n) {
+            i = j + run;
+            closed = true;
+            break;
+          }
+          j = j + run;
+          continue;
+        }
+        j = j + 1;
+      }
+      if (!closed) i = i + n;
+      continue;
+    }
+    if (ch === "[") {
+      depth = depth + 1;
+    } else if (ch === "]") {
+      depth = depth - 1;
+      if (depth === 0) return i;
+    }
+    i = i + 1;
+  }
+  return -1;
+}
+
+fn parseLinkTail(text: string, pos: number): LinkParts {
+  let i = pos + 1;
+  while (i < text.length && (text[i] === " " || text[i] === "\t" || text[i] === "\n")) i = i + 1;
+  let url = "";
+  if (i < text.length && text[i] === "<") {
+    const close = text.indexOf(">", i + 1);
+    if (close < 0) {
+      const r: LinkParts = { ok: false, url: "", title: "", next: pos };
+      return r;
+    }
+    url = text.slice(i + 1, close).split(" ").join("%20");
+    i = close + 1;
+  } else {
+    const start = i;
+    let depth = 0;
+    while (i < text.length) {
+      const ch = text[i];
+      if (ch === " " || ch === "\t" || ch === "\n") break;
+      if (ch === "(") {
+        depth = depth + 1;
+      } else if (ch === ")") {
+        if (depth === 0) break;
+        depth = depth - 1;
+      }
+      i = i + 1;
+    }
+    url = text.slice(start, i);
+  }
+  while (i < text.length && (text[i] === " " || text[i] === "\t" || text[i] === "\n")) i = i + 1;
+  let title = "";
+  if (i < text.length && (text[i] === "\"" || text[i] === "'" || text[i] === "(")) {
+    const open = text[i];
+    const closeCh = open === "(" ? ")" : open;
+    let j = i + 1;
+    let t = "";
+    let closed = false;
+    while (j < text.length) {
+      const ch = text[j];
+      if (ch === "\\" && j + 1 < text.length) {
+        t = t + text[j + 1];
+        j = j + 2;
+        continue;
+      }
+      if (ch === closeCh) {
+        closed = true;
+        j = j + 1;
+        break;
+      }
+      t = t + ch;
+      j = j + 1;
+    }
+    if (!closed) {
+      const r: LinkParts = { ok: false, url: "", title: "", next: pos };
+      return r;
+    }
+    title = t;
+    i = j;
+    while (i < text.length && (text[i] === " " || text[i] === "\t" || text[i] === "\n")) i = i + 1;
+  }
+  if (i >= text.length || text[i] !== ")") {
+    const r: LinkParts = { ok: false, url: "", title: "", next: pos };
+    return r;
+  }
+  const r: LinkParts = { ok: true, url: url, title: title, next: i + 1 };
+  return r;
+}
+
+fn plainText(s: string): string {
+  let out = "";
+  let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === "\\" && i + 1 < s.length && isAsciiPunct(s[i + 1])) {
+      out = out + s[i + 1];
+      i = i + 2;
+      continue;
+    }
+    if (ch === "*" || ch === "_" || ch === "`" || ch === "[" || ch === "]" || ch === "!") {
+      i = i + 1;
+      continue;
+    }
+    out = out + ch;
+    i = i + 1;
+  }
+  return out;
+}
