@@ -16,6 +16,11 @@ export interface DateTime {
   millisecond: number;
 }
 
+export interface IsoWeek {
+  year: number;
+  week: number;
+}
+
 fn fail(message: string): void {
   throw new Error("datetime: " + message);
 }
@@ -192,4 +197,20 @@ export fn startOfDay(dt: DateTime): DateTime {
 
 export fn startOfMonth(dt: DateTime): DateTime {
   return fromParts(dt.year, dt.month, 1, 0, 0, 0, 0);
+}
+
+export fn dayOfWeek(dt: DateTime): number {
+  const days = daysFromCivil(dt.year, dt.month, dt.day);
+  return floorMod(days + 3, 7) + 1;
+}
+
+export fn dayOfYear(dt: DateTime): number {
+  return daysFromCivil(dt.year, dt.month, dt.day) - daysFromCivil(dt.year, 1, 1) + 1;
+}
+
+export fn isoWeek(dt: DateTime): IsoWeek {
+  const dow = dayOfWeek(dt);
+  const thursday = addDays(dt, 4 - dow);
+  const week = floorDiv(daysFromCivil(thursday.year, thursday.month, thursday.day) - daysFromCivil(thursday.year, 1, 1), 7) + 1;
+  return { year: thursday.year, week: week };
 }
