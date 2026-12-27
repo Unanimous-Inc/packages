@@ -59,4 +59,37 @@ rows = parse(String.fromCharCode(65279) + "a,b\n");
 assert(rows.length === 1);
 assert(rows[0][0] === "a");
 
+// objects with a header row
+let objects = parseObjects("name,age\nada,36\ngrace,45");
+assert(objects.length === 2);
+assert(objects[0]["name"] === "ada");
+assert(objects[0]["age"] === "36");
+assert(objects[1]["name"] === "grace");
+objects = parseObjects("name,age\nada");
+assert(objects.length === 1);
+assert(objects[0]["name"] === "ada");
+assert(objects[0]["age"] === "");
+objects = parseObjects("");
+assert(objects.length === 0);
+objects = parseObjects("name,note\nada,\"likes, commas\"");
+assert(objects[0]["note"] === "likes, commas");
+objects = parseObjectsWith("name;age\nada;36", ";");
+assert(objects[0]["age"] === "36");
+
+// stringify and quoting
+assert(stringify([]) === "");
+assert(stringify([["a", "b"], ["c", "d"]]) === "a,b\r\nc,d\r\n");
+assert(stringify([["a,b", "c\"d", "e\nf"]]) === "\"a,b\",\"c\"\"d\",\"e\nf\"\r\n");
+assert(stringify([["a", "b"], ["c"]]) === "a,b\r\nc\r\n");
+assert(stringify([[""]]) === "\r\n");
+assert(stringify([["a\rb"]]) === "\"a\rb\"\r\n");
+assert(stringifyWith([["a;b", "c"]], ";") === "\"a;b\";c\r\n");
+
+// stringify objects
+assert(stringifyObjects([], ["name", "age"]) === "name,age\r\n");
+assert(stringifyObjects([{ name: "ada", age: "36" }], ["name", "age"]) === "name,age\r\nada,36\r\n");
+assert(stringifyObjects([{ name: "ada" }], ["name", "age"]) === "name,age\r\nada,\r\n");
+assert(stringifyObjects([{ name: "ada", extra: "x" }], ["name"]) === "name\r\nada\r\n");
+assert(stringifyObjectsWith([{ name: "a;b" }], ["name"], ";") === "name\r\n\"a;b\"\r\n");
+
 println("csv ok");
