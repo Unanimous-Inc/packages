@@ -175,3 +175,74 @@ assert(v3(NAMESPACE_DNS, "x") !== v3(NAMESPACE_URL, "x"));
 assert(v5(NAMESPACE_DNS, "x") !== v5(NAMESPACE_URL, "x"));
 assert(v3("6BA7B810-9DAD-11D1-80B4-00C04FD430C8", "www.widgets.com") === "3d813cbb-47fb-32ba-91df-831e1593ac29");
 assert(v5("6BA7B810-9DAD-11D1-80B4-00C04FD430C8", "www.widgets.com") === "21f7f8de-8051-5b89-8680-0195ef798b6a");
+
+// malformed input throws
+let threw = false;
+try { parse("not a uuid"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parse("00000000-0000-0000-8000-000000000000"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { version("nope"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { variant("nope"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { compare("nope", NIL); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { compare(NIL, "nope"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { stringify([1, 2, 3]); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { stringify([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 256]); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { stringify([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, -1]); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { stringify([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 1.5]); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { stringify([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, Number("NaN")]); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { v3("not a uuid", "x"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { v5("not a uuid", "x"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { v7At(-1); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { v7At(281474976710656); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { v7At(1.5); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { v7At(Number("NaN")); } catch (e) { threw = true; }
+assert(threw);
+
+let message = "";
+try { parse("not a uuid"); } catch (e) { message = "" + e; }
+assert(message.includes("uuid: not a UUID: 'not a uuid'"));
+
+message = "";
+try { stringify([1, 2, 3]); } catch (e) { message = "" + e; }
+assert(message.includes("uuid: stringify expects 16 bytes, got 3"));
+
+message = "";
+try { stringify([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 256]); } catch (e) { message = "" + e; }
+assert(message.includes("uuid: byte 15 is not an integer from 0 to 255"));
+
+message = "";
+try { v7At(-1); } catch (e) { message = "" + e; }
+assert(message.includes("uuid: v7At expects a millisecond timestamp from 0 to 281474976710655"));
+
+println("uuid ok");
