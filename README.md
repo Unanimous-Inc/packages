@@ -11,7 +11,7 @@ manifest, and checks the pull request author against the name's claim.
 name version url sha256
 ```
 
-Five packages are published today. The first four live in `packages/`; crush is
+Six packages are published today. The first five live in `packages/`; crush is
 published from its own repository, `Unanimous-Inc/crush`, and its 0.1.0 tarball
 is a legacy cut of that repository's package tree (`package.tdm`, `src/`,
 `tests/`); its next release carries `loki.toon`:
@@ -28,6 +28,10 @@ is a legacy cut of that repository's package tree (`package.tdm`, `src/`,
 - **toml** — parse TOML documents into plain objects: tables, arrays of tables,
   inline tables, arrays, strings (basic, literal and multiline), integers,
   floats, booleans and date/time literals; `import { parse } from "toml"`.
+- **datetime** — civil date and time arithmetic in UTC: `fromParts`,
+  `fromEpochMs`, `toEpochMs`, `parseIso`, `formatIso`, `format`, `addDays`,
+  `addMonths`, `addYears`, `diffDays`, `compare`, `dayOfWeek`, `isoWeek` and
+  more; `import { parseIso, addDays, formatIso } from "datetime"`.
 - **crush** — a lossless compressor: its own `.cr` container with an LZ engine
   and a command line; a project can `import { compress, extract, list, verify }
   from "crush"`.
