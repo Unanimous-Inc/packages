@@ -73,3 +73,23 @@ else
   bad "docs path error" "$(cat "$work/out" "$work/err")"
 fi
 
+new_repo
+printf 'name = "demo"\nentry = "src/gone.tdm"\ndeps = []\n' > "$work/repo/package.tdm"
+if run_check "$work/repo"; then
+  bad "missing entry was accepted"
+elif grep -q "does not exist" "$work/err"; then
+  ok "a package entry that does not exist is refused"
+else
+  bad "missing entry error" "$(cat "$work/out" "$work/err")"
+fi
+
+new_repo
+printf 'name = "demo"\ndeps = []\n' > "$work/repo/package.tdm"
+if run_check "$work/repo"; then
+  bad "manifest without entry was accepted"
+elif grep -q "no entry key" "$work/err"; then
+  ok "a manifest without an entry key is refused"
+else
+  bad "no entry key error" "$(cat "$work/out" "$work/err")"
+fi
+
