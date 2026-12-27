@@ -210,3 +210,64 @@ fn headerChecksum(bytes: number[], off: number): number {
   }
   return sum;
 }
+
+fn parseHeader(bytes: number[], off: number): Header {
+  const name = cstr(bytes, off, 100);
+  const mode = parseNumber(bytes, off + 100, 8, off);
+  const size = parseNumber(bytes, off + 124, 12, off);
+  const mtime = parseNumber(bytes, off + 136, 12, off);
+  const chksum = parseNumber(bytes, off + 148, 8, off);
+  const typeflag = bytes[off + 156];
+  const link = cstr(bytes, off + 157, 100);
+  const magic = cstr(bytes, off + 257, 6);
+  const version = cstr(bytes, off + 263, 2);
+  const prefix = cstr(bytes, off + 345, 155);
+  const sum = headerChecksum(bytes, off);
+  if (sum !== chksum) fail("bad header checksum at offset " + off);
+  const isUstar = magic === "ustar" && version === "00";
+  const h: Header = { name: name, mode: mode, size: size, mtime: mtime, typeflag: typeflag, link: link, prefix: prefix, isUstar: isUstar };
+  return h;
+}
+
+fn parsePax(bytes: number[], start: number, len: number): Pax {
+  let path = "";
+  let link = "";
+  let size = -1;
+  let mtime = 0;
+  let hasMtime = false;
+  let i = 0;
+  while (i < len) {
+    let j = i;
+    while (j < len && bytes[start + j] !== 32) j = j + 1;
+    if (j >= len) fail("malformed pax record at offset " + (start + i));
+    const recLen = Number(utf8Decode(bytes, start + i, j - i));
+    if (!Number.isFinite(recLen) || recLen <= 0 || recLen !== Math.floor(recLen) || i + recLen > len) {
+      fail("malformed pax record at offset " + (start + i));
+    }
+    const bodyStart = j + 1;
+    const bodyEnd = i + recLen - 1;
+    let eq = bodyStart;
+    while (eq < bodyEnd && bytes[start + eq] !== 61) eq = eq + 1;
+    if (eq >= bodyEnd) fail("malformed pax record at offset " + (start + i));
+    const key = utf8Decode(bytes, start + bodyStart, eq - bodyStart);
+    const value = utf8Decode(bytes, start + eq + 1, bodyEnd - eq - 1);
+    if (key === "path") path = value;
+    else if (key === "linkpath") link = value;
+    else if (key === "size") size = Number(value);
+    else if (key === "mtime") {
+      mtime = Number(value);
+      hasMtime = true;
+    }
+    i = i + recLen;
+  }
+  const r: Pax = { path: path, link: link, size: size, mtime: mtime, hasMtime: hasMtime };
+  return r;
+}
+
+fn normalizePath(p: string): string {
+  let s = p;
+  while (s.startsWith("./")) s = s.slice(2);
+  while (s.endsWith("/")) s = s.slice(0, s.length - 1);
+  if (s === ".") return "";
+  return s;
+}
