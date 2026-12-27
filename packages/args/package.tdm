@@ -1,7 +1,6 @@
 # args: parse command-line arguments against a declared option list.
 name     = "args"
-entry    = "src/main.tdm"
+version  = "0.2.0"
 compiler = "4.13.0"
-deps     = []
-require  = []
 source   = "Unanimous-Inc/packages"
+loki     = "loki.toon"
