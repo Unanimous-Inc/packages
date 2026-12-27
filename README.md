@@ -147,7 +147,9 @@ pull request and push to `main`. It checks:
 The seeded `ansi`, `semver` and `args` 0.1.0 tarballs and `crush` 0.1.0 predate
 `loki.toon` (and `ansi`/`semver` predate `source` and `version` in
 `package.tdm`); their `claims.tdm` lines are the owner of record, and every new
-publish must carry `loki.toon`, `source` and `version`.
+publish must carry `loki.toon`, `source` and `version`. crush 0.2.0 is the
+first out-of-repo release to carry all three, and its `source` matches the
+claim.
 
 The offline cases run the same script against a throwaway catalog and a stub
 `gh`:
