@@ -225,3 +225,102 @@ fn parsePlain(raw: string): any {
   if (isFloat(raw)) return Number(raw);
   return raw;
 }
+
+fn codePointString(cp: number): string {
+  if (cp <= 65535) return String.fromCharCode(cp);
+  const hi = Math.floor((cp - 65536) / 1024) + 55296;
+  const lo = ((cp - 65536) % 1024) + 56320;
+  return String.fromCharCode(hi) + String.fromCharCode(lo);
+}
+
+fn decodeEscape(text: string, pos: number, line: number): Escape {
+  if (pos >= text.length) fail(line, "unterminated escape sequence");
+  const ch = text[pos];
+  if (ch === "0") return { text: String.fromCharCode(0), next: pos + 1 };
+  if (ch === "a") return { text: String.fromCharCode(7), next: pos + 1 };
+  if (ch === "b") return { text: String.fromCharCode(8), next: pos + 1 };
+  if (ch === "t" || ch === "\t") return { text: "\t", next: pos + 1 };
+  if (ch === "n") return { text: "\n", next: pos + 1 };
+  if (ch === "v") return { text: String.fromCharCode(11), next: pos + 1 };
+  if (ch === "f") return { text: String.fromCharCode(12), next: pos + 1 };
+  if (ch === "r") return { text: "\r", next: pos + 1 };
+  if (ch === "e") return { text: String.fromCharCode(27), next: pos + 1 };
+  if (ch === " ") return { text: " ", next: pos + 1 };
+  if (ch === "\"") return { text: "\"", next: pos + 1 };
+  if (ch === "/") return { text: "/", next: pos + 1 };
+  if (ch === "\\") return { text: "\\", next: pos + 1 };
+  if (ch === "N") return { text: String.fromCharCode(133), next: pos + 1 };
+  if (ch === "_") return { text: String.fromCharCode(160), next: pos + 1 };
+  if (ch === "L") return { text: String.fromCharCode(8232), next: pos + 1 };
+  if (ch === "P") return { text: String.fromCharCode(8233), next: pos + 1 };
+  if (ch === "x" || ch === "u" || ch === "U") {
+    let width = 2;
+    if (ch === "u") width = 4;
+    if (ch === "U") width = 8;
+    if (pos + 1 + width > text.length) fail(line, "short \\" + ch + " escape");
+    const digits = text.slice(pos + 1, pos + 1 + width);
+    if (!isHexDigits(digits)) fail(line, "bad \\" + ch + " escape '" + digits + "'");
+    const cp = Number.parseInt(digits, 16);
+    if (cp > 1114111) fail(line, "code point out of range in a \\" + ch + " escape");
+    return { text: codePointString(cp), next: pos + 1 + width };
+  }
+  fail(line, "unknown escape '\\" + ch + "'");
+  return { text: "", next: pos + 1 };
+}
+
+fn flowSkip(f: Flow): void {
+  while (f.pos < f.text.length && (f.text[f.pos] === " " || f.text[f.pos] === "\t")) f.pos = f.pos + 1;
+}
+
+fn flowQuoted(f: Flow): string {
+  const q = f.text[f.pos];
+  f.pos = f.pos + 1;
+  let out = "";
+  while (f.pos < f.text.length) {
+    const ch = f.text[f.pos];
+    if (q === "'") {
+      if (ch === "'") {
+        if (f.pos + 1 < f.text.length && f.text[f.pos + 1] === "'") {
+          out = out + "'";
+          f.pos = f.pos + 2;
+          continue;
+        }
+        f.pos = f.pos + 1;
+        return out;
+      }
+      out = out + ch;
+      f.pos = f.pos + 1;
+      continue;
+    }
+    if (ch === "\\") {
+      const esc = decodeEscape(f.text, f.pos + 1, f.line);
+      out = out + esc.text;
+      f.pos = esc.next;
+      continue;
+    }
+    if (ch === "\"") {
+      f.pos = f.pos + 1;
+      return out;
+    }
+    out = out + ch;
+    f.pos = f.pos + 1;
+  }
+  fail(f.line, "unterminated quoted string");
+  return out;
+}
+
+fn flowPlain(f: Flow, isKey: boolean): any {
+  const start = f.pos;
+  while (f.pos < f.text.length) {
+    const ch = f.text[f.pos];
+    if (ch === "," || ch === "]" || ch === "}") break;
+    if (ch === ":" && isKey) {
+      const next = f.pos + 1 < f.text.length ? f.text[f.pos + 1] : "";
+      if (next === "" || next === " " || next === "\t" || next === "," || next === "]" || next === "}") break;
+    }
+    f.pos = f.pos + 1;
+  }
+  const raw = f.text.slice(start, f.pos).trim();
+  if (isKey) return raw;
+  return parsePlain(raw);
+}
