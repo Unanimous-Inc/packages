@@ -628,4 +628,82 @@ assert(treeList[2].kind === "dir");
 assert(treeList[3].path === "sub/two.txt");
 assert(bytesEqual(read(gnuTree, "sub/two.txt"), strBytes("two\n")));
 
+// create: byte-for-byte against the reference archives
+const simpleEntries: Entry[] = [
+  entry("hello.txt", "file", strBytes("hello\n"), 420, 1700000000, ""),
+  entry("dir", "dir", [], 493, 1700000000, ""),
+  entry("link", "symlink", [], 511, 1700000000, "hello.txt"),
+];
+const simpleCreated = create(simpleEntries);
+assert(simpleCreated.length === 10240);
+assert(bytesEqual(simpleCreated.slice(0, 3072), ustar));
+assert(allZero(simpleCreated, 3072, 10240));
+
+const paxCreated = create([entry(LONG_NAME, "file", strBytes("xyz"), 420, 1700000000, "")]);
+assert(paxCreated.length === 10240);
+assert(bytesEqual(paxCreated.slice(0, 3072), paxLong));
+assert(allZero(paxCreated, 3072, 10240));
+
+const paxLinkCreated = create([entry("link", "symlink", [], 511, 1700000000, LONG_LINK)]);
+assert(paxLinkCreated.length === 10240);
+assert(bytesEqual(paxLinkCreated.slice(0, 2560), paxLink));
+assert(allZero(paxLinkCreated, 2560, 10240));
+
+const prefixCreated = create([entry(PREFIX_NAME, "file", strBytes("q"), 420, 1700000000, "")]);
+assert(prefixCreated.length === 10240);
+assert(bytesEqual(prefixCreated.slice(0, 2048), ustarPrefix));
+assert(allZero(prefixCreated, 2048, 10240));
+
+// create: an empty archive is one zero record
+const emptyArchive = create([]);
+assert(emptyArchive.length === 10240);
+assert(allZero(emptyArchive, 0, 10240));
+assert(list(emptyArchive).length === 0);
+assert(extract(emptyArchive).length === 0);
+assert(list([]).length === 0);
+
+// round trip: files, directories, links, an empty file and a long name
+const bigData: number[] = [];
+let b = 0;
+while (b < 700) {
+  bigData.push(b % 256);
+  b = b + 1;
+}
+const roundEntries: Entry[] = [
+  entry("a.txt", "file", strBytes("alpha"), 420, 1700000000, ""),
+  entry("empty.txt", "file", [], 384, 1700000001, ""),
+  entry("bin/data.bin", "file", bigData, 493, 1700000002, ""),
+  entry("sub", "dir", [], 493, 1700000003, ""),
+  entry("sub/deep", "dir", [], 493, 1700000004, ""),
+  entry("sub/deep/leaf.txt", "file", strBytes("leaf"), 420, 1700000005, ""),
+  entry("sym", "symlink", [], 511, 1700000006, "a.txt"),
+  entry("hard", "hardlink", [], 420, 1700000007, "a.txt"),
+  entry(LONG_NAME, "file", strBytes("long"), 420, 1700000008, ""),
+  entry("longlink", "symlink", [], 511, 1700000009, LONG_LINK),
+];
+const roundArchive = create(roundEntries);
+assert(roundArchive.length === 20480);
+const roundBack = extract(roundArchive);
+assert(roundBack.length === roundEntries.length);
+let r = 0;
+while (r < roundEntries.length) {
+  const want = roundEntries[r];
+  const got = roundBack[r];
+  assert(got.path === want.path);
+  assert(got.kind === want.kind);
+  assert(got.mode === want.mode);
+  assert(got.mtime === want.mtime);
+  assert(got.link === want.link);
+  assert(bytesEqual(got.data, want.data));
+  r = r + 1;
+}
+const roundList = list(roundArchive);
+assert(roundList.length === roundEntries.length);
+assert(roundList[2].size === 700);
+assert(roundList[3].kind === "dir");
+assert(roundList[7].kind === "hardlink");
+assert(roundList[7].link === "a.txt");
+assert(bytesEqual(read(roundArchive, "bin/data.bin"), bigData));
+assert(bytesEqual(read(roundArchive, "empty.txt"), []));
+
 println("tar ok");
