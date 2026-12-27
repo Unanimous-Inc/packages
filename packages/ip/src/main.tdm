@@ -211,3 +211,44 @@ export fn formatIPv6(bytes: number[]): string {
   }
   return out;
 }
+
+export fn parse(s: string): number[] {
+  if (s.indexOf(":") >= 0) return parseIPv6(s);
+  return parseIPv4(s);
+}
+
+export fn format(bytes: number[]): string {
+  if (bytes.length === 4) return formatIPv4(bytes);
+  if (bytes.length === 16) return formatIPv6(bytes);
+  fail("format expects 4 or 16 bytes, got " + bytes.length);
+  return "";
+}
+
+export fn version(s: string): number {
+  if (s.indexOf(":") >= 0) {
+    parseIPv6(s);
+    return 6;
+  }
+  parseIPv4(s);
+  return 4;
+}
+
+export fn isIPv4(s: string): boolean {
+  let ok = true;
+  try {
+    parseIPv4(s);
+  } catch (e) {
+    ok = false;
+  }
+  return ok;
+}
+
+export fn isIPv6(s: string): boolean {
+  let ok = true;
+  try {
+    parseIPv6(s);
+  } catch (e) {
+    ok = false;
+  }
+  return ok;
+}
