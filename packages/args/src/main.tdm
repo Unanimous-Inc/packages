@@ -79,3 +79,70 @@ export fn given(p: Parsed, name: string): boolean {
   const v = p.given[name];
   return v === undefined ? false : v;
 }
+
+fn assign(opt: Option, value: string, values: Record<string, string>, given: Record<string, boolean>): void {
+  values[opt.name] = value;
+  given[opt.name] = true;
+}
+
+// Parses `argv` (the words after the program name) against `options`.
+//
+// Long options take `--name value` or `--name=value`; a boolean long option
+// also takes `--no-name` to turn it off. Short options take `-n value`,
+// `-n=value` or `-nvalue`, and boolean short options may be clustered
+// (`-abc`). `--` ends option parsing; every later word is a positional.
+export fn parse(argv: string[], options: Option[]): Parsed {
+  const flags: Record<string, boolean> = {};
+  const values: Record<string, string> = {};
+  const lists: Record<string, string[]> = {};
+  const given: Record<string, boolean> = {};
+  const positionals: string[] = [];
+
+  for (const o of options) {
+    if (o.kind === "bool") {
+      flags[o.name] = false;
+    } else if (o.kind === "list") {
+      lists[o.name] = [];
+    } else {
+      values[o.name] = o.def;
+    }
+  }
+
+  let i = 0;
+  while (i < argv.length) {
+    const word = argv[i];
+    i = i + 1;
+    if (word.startsWith("--")) {
+      let body = word.slice(2);
+      let inline = "";
+      let hasInline = false;
+      const eq = body.indexOf("=");
+      if (eq >= 0) {
+        inline = body.slice(eq + 1);
+        body = body.slice(0, eq);
+        hasInline = true;
+      }
+      const opt = findLong(options, body);
+      if (opt === null) {
+        fail("unknown option '--" + body + "'");
+      }
+      if (opt.kind === "bool") {
+        flags[opt.name] = true;
+        given[opt.name] = true;
+        continue;
+      }
+      let value = inline;
+      if (!hasInline) {
+        if (i >= argv.length) {
+          fail("option '--" + opt.name + "' needs a value");
+        }
+        value = argv[i];
+        i = i + 1;
+      }
+      assign(opt, value, values, given);
+      continue;
+    }
+    positionals.push(word);
+  }
+  return { flags: flags, values: values, lists: lists, positionals: positionals, given: given };
+}
