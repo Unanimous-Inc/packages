@@ -79,3 +79,81 @@ export fn formatIPv4(bytes: number[]): string {
   }
   return out;
 }
+
+fn parseGroups(text: string, full: string, allowV4: boolean): number[] {
+  const out: number[] = [];
+  if (text === "") return out;
+  const parts = text.split(":");
+  let i = 0;
+  while (i < parts.length) {
+    const p = parts[i];
+    if (p.length === 0) fail("invalid IPv6 address '" + full + "': empty group");
+    if (p.indexOf(".") >= 0) {
+      if (!allowV4 || i !== parts.length - 1) fail("invalid IPv6 address '" + full + "': an embedded IPv4 address must be last");
+      const v4 = parseIPv4(p);
+      out.push(v4[0] * 256 + v4[1]);
+      out.push(v4[2] * 256 + v4[3]);
+    } else {
+      if (p.length > 4) fail("invalid IPv6 address '" + full + "': group '" + p + "' is longer than 4 hex digits");
+      let v = 0;
+      let j = 0;
+      while (j < p.length) {
+        const d = hexValue(p[j]);
+        if (d < 0) fail("invalid IPv6 address '" + full + "': group '" + p + "' is not hex");
+        v = v * 16 + d;
+        j = j + 1;
+      }
+      out.push(v);
+    }
+    i = i + 1;
+  }
+  return out;
+}
+
+export fn parseIPv6(s: string): number[] {
+  if (s.length === 0) fail("invalid IPv6 address '': empty");
+  if (s.indexOf("%") >= 0) fail("invalid IPv6 address '" + s + "': zone ids are not supported");
+  if (s.indexOf(" ") >= 0) fail("invalid IPv6 address '" + s + "': spaces are not allowed");
+  const dbl = s.indexOf("::");
+  let leftText = s;
+  let rightText = "";
+  let hasDbl = false;
+  if (dbl >= 0) {
+    hasDbl = true;
+    if (s.indexOf("::", dbl + 1) >= 0) fail("invalid IPv6 address '" + s + "': more than one '::'");
+    leftText = s.slice(0, dbl);
+    rightText = s.slice(dbl + 2);
+  }
+  const left = parseGroups(leftText, s, !hasDbl);
+  const right = parseGroups(rightText, s, hasDbl);
+  const total = left.length + right.length;
+  if (hasDbl) {
+    if (total > 7) fail("invalid IPv6 address '" + s + "': '::' must stand for at least one group");
+  } else {
+    if (total !== 8) fail("invalid IPv6 address '" + s + "': expected 8 groups, got " + total);
+  }
+  const groups: number[] = [];
+  let i = 0;
+  while (i < left.length) {
+    groups.push(left[i]);
+    i = i + 1;
+  }
+  let zeros = 8 - total;
+  while (zeros > 0) {
+    groups.push(0);
+    zeros = zeros - 1;
+  }
+  i = 0;
+  while (i < right.length) {
+    groups.push(right[i]);
+    i = i + 1;
+  }
+  const out: number[] = [];
+  i = 0;
+  while (i < 8) {
+    out.push((groups[i] >> 8) & 255);
+    out.push(groups[i] & 255);
+    i = i + 1;
+  }
+  return out;
+}
