@@ -27,3 +27,6 @@ jobs:
           CATALOG_TOKEN: ${{ secrets.CATALOG_TOKEN }}
           GH_TOKEN: ${{ github.token }}
         run: sh scripts/verify.sh
+
+      - name: verify the offline cases
+        run: sh tests/verify-cases.sh
