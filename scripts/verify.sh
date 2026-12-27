@@ -41,6 +41,20 @@ valid_slug() { printf '%s' "$1" | grep -Eq '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$'; 
 valid_name() { printf '%s' "$1" | grep -Eq '^[a-z0-9][a-z0-9._-]*$'; }
 valid_version() { printf '%s' "$1" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; }
 
+# The two URL forms an index line may use: the committed tarball under dist/,
+# or a release asset named for the package and version.
+valid_url() {
+  vu_name=$1
+  vu_version=$2
+  vu_url=$3
+  vu_file="$vu_name-$vu_version.tar.gz"
+  case "$vu_url" in
+    "https://raw.githubusercontent.com/$repo/main/dist/$vu_file") return 0 ;;
+    "https://github.com/$repo/releases/download/$vu_name-$vu_version/$vu_file") return 0 ;;
+  esac
+  return 1
+}
+
 # ---- the index and the claims ledger ----------------------------------------
 
 if [ ! -f index.tdm ]; then
@@ -101,6 +115,10 @@ while read -r name version url sha; do
   fi
   if ! valid_version "$version"; then
     bad "index.tdm: $name version '$version' is not X.Y.Z"
+    continue
+  fi
+  if ! valid_url "$name" "$version" "$url"; then
+    bad "index.tdm: $name $version url '$url' is not https://raw.githubusercontent.com/$repo/main/dist/$name-$version.tar.gz or https://github.com/$repo/releases/download/$name-$version/$name-$version.tar.gz"
     continue
   fi
   tarfile="dist/$name-$version.tar.gz"

@@ -265,5 +265,49 @@ else
   bad "duplicate claim gave status $status" "$out"
 fi
 
+# 14. an index URL that is not https fails
+base_state
+sed -i 's|https://raw.githubusercontent.com|http://raw.githubusercontent.com|' "$work/cat/index.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "url 'http://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/demo-0.1.0.tar.gz' is not https://"; then
+  ok "an index URL that is not https fails"
+else
+  bad "http index URL gave status $status" "$out"
+fi
+
+# 15. an index URL that names a different tarball fails
+base_state
+sed -i 's|dist/demo-0.1.0.tar.gz|dist/other-0.1.0.tar.gz|' "$work/cat/index.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "url 'https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/other-0.1.0.tar.gz' is not https://"; then
+  ok "an index URL naming a different tarball fails"
+else
+  bad "wrong tarball URL gave status $status" "$out"
+fi
+
+# 16. an index URL on a foreign host fails
+base_state
+sed -i 's|raw.githubusercontent.com/Unanimous-Inc/packages|example.com/Unanimous-Inc/packages|' "$work/cat/index.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "url 'https://example.com/Unanimous-Inc/packages/main/dist/demo-0.1.0.tar.gz' is not https://"; then
+  ok "an index URL on a foreign host fails"
+else
+  bad "foreign host URL gave status $status" "$out"
+fi
+
+# 17. a release-asset URL for the catalog passes
+base_state
+sed -i 's|https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/demo-0.1.0.tar.gz|https://github.com/Unanimous-Inc/packages/releases/download/demo-0.1.0/demo-0.1.0.tar.gz|' "$work/cat/index.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 0 ]; then
+  ok "a release-asset URL for the catalog passes"
+else
+  bad "release-asset URL gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
