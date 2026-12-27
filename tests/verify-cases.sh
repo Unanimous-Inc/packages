@@ -599,5 +599,31 @@ else
   bad "loki.toon tarball gave status $status" "$out"
 fi
 
+# 41. a tarball whose entry is declared in loki.toon passes
+base_state
+sed -i '/^entry /d' "$work/src/package.tdm"
+printf 'entry: src/lib.tdm\n' > "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 0 ]; then
+  ok "a tarball whose entry is declared in loki.toon passes"
+else
+  bad "loki.toon entry gave status $status" "$out"
+fi
+
+# 42. a tarball whose loki.toon entry is missing from the tarball fails
+base_state
+sed -i '/^entry /d' "$work/src/package.tdm"
+printf 'entry: src/missing.tdm\n' > "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names entry 'src/missing.tdm', which is not a file in the tarball"; then
+  ok "a tarball whose loki.toon entry is missing fails"
+else
+  bad "loki.toon missing entry gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
