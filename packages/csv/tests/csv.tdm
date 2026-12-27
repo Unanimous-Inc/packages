@@ -92,4 +92,75 @@ assert(stringifyObjects([{ name: "ada" }], ["name", "age"]) === "name,age\r\nada
 assert(stringifyObjects([{ name: "ada", extra: "x" }], ["name"]) === "name\r\nada\r\n");
 assert(stringifyObjectsWith([{ name: "a;b" }], ["name"], ";") === "name\r\n\"a;b\"\r\n");
 
+// round trips
+const table = [["name", "note"], ["ada", "likes, commas"], ["grace", "said \"hi\""], ["linus", "line1\nline2"]];
+const text = stringify(table);
+rows = parse(text);
+assert(rows.length === table.length);
+let r = 0;
+while (r < table.length) {
+  assert(rows[r].join("|") === table[r].join("|"));
+  r = r + 1;
+}
+const back = parseObjects(stringifyObjects([{ name: "ada", note: "a,b" }], ["name", "note"]));
+assert(back[0]["name"] === "ada");
+assert(back[0]["note"] === "a,b");
+
+// malformed input throws
+let threw = false;
+try { parse("\"abc"); } catch (e) { threw = true; }
+assert(threw);
+
+threw = false;
+try { parse("a\"b,c"); } catch (e) { threw = true; }
+assert(threw);
+
+threw = false;
+try { parse("\"a\"b,c"); } catch (e) { threw = true; }
+assert(threw);
+
+threw = false;
+try { parseWith("a,b", ""); } catch (e) { threw = true; }
+assert(threw);
+
+threw = false;
+try { parseWith("a,b", "ab"); } catch (e) { threw = true; }
+assert(threw);
+
+threw = false;
+try { parseWith("a,b", "\""); } catch (e) { threw = true; }
+assert(threw);
+
+threw = false;
+try { parseWith("a,b", "\n"); } catch (e) { threw = true; }
+assert(threw);
+
+threw = false;
+try { parseObjects("\nada,36"); } catch (e) { threw = true; }
+assert(threw);
+
+threw = false;
+try { parseObjects("name,name\nada,grace"); } catch (e) { threw = true; }
+assert(threw);
+
+threw = false;
+try { parseObjects("name,age\nada,36,extra"); } catch (e) { threw = true; }
+assert(threw);
+
+let message = "";
+try { parse("a,b\n\"oops"); } catch (e) { message = "" + e; }
+assert(message.includes("csv: line 2: unterminated quoted field"));
+
+message = "";
+try { parse("a,b\nc\"d,e"); } catch (e) { message = "" + e; }
+assert(message.includes("csv: line 2: unexpected quote in an unquoted field"));
+
+message = "";
+try { parse("\"a\"x,b"); } catch (e) { message = "" + e; }
+assert(message.includes("csv: line 1: unexpected character 'x' after a closing quote"));
+
+message = "";
+try { parseObjects("name,age\nada,36,extra"); } catch (e) { message = "" + e; }
+assert(message.includes("csv: row 2 has 3 fields but the header has 2"));
+
 println("csv ok");
