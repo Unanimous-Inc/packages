@@ -1,0 +1,65 @@
+import { NIL, MAX, NAMESPACE_DNS, NAMESPACE_URL, NAMESPACE_OID, NAMESPACE_X500, validate, version, variant } from "../src/main.tdm";
+
+// the standard constants
+assert(NIL === "00000000-0000-0000-0000-000000000000");
+assert(MAX === "ffffffff-ffff-ffff-ffff-ffffffffffff");
+assert(NAMESPACE_DNS === "6ba7b810-9dad-11d1-80b4-00c04fd430c8");
+assert(NAMESPACE_URL === "6ba7b811-9dad-11d1-80b4-00c04fd430c8");
+assert(NAMESPACE_OID === "6ba7b812-9dad-11d1-80b4-00c04fd430c8");
+assert(NAMESPACE_X500 === "6ba7b814-9dad-11d1-80b4-00c04fd430c8");
+assert(validate(NIL));
+assert(validate(MAX));
+assert(validate(NAMESPACE_DNS));
+assert(validate(NAMESPACE_URL));
+assert(validate(NAMESPACE_OID));
+assert(validate(NAMESPACE_X500));
+assert(version(NIL) === 0);
+assert(version(MAX) === 15);
+assert(variant(NIL) === "NCS");
+assert(variant(MAX) === "Future");
+
+// validate accepts the RFC 9562 versions and variants, in either case
+assert(validate("00000000-0000-1000-8000-000000000000"));
+assert(validate("00000000-0000-2000-9000-000000000000"));
+assert(validate("00000000-0000-3000-a000-000000000000"));
+assert(validate("00000000-0000-4000-b000-000000000000"));
+assert(validate("00000000-0000-5000-8000-000000000000"));
+assert(validate("00000000-0000-6000-8000-000000000000"));
+assert(validate("00000000-0000-7000-8000-000000000000"));
+assert(validate("00000000-0000-8000-8000-000000000000"));
+assert(validate("ABCDEF01-2345-4678-9ABC-DEF012345678"));
+assert(validate("abcdef01-2345-4678-9abc-def012345678"));
+
+// validate refuses the wrong shape, non-hex, unknown versions and variants
+assert(!validate(""));
+assert(!validate("not a uuid"));
+assert(!validate("00000000-0000-4000-8000-00000000000"));
+assert(!validate("00000000-0000-4000-8000-0000000000000"));
+assert(!validate("00000000000040008000000000000000"));
+assert(!validate("00000000-0000-4000-8000-00000000000g"));
+assert(!validate("00000000-0000-4000-8000-00000000000 "));
+assert(!validate("00000000_0000-4000-8000-000000000000"));
+assert(!validate("00000000-0000-4000-8000_000000000000"));
+assert(!validate("00000000-0000-0000-8000-000000000000"));
+assert(!validate("00000000-0000-9000-8000-000000000000"));
+assert(!validate("00000000-0000-4000-0000-000000000000"));
+assert(!validate("00000000-0000-4000-7000-000000000000"));
+assert(!validate("00000000-0000-4000-c000-000000000000"));
+assert(!validate("00000000-0000-4000-f000-000000000000"));
+
+// version and variant read the nibbles
+assert(version("00000000-0000-1000-8000-000000000000") === 1);
+assert(version("00000000-0000-4000-8000-000000000000") === 4);
+assert(version("00000000-0000-7000-8000-000000000000") === 7);
+assert(version("00000000-0000-8000-8000-000000000000") === 8);
+assert(version("ABCDEF01-2345-4678-9ABC-DEF012345678") === 4);
+assert(variant("00000000-0000-4000-8000-000000000000") === "RFC4122");
+assert(variant("00000000-0000-4000-9000-000000000000") === "RFC4122");
+assert(variant("00000000-0000-4000-a000-000000000000") === "RFC4122");
+assert(variant("00000000-0000-4000-b000-000000000000") === "RFC4122");
+assert(variant("00000000-0000-4000-8000-000000000000") === "RFC4122");
+assert(variant("00000000-0000-4000-9000-000000000000") === "RFC4122");
+assert(variant("00000000-0000-4000-a000-000000000000") === "RFC4122");
+assert(variant("00000000-0000-4000-b000-000000000000") === "RFC4122");
+assert(variant(NIL) === "NCS");
+assert(variant(MAX) === "Future");
