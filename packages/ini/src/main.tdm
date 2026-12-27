@@ -94,3 +94,35 @@ export fn parse(text: string): Ini {
   return doc;
 }
 
+fn formatValue(v: string): string {
+  return v.split("\n").join("\n  ");
+}
+
+export fn stringify(doc: Ini): string {
+  let out = "";
+  const gkeys = Object.keys(doc.globals);
+  let i = 0;
+  while (i < gkeys.length) {
+    const k = gkeys[i];
+    out = out + k + " = " + formatValue(doc.globals[k]) + "\n";
+    i = i + 1;
+  }
+  const skeys = Object.keys(doc.sections);
+  i = 0;
+  while (i < skeys.length) {
+    const name = skeys[i];
+    if (out !== "") out = out + "\n";
+    out = out + "[" + name + "]\n";
+    const sec = doc.sections[name] as Record<string, string>;
+    const keys = Object.keys(sec);
+    let k = 0;
+    while (k < keys.length) {
+      const key = keys[k];
+      out = out + key + " = " + formatValue(sec[key]) + "\n";
+      k = k + 1;
+    }
+    i = i + 1;
+  }
+  return out;
+}
+
