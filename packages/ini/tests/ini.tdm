@@ -40,5 +40,85 @@ assert(!has(withGlobals, "", "missing"));
 assert(withGlobals.globals["name"] === "app");
 assert(get(withGlobals, "server", "host") === "example.com");
 
+// continuation lines join with a newline
+const multi = parse(`[a]
+multi = one
+  two
+  three
+`);
+assert(get(multi, "a", "multi") === "one\ntwo\nthree");
+
+// a blank line inside a value is kept when a continuation follows
+const blankInValue = parse(`[a]
+k = 1
+
+  cont
+`);
+assert(get(blankInValue, "a", "k") === "1\n\ncont");
+
+// trailing blank lines do not extend a value
+const trailing = parse(`[a]
+k = 1
+
+`);
+assert(get(trailing, "a", "k") === "1");
+
+// an indented first line of a section is a key, not a continuation
+const indented = parse(`[a]
+  indented = 1
+`);
+assert(get(indented, "a", "indented") === "1");
+
+// quotes are part of the value, as Python's configparser keeps them
+const quoted = parse(`[a]
+k = "quoted"
+`);
+assert(get(quoted, "a", "k") === "\"quoted\"");
+
+// section names are trimmed; dots are part of the name
+const names = parse(`[ spaced ]
+key = value
+[a.b]
+k = 1
+`);
+assert(get(names, "spaced", "key") === "value");
+assert(get(names, "a.b", "k") === "1");
+
+// key case is preserved
+const cased = parse(`[a]
+Host = Example.COM
+`);
+assert(get(cased, "a", "Host") === "Example.COM");
+assert(!has(cased, "a", "host"));
+
+// CRLF line endings and a UTF-8 BOM
+const crlf = parse("[a]\r\nk = 1\r\n[b]\r\nj = 2\r\n");
+assert(get(crlf, "a", "k") === "1");
+assert(get(crlf, "b", "j") === "2");
+const bom = parse("\uFEFF[a]\nk = 1\n");
+assert(get(bom, "a", "k") === "1");
+
+// empty input and comments only
+const empty = parse("");
+assert(Object.keys(empty.globals).length === 0);
+assert(Object.keys(empty.sections).length === 0);
+assert(stringify(empty) === "");
+const commentsOnly = parse("# one\n; two\n\n");
+assert(Object.keys(commentsOnly.sections).length === 0);
+
+// values keep delimiters, comment characters and brackets
+const tricky = parse(`[a]
+eq = a=b:c
+colon: x = y
+hash = # not a comment
+semi = ; not a comment
+bracket = [not a section]
+`);
+assert(get(tricky, "a", "eq") === "a=b:c");
+assert(get(tricky, "a", "colon") === "x = y");
+assert(get(tricky, "a", "hash") === "# not a comment");
+assert(get(tricky, "a", "semi") === "; not a comment");
+assert(get(tricky, "a", "bracket") === "[not a section]");
+
 
 println("ini ok");
