@@ -27,6 +27,7 @@ yaml   0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist
 redis-tandem 0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/redis-tandem-0.1.0.tar.gz  0088b59d548b6d00eefcf478fb2865eaeb9ef7e6daeb0913bd669ace11828204
 diff   0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/diff-0.1.0.tar.gz  0b0f42553ce44ada20b01ecb44b68c2b2b41758f627979b051ee8ec756e2b675
 ip     0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/ip-0.1.0.tar.gz  c3751776e851cf971aa972295c004f7db57c22fbbd7d74dba6b1db466bb68c31
+markdown 0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/markdown-0.1.0.tar.gz  55c5062d90f4b16c3b77bd9a345c689e3cf98dcdf2e596f49fabb73d6221a910
 
 # Named for the catalog but not published yet — no release artefact exists, so
 # there is no url and no sha256 to record, and a placeholder hash would fail
