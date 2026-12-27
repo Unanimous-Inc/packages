@@ -12,9 +12,9 @@ name version url sha256
 ```
 
 Four packages are published today. The first three live in `packages/`; crush is
-published from its own repository, `Unanimous-Inc/crush`, and its tarball is a
-cut of that repository's package tree (`package.tdm`, `loki.toon`, `src/`,
-`tests/`):
+published from its own repository, `Unanimous-Inc/crush`, and its 0.1.0 tarball
+is a legacy cut of that repository's package tree (`package.tdm`, `src/`,
+`tests/`); its next release carries `loki.toon`:
 
 - **ansi** — SGR styling for a terminal: bold, dim, italic, underline, the usual
   eight colours, 256-colour foreground and background, and `strip` to take
@@ -84,9 +84,10 @@ pull request and push to `main`. It checks:
   the author owns the claimed repository, and a moved claim carries the current
   owner's `/transfer approve` or approving review.
 
-The seeded `ansi`, `semver` and `args` 0.1.0 tarballs predate `loki.toon` (and
-`ansi`/`semver` predate `source` in `package.tdm`); their `claims.tdm` lines are
-the owner of record, and every new publish must carry `loki.toon` and `source`.
+The seeded `ansi`, `semver` and `args` 0.1.0 tarballs and `crush` 0.1.0 predate
+`loki.toon` (and `ansi`/`semver` predate `source` in `package.tdm`); their
+`claims.tdm` lines are the owner of record, and every new publish must carry
+`loki.toon` and `source`.
 
 The offline cases run the same script against a throwaway catalog and a stub
 `gh`:
