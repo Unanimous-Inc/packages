@@ -120,5 +120,37 @@ assert(get(tricky, "a", "hash") === "# not a comment");
 assert(get(tricky, "a", "semi") === "; not a comment");
 assert(get(tricky, "a", "bracket") === "[not a section]");
 
+// stringify writes globals, then sections separated by a blank line
+const simple = parse("name = app\n[server]\nhost = localhost\nport = 8080\n");
+assert(stringify(simple) === "name = app\n\n[server]\nhost = localhost\nport = 8080\n");
+assert(stringify(parse("[a]\nk = 1\n")) === "[a]\nk = 1\n");
+assert(stringify(parse("[a]\nk = one\n  two\n")) === "[a]\nk = one\n  two\n");
+assert(stringify(parse("[a]\nk = 1\n[b]\nj = 2\n")) === "[a]\nk = 1\n\n[b]\nj = 2\n");
+
+// stringify then parse gives the same document back
+const round = parse(stringify(doc));
+assert(get(round, "server", "host") === "localhost");
+assert(get(round, "server", "port") === "8080");
+assert(get(round, "server", "url") === "https://example.com/?a=1&b=2");
+assert(get(round, "paths", "data") === "/var/lib/app");
+assert(stringify(round) === stringify(doc));
+
+const roundMulti = parse(stringify(multi));
+assert(get(roundMulti, "a", "multi") === "one\ntwo\nthree");
+assert(stringify(roundMulti) === stringify(multi));
+
+const roundTricky = parse(stringify(tricky));
+assert(get(roundTricky, "a", "eq") === "a=b:c");
+assert(get(roundTricky, "a", "hash") === "# not a comment");
+assert(get(roundTricky, "a", "bracket") === "[not a section]");
+assert(stringify(roundTricky) === stringify(tricky));
+
+// an indented comment line is a comment, not a continuation, as in Python
+const contComment = parse("[a]\nk = one\n  ;two\n  three\n");
+assert(get(contComment, "a", "k") === "one\nthree");
+const contBracket = parse("[a]\nk = one\n  [three]\n");
+assert(get(contBracket, "a", "k") === "one\n[three]");
+assert(stringify(contBracket) === "[a]\nk = one\n  [three]\n");
+
 
 println("ini ok");
