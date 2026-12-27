@@ -5,7 +5,6 @@
 // strings, numbers or booleans. Date and time literals are returned as their
 // literal text, because Tandem has no calendar type in the standard library.
 
-
 interface Parser {
   text: string;
   pos: number;
@@ -36,6 +35,39 @@ fn advance(p: Parser): string {
   p.pos = p.pos + 1;
   if (ch === "\n") p.line = p.line + 1;
   return ch;
+}
+
+fn isHexDigit(ch: string): boolean {
+  if (ch.length === 0) return false;
+  const c = ch.charCodeAt(0);
+  if (c >= 48 && c <= 57) return true;
+  if (c >= 65 && c <= 70) return true;
+  return c >= 97 && c <= 102;
+}
+
+fn digitValue(ch: string): number {
+  if (ch.length === 0) return -1;
+  const c = ch.charCodeAt(0);
+  if (c >= 48 && c <= 57) return c - 48;
+  if (c >= 65 && c <= 70) return c - 55;
+  if (c >= 97 && c <= 102) return c - 87;
+  return -1;
+}
+
+fn isBareKeyChar(ch: string): boolean {
+  if (ch.length === 0) return false;
+  const c = ch.charCodeAt(0);
+  if (c >= 48 && c <= 57) return true;
+  if (c >= 65 && c <= 90) return true;
+  if (c >= 97 && c <= 122) return true;
+  return ch === "_" || ch === "-";
+}
+
+fn isTable(v: any): boolean {
+  if (v === null || v === undefined) return false;
+  if (Array.isArray(v)) return false;
+  const text = JSON.stringify(v);
+  return text.length > 0 && text[0] === "{";
 }
 
 fn skipSpaces(p: Parser): void {
@@ -70,10 +102,189 @@ fn skipBlank(p: Parser): void {
   }
 }
 
+fn expectLineEnd(p: Parser): void {
+  skipSpaces(p);
+  skipComment(p);
+  if (atEnd(p)) return;
+  const ch = peek(p);
+  if (ch === "\n") {
+    advance(p);
+    return;
+  }
+  if (ch === "\r" && peekAt(p, 1) === "\n") {
+    advance(p);
+    advance(p);
+    return;
+  }
+  fail(p, "expected a newline after the value, got '" + ch + "'");
+}
+
+fn codePointToString(cp: number): string {
+  if (cp <= 65535) return String.fromCharCode(cp);
+  const v = cp - 65536;
+  const hi = 55296 + Math.floor(v / 1024);
+  const lo = 56320 + (v - Math.floor(v / 1024) * 1024);
+  return String.fromCharCode(hi) + String.fromCharCode(lo);
+}
+
+fn parseHexDigits(p: Parser, count: number): number {
+  let value = 0;
+  let i = 0;
+  while (i < count) {
+    const ch = peek(p);
+    if (!isHexDigit(ch)) {
+      fail(p, "expected " + ("" + count) + " hex digits in a unicode escape, got '" + (atEnd(p) ? "end of input" : ch) + "'");
+    }
+    advance(p);
+    value = value * 16 + digitValue(ch);
+    i = i + 1;
+  }
+  return value;
+}
+
+fn parseEscape(p: Parser): string {
+  if (atEnd(p)) fail(p, "unterminated escape");
+  const ch = advance(p);
+  if (ch === "b") return String.fromCharCode(8);
+  if (ch === "t") return String.fromCharCode(9);
+  if (ch === "n") return String.fromCharCode(10);
+  if (ch === "f") return String.fromCharCode(12);
+  if (ch === "r") return String.fromCharCode(13);
+  if (ch === "\"") return "\"";
+  if (ch === "\\") return "\\";
+  if (ch === "u") return codePointToString(parseHexDigits(p, 4));
+  if (ch === "U") return codePointToString(parseHexDigits(p, 8));
+  fail(p, "unknown escape '\\" + ch + "'");
+  return "";
+}
+
+fn parseBasicString(p: Parser): string {
+  advance(p);
+  let out = "";
+  while (true) {
+    if (atEnd(p)) fail(p, "unterminated string");
+    const ch = peek(p);
+    if (ch === "\"") {
+      advance(p);
+      return out;
+    }
+    if (ch === "\n" || ch === "\r") fail(p, "a basic string cannot span lines");
+    advance(p);
+    if (ch === "\\") {
+      out = out + parseEscape(p);
+    } else {
+      out = out + ch;
+    }
+  }
+  return out;
+}
+
+fn parseLiteralString(p: Parser): string {
+  advance(p);
+  let out = "";
+  while (true) {
+    if (atEnd(p)) fail(p, "unterminated literal string");
+    const ch = peek(p);
+    if (ch === "'") {
+      advance(p);
+      return out;
+    }
+    if (ch === "\n" || ch === "\r") fail(p, "a literal string cannot span lines");
+    advance(p);
+    out = out + ch;
+  }
+  return out;
+}
+
+fn parseKeyPart(p: Parser): string {
+  const ch = peek(p);
+  if (ch === "\"") return parseBasicString(p);
+  if (ch === "'") return parseLiteralString(p);
+  let out = "";
+  while (!atEnd(p) && isBareKeyChar(peek(p))) {
+    out = out + advance(p);
+  }
+  if (out.length === 0) {
+    fail(p, "expected a key, got '" + (atEnd(p) ? "end of input" : ch) + "'");
+  }
+  return out;
+}
+
+fn parseKeyPath(p: Parser): string[] {
+  const parts: string[] = [];
+  skipSpaces(p);
+  parts.push(parseKeyPart(p));
+  skipSpaces(p);
+  while (peek(p) === ".") {
+    advance(p);
+    skipSpaces(p);
+    parts.push(parseKeyPart(p));
+    skipSpaces(p);
+  }
+  return parts;
+}
+
+fn descend(root: Record<string, any>, parts: string[], upto: number, p: Parser): Record<string, any> {
+  let cur = root;
+  let i = 0;
+  while (i < upto) {
+    const key = parts[i];
+    const existing: any = cur[key];
+    if (existing === undefined) {
+      const fresh: Record<string, any> = {};
+      cur[key] = fresh;
+      cur = fresh;
+    } else if (Array.isArray(existing)) {
+      if (existing.length === 0) fail(p, "key '" + key + "' is an empty array of tables");
+      const lastItem: any = existing[existing.length - 1];
+      if (!isTable(lastItem)) fail(p, "key '" + key + "' is not a table");
+      cur = lastItem as Record<string, any>;
+    } else if (isTable(existing)) {
+      cur = existing as Record<string, any>;
+    } else {
+      fail(p, "key '" + key + "' is not a table");
+    }
+    i = i + 1;
+  }
+  return cur;
+}
+
+fn assignPath(root: Record<string, any>, parts: string[], value: any, p: Parser): void {
+  const parent = descend(root, parts, parts.length - 1, p);
+  const last = parts[parts.length - 1];
+  const existing: any = parent[last];
+  if (existing !== undefined) {
+    fail(p, "key '" + last + "' is defined twice");
+  }
+  parent[last] = value;
+}
+
+fn parseValue(p: Parser): any {
+  skipSpaces(p);
+  const ch = peek(p);
+  if (ch === "\"") return parseBasicString(p);
+  if (ch === "'") return parseLiteralString(p);
+  fail(p, "expected a string value, got '" + (atEnd(p) ? "end of input" : ch) + "'");
+  return "";
+}
+
 // Parses a TOML document into a plain object.
 export fn parse(text: string): Record<string, any> {
   const p: Parser = { text: text, pos: 0, line: 1 };
   const root: Record<string, any> = {};
-  skipBlank(p);
+  while (true) {
+    skipBlank(p);
+    if (atEnd(p)) return root;
+    const parts = parseKeyPath(p);
+    skipSpaces(p);
+    if (peek(p) !== "=") {
+      fail(p, "expected '=' after a key, got '" + (atEnd(p) ? "end of input" : peek(p)) + "'");
+    }
+    advance(p);
+    skipSpaces(p);
+    const value = parseValue(p);
+    assignPath(root, parts, value, p);
+    expectLineEnd(p);
+  }
   return root;
 }
