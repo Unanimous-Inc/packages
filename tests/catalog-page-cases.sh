@@ -213,5 +213,70 @@ setup "$(line alpha 0.1.0 $sha_a)
 run --stdout
 if [ "$status" -eq 0 ] && [ ! -e "$work/cat/docs/catalog.md" ]; then ok "--stdout writes no file"; else bad "--stdout writes no file" "$out"; fi
 
+# 13. an unknown option is a usage error
+run --nope
+if [ "$status" -eq 2 ]; then ok "unknown option exits 2"; else bad "unknown option exits 2" "status $status: $out"; fi
+case "$out" in
+  *"usage: sh scripts/catalog-page.sh"*) ok "unknown option prints usage" ;;
+  *) bad "unknown option prints usage" "$out" ;;
+esac
+
+# 14. a malformed index line fails and names the line
+setup "alpha 0.1.0 only-three-fields
+" "alpha Unanimous-Inc/packages
+"
+run --stdout
+if [ "$status" -ne 0 ]; then ok "malformed index line fails"; else bad "malformed index line fails" "$out"; fi
+case "$out" in
+  *"index.tdm line 1: expected name version url sha256"*) ok "malformed index line names the line" ;;
+  *) bad "malformed index line names the line" "$out" ;;
+esac
+
+# 15. a malformed claims line fails
+setup "$(line alpha 0.1.0 $sha_a)
+" "alpha
+"
+run --stdout
+if [ "$status" -ne 0 ]; then ok "malformed claims line fails"; else bad "malformed claims line fails" "$out"; fi
+case "$out" in
+  *"claims.tdm line 1: expected name owner/repo"*) ok "malformed claims line names the line" ;;
+  *) bad "malformed claims line names the line" "$out" ;;
+esac
+
+# 16. a duplicate version fails
+setup "$(line alpha 0.1.0 $sha_a)
+$(line alpha 0.1.0 $sha_b)
+" "alpha Unanimous-Inc/packages
+"
+run --stdout
+if [ "$status" -ne 0 ]; then ok "duplicate version fails"; else bad "duplicate version fails" "$out"; fi
+case "$out" in
+  *"index.tdm lists alpha 0.1.0 twice"*) ok "duplicate version names the entry" ;;
+  *) bad "duplicate version names the entry" "$out" ;;
+esac
+
+# 17. an index name without a claim fails
+setup "$(line alpha 0.1.0 $sha_a)
+$(line ghost 0.1.0 $sha_b)
+" "alpha Unanimous-Inc/packages
+"
+run --stdout
+if [ "$status" -ne 0 ]; then ok "unclaimed index name fails"; else bad "unclaimed index name fails" "$out"; fi
+case "$out" in
+  *"index.tdm names ghost, which claims.tdm does not claim"*) ok "unclaimed index name is named" ;;
+  *) bad "unclaimed index name is named" "$out" ;;
+esac
+
+# 18. a missing index.tdm fails
+setup "" "alpha Unanimous-Inc/packages
+"
+rm -f "$work/cat/index.tdm"
+run --stdout
+if [ "$status" -ne 0 ]; then ok "missing index.tdm fails"; else bad "missing index.tdm fails" "$out"; fi
+case "$out" in
+  *"index.tdm is missing"*) ok "missing index.tdm is named" ;;
+  *) bad "missing index.tdm is named" "$out" ;;
+esac
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
