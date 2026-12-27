@@ -214,3 +214,60 @@ export fn isoWeek(dt: DateTime): IsoWeek {
   const week = floorDiv(daysFromCivil(thursday.year, thursday.month, thursday.day) - daysFromCivil(thursday.year, 1, 1), 7) + 1;
   return { year: thursday.year, week: week };
 }
+
+export fn formatDate(dt: DateTime): string {
+  return pad(dt.year, 4) + "-" + pad(dt.month, 2) + "-" + pad(dt.day, 2);
+}
+
+export fn formatTime(dt: DateTime): string {
+  return pad(dt.hour, 2) + ":" + pad(dt.minute, 2) + ":" + pad(dt.second, 2);
+}
+
+export fn formatIso(dt: DateTime): string {
+  return formatDate(dt) + "T" + formatTime(dt) + "." + pad(dt.millisecond, 3) + "Z";
+}
+
+export fn format(dt: DateTime, pattern: string): string {
+  let out = "";
+  let i = 0;
+  while (i < pattern.length) {
+    if (pattern.slice(i, i + 4) === "YYYY") {
+      out = out + pad(dt.year, 4);
+      i = i + 4;
+      continue;
+    }
+    if (pattern.slice(i, i + 3) === "SSS") {
+      out = out + pad(dt.millisecond, 3);
+      i = i + 3;
+      continue;
+    }
+    if (pattern.slice(i, i + 2) === "MM") {
+      out = out + pad(dt.month, 2);
+      i = i + 2;
+      continue;
+    }
+    if (pattern.slice(i, i + 2) === "DD") {
+      out = out + pad(dt.day, 2);
+      i = i + 2;
+      continue;
+    }
+    if (pattern.slice(i, i + 2) === "HH") {
+      out = out + pad(dt.hour, 2);
+      i = i + 2;
+      continue;
+    }
+    if (pattern.slice(i, i + 2) === "mm") {
+      out = out + pad(dt.minute, 2);
+      i = i + 2;
+      continue;
+    }
+    if (pattern.slice(i, i + 2) === "ss") {
+      out = out + pad(dt.second, 2);
+      i = i + 2;
+      continue;
+    }
+    out = out + pattern[i];
+    i = i + 1;
+  }
+  return out;
+}
