@@ -1105,5 +1105,18 @@ else
   bad "in-repo published require gave status $status" "$out"
 fi
 
+# 82. a tarball whose source differs from the claim fails
+base_state
+rm -rf "$work/cat/packages/demo"
+sed -i 's|^source = "Unanimous-Inc/packages"|source = "other/repo"|' "$work/src/package.tdm"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "demo-0.1.0.tar.gz's package.tdm names source 'other/repo', but claims.tdm gives demo to Unanimous-Inc/packages"; then
+  ok "a tarball whose source differs from the claim fails"
+else
+  bad "tarball source mismatch gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
