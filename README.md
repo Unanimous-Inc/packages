@@ -11,10 +11,12 @@ manifest, and checks the pull request author against the name's claim.
 name version url sha256
 ```
 
-Nine packages are published today. The first eight live in `packages/`; crush is
-published from its own repository, `Unanimous-Inc/crush`, and its 0.1.0 tarball
-is a legacy cut of that repository's package tree (`package.tdm`, `src/`,
-`tests/`); its next release carries `loki.toon`:
+Ten packages are published today. The first eight live in `packages/`; crush
+and redis-tandem are published from their own repositories,
+`Unanimous-Inc/crush` and `Unanimous-Inc/redis-tandem`. crush's 0.1.0 tarball is
+a legacy cut of that repository's package tree (`package.tdm`, `src/`,
+`tests/`); its next release carries `loki.toon`. redis-tandem's 0.1.0 tarball
+carries `package.tdm`, `loki.toon`, `src/` and `tests/`:
 
 - **ansi** — SGR styling for a terminal: bold, dim, italic, underline, the usual
   eight colours, 256-colour foreground and background, and `strip` to take
@@ -49,6 +51,12 @@ is a legacy cut of that repository's package tree (`package.tdm`, `src/`,
 - **crush** — a lossless compressor: its own `.cr` container with an LZ engine
   and a command line; a project can `import { compress, extract, list, verify }
   from "crush"`.
+- **redis-tandem** — a Redis client speaking RESP over a socket: the RESP
+  codec, a connection and a pool, the command surface (strings, keys, hashes,
+  lists, sets, sorted sets, streams and consumer groups, SCAN, transactions
+  with WATCH/MULTI, pub/sub, client-side caching, scripting), sentinel
+  discovery and failover, cluster routing with MOVED and ASK redirects, and
+  connection and pool stats; `import { connect } from "redis-tandem"`.
 
 Three more are named for the catalog and have **no release artefact yet**, so
 `index.tdm` has no line for them and no sha256 is recorded:
@@ -81,9 +89,9 @@ A package is two files in its root:
 
 `tandem check tests/<name>.tdm` typechecks a package's tests; `loki` reads both
 files. The 0.2.0 releases of ansi, semver and args, semver 0.3.0, and the
-0.1.0 releases of toml, datetime, csv, uuid and yaml carry `loki.toon`; the
-0.1.0 tarballs of ansi, semver and args predate the split and remain in the
-index for older loki.
+0.1.0 releases of toml, datetime, csv, uuid, yaml and redis-tandem carry
+`loki.toon`; the 0.1.0 tarballs of ansi, semver and args predate the split and
+remain in the index for older loki.
 
 ## Verification
 

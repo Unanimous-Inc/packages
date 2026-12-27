@@ -24,6 +24,7 @@ datetime 0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/di
 csv    0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/csv-0.1.0.tar.gz  33c91edf2605fa3aee1037bc6f3f15f9f37a7332c16e8894cce050c5c155c35c
 uuid   0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/uuid-0.1.0.tar.gz  04e39d0e9d5a4a5417d1f584078b37c9788134c67870cf07d4cce0f946653232
 yaml   0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/yaml-0.1.0.tar.gz  18962fa4fcccf0b6d36a1659ed537d1e1e39b302900cc323ded232569ba556cf
+redis-tandem 0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/redis-tandem-0.1.0.tar.gz  0088b59d548b6d00eefcf478fb2865eaeb9ef7e6daeb0913bd669ace11828204
 
 # Named for the catalog but not published yet — no release artefact exists, so
 # there is no url and no sha256 to record, and a placeholder hash would fail
