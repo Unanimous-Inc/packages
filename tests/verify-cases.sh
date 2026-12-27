@@ -684,5 +684,27 @@ else
   bad "new publish with legacy key gave status $status" "$out"
 fi
 
+# 47. an in-repo package without loki.toon fails
+base_state
+rm "$work/cat/packages/demo/loki.toon"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'packages/demo/package.tdm has no loki.toon beside it'; then
+  ok "an in-repo package without loki.toon fails"
+else
+  bad "in-repo package without loki.toon gave status $status" "$out"
+fi
+
+# 48. an in-repo package whose package.tdm declares a legacy key fails
+base_state
+printf 'entry = "src/lib.tdm"\n' >> "$work/cat/packages/demo/package.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "packages/demo/package.tdm declares legacy key 'entry'"; then
+  ok "an in-repo package whose package.tdm declares a legacy key fails"
+else
+  bad "in-repo legacy key gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
