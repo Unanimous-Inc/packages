@@ -365,3 +365,51 @@ fn parseRange(range: string): Comparator[][] {
   }
   return sets;
 }
+
+fn testComparator(c: Comparator, v: Version): boolean {
+  const cv: Version = { major: c.major, minor: c.minor, patch: c.patch, pre: c.pre };
+  const d = compareParsed(v, cv);
+  if (c.op === "=") return d === 0;
+  if (c.op === ">") return d > 0;
+  if (c.op === ">=") return d >= 0;
+  if (c.op === "<") return d < 0;
+  if (c.op === "<=") return d <= 0;
+  return false;
+}
+
+fn testSet(set: Comparator[], v: Version): boolean {
+  for (const c of set) {
+    if (!testComparator(c, v)) return false;
+  }
+  if (v.pre.length > 0) {
+    let allowed = false;
+    for (const c of set) {
+      if (c.pre.length > 0 && c.major === v.major && c.minor === v.minor && c.patch === v.patch) {
+        allowed = true;
+      }
+    }
+    if (!allowed) return false;
+  }
+  return true;
+}
+
+// True when `range` is a range this package can parse.
+export fn validRange(range: string): boolean {
+  try {
+    parseRange(range);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// True when `version` satisfies `range`. Throws on a malformed version or
+// range; use `validRange` to check a range first.
+export fn satisfies(version: string, range: string): boolean {
+  const v = parse(version);
+  const sets = parseRange(range);
+  for (const set of sets) {
+    if (testSet(set, v)) return true;
+  }
+  return false;
+}
