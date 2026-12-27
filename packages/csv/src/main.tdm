@@ -47,6 +47,27 @@ fn advance(p: Parser): string {
 }
 
 fn parseField(p: Parser): string {
+  if (peek(p) === "\"") {
+    advance(p);
+    let out = "";
+    while (true) {
+      if (atEnd(p)) fail(p.line, "unterminated quoted field");
+      const ch = advance(p);
+      if (ch === "\"") {
+        if (peek(p) === "\"") {
+          advance(p);
+          out = out + "\"";
+          continue;
+        }
+        if (atEnd(p)) return out;
+        const next = peek(p);
+        if (next === p.delimiter || next === "\n" || next === "\r") return out;
+        fail(p.line, "unexpected character '" + next + "' after a closing quote");
+      }
+      out = out + ch;
+    }
+    return out;
+  }
   let out = "";
   while (true) {
     if (atEnd(p)) return out;
