@@ -1,0 +1,147 @@
+import { parse } from "../src/main.tdm";
+
+// empty documents
+assert(parse("") === null);
+assert(parse("\n\n") === null);
+assert(parse("# just a comment\n") === null);
+assert(parse("---\n") === null);
+assert(parse("...\n") === null);
+assert(parse("---\n...\n") === null);
+
+// a simple mapping with every scalar kind
+let doc = parse("a: 1\nb: two\nc: true\nd: null\ne: ~\nf: 3.5\ng: -7\nh: 0x1f\ni: 0o10\nj: 1e3\nk: .5\nl: 1.\nm: false\nn: True\no: NULL\np: +5\nq: 1.5e-2\n");
+assert(doc["a"] === 1);
+assert(doc["b"] === "two");
+assert(doc["c"] === true);
+assert(doc["d"] === null);
+assert(doc["e"] === null);
+assert(doc["f"] === 3.5);
+assert(doc["g"] === -7);
+assert(doc["h"] === 31);
+assert(doc["i"] === 8);
+assert(doc["j"] === 1000);
+assert(doc["k"] === 0.5);
+assert(doc["l"] === 1);
+assert(doc["m"] === false);
+assert(doc["n"] === true);
+assert(doc["o"] === null);
+assert(doc["p"] === 5);
+assert(doc["q"] === 0.015);
+
+// special floats and strings that only look like other scalars
+doc = parse("inf: .inf\nninf: -.inf\nnan: .nan\nword: yes\nother: no\non: on\noff: off\nver: 1.2.3\nzero: 007\nunder: 1_000\n");
+assert(doc["inf"] === Number("1e999"));
+assert(doc["ninf"] === -Number("1e999"));
+assert(Number.isNaN(doc["nan"]));
+assert(doc["word"] === "yes");
+assert(doc["other"] === "no");
+assert(doc["on"] === "on");
+assert(doc["off"] === "off");
+assert(doc["ver"] === "1.2.3");
+assert(doc["zero"] === 7);
+assert(doc["under"] === "1_000");
+
+// plain, single-quoted and double-quoted strings
+doc = parse("plain: hello world\nhash: a#b\nquoted: \"a # b\"\nsingle: 'it''s'\ndouble: \"line\\nbreak\"\ntab: \"a\\tb\"\nquote: \"say \\\"hi\\\"\"\nslash: \"a\\\\b\"\nhex: \"\\x41\"\nuni: \"\\u00e9\"\nbig: \"\\U0001F600\"\n");
+assert(doc["plain"] === "hello world");
+assert(doc["hash"] === "a#b");
+assert(doc["quoted"] === "a # b");
+assert(doc["single"] === "it's");
+assert(doc["double"] === "line\nbreak");
+assert(doc["tab"] === "a\tb");
+assert(doc["quote"] === "say \"hi\"");
+assert(doc["slash"] === "a\\b");
+assert(doc["hex"] === "A");
+assert(doc["uni"] === "é");
+assert(doc["big"] === String.fromCharCode(55357) + String.fromCharCode(56832));
+
+// comments
+doc = parse("# leading\na: 1 # trailing\nb: \"x # y\" # after\n# between\nc: 2\n");
+assert(doc["a"] === 1);
+assert(doc["b"] === "x # y");
+assert(doc["c"] === 2);
+
+// nested mappings
+doc = parse("outer:\n  inner: 1\n  deeper:\n    x: 2\n    y: 3\n  after: 4\nnext: 5\n");
+assert(doc["outer"]["inner"] === 1);
+assert(doc["outer"]["deeper"]["x"] === 2);
+assert(doc["outer"]["deeper"]["y"] === 3);
+assert(doc["outer"]["after"] === 4);
+assert(doc["next"] === 5);
+
+// empty values
+doc = parse("a:\nb:\n  c:\nd: 1\n");
+assert(doc["a"] === null);
+assert(doc["b"]["c"] === null);
+assert(doc["d"] === 1);
+
+// quoted keys
+doc = parse("\"a b\": 1\n'c: d': 2\ne: 3\n");
+assert(doc["a b"] === 1);
+assert(doc["c: d"] === 2);
+assert(doc["e"] === 3);
+
+// block sequences
+let seq = parse("- a\n- b\n- c\n");
+assert(seq.length === 3);
+assert(seq[0] === "a");
+assert(seq[1] === "b");
+assert(seq[2] === "c");
+
+// a sequence as a mapping value, indented and at the key's own indentation
+doc = parse("list:\n  - 1\n  - 2\nsame:\n- 3\n- 4\nnext: 5\n");
+assert(doc["list"].length === 2);
+assert(doc["list"][0] === 1);
+assert(doc["list"][1] === 2);
+assert(doc["same"].length === 2);
+assert(doc["same"][0] === 3);
+assert(doc["same"][1] === 4);
+assert(doc["next"] === 5);
+
+// nested sequences and compact items
+seq = parse("- - 1\n  - 2\n- - 3\n");
+assert(seq.length === 2);
+assert(seq[0].length === 2);
+assert(seq[0][0] === 1);
+assert(seq[0][1] === 2);
+assert(seq[1][0] === 3);
+
+// compact mappings in sequence items
+seq = parse("- name: ada\n  age: 36\n- name: grace\n  age: 85\n");
+assert(seq.length === 2);
+assert(seq[0]["name"] === "ada");
+assert(seq[0]["age"] === 36);
+assert(seq[1]["name"] === "grace");
+assert(seq[1]["age"] === 85);
+
+// a mapping nested under a sequence item on the next lines
+seq = parse("-\n  a: 1\n  b: 2\n-\n  a: 3\n");
+assert(seq.length === 2);
+assert(seq[0]["a"] === 1);
+assert(seq[0]["b"] === 2);
+assert(seq[1]["a"] === 3);
+
+// empty sequence items
+seq = parse("- a\n-\n- c\n");
+assert(seq.length === 3);
+assert(seq[0] === "a");
+assert(seq[1] === null);
+assert(seq[2] === "c");
+
+// document markers
+doc = parse("---\na: 1\n...\n");
+assert(doc["a"] === 1);
+doc = parse("---\na: 1\n");
+assert(doc["a"] === 1);
+
+// CRLF line endings
+doc = parse("a: 1\r\nb:\r\n  - x\r\n  - y\r\n");
+assert(doc["a"] === 1);
+assert(doc["b"][1] === "y");
+
+// top-level scalars
+assert(parse("hello") === "hello");
+assert(parse("42") === 42);
+assert(parse("true") === true);
+assert(parse("null") === null);
+assert(parse("\"quoted\"") === "quoted");
