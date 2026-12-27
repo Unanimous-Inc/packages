@@ -52,6 +52,21 @@ def read_manifest(path):
     return values
 
 
+def read_toon_entry(directory, values):
+    """The entry a loki.toon manifest names, when package.tdm points at one."""
+    name = values.get("loki", "loki.toon")
+    path = directory / name
+    if not path.is_file():
+        return ""
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.lstrip().startswith("#"):
+            continue
+        match = re.match(r'^\s*entry\s*:\s*([^\s#]+)', line)
+        if match:
+            return match.group(1).strip().strip('"')
+    return ""
+
+
 def docs_files(root):
     root = Path(root)
     for dirpath, dirnames, filenames in os.walk(root):
@@ -69,7 +84,7 @@ def check_package(directory, package_names, entry_names):
     manifest = directory / "package.tdm"
     values = read_manifest(manifest)
     name = values.get("name", "")
-    entry = values.get("entry", "")
+    entry = values.get("entry", "") or read_toon_entry(directory, values)
     if not name:
         fail(f"{manifest}: no name key")
         return
