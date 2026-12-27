@@ -1,0 +1,16 @@
+# markdown: render a CommonMark subset to HTML.
+name     = "markdown"
+version  = "0.1.0"
+compiler = "4.13.0"
+source   = "Unanimous-Inc/packages"
+loki     = "loki.toon"
+entry: src/main.tdm
+deps: []
+targets[2]:
+  - name: lib
+    kind: library
+    sources[1]: src/main.tdm
+  - name: tests
+    kind: test
+    sources[1]: tests/markdown.tdm
+    roots[2]: src,tests
