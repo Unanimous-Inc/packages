@@ -126,3 +126,33 @@ fn htmlAtom(html: string): Atom {
   const a: Atom = { kind: "html", text: html, len: 0, canOpen: false, canClose: false };
   return a;
 }
+
+fn entityAt(text: string, pos: number): Scan {
+  const semi = text.indexOf(";", pos + 1);
+  if (semi < 0 || semi - pos > 12) {
+    const r: Scan = { text: "&amp;", next: pos + 1 };
+    return r;
+  }
+  const body = text.slice(pos + 1, semi);
+  if (body === "amp") { const r: Scan = { text: "&amp;", next: semi + 1 }; return r; }
+  if (body === "lt") { const r: Scan = { text: "&lt;", next: semi + 1 }; return r; }
+  if (body === "gt") { const r: Scan = { text: "&gt;", next: semi + 1 }; return r; }
+  if (body === "quot") { const r: Scan = { text: "&quot;", next: semi + 1 }; return r; }
+  if (body === "apos") { const r: Scan = { text: "'", next: semi + 1 }; return r; }
+  if (body.startsWith("#")) {
+    let cp = -1;
+    if (body.length > 1 && (body[1] === "x" || body[1] === "X")) {
+      const hex = body.slice(2);
+      if (hex.length > 0 && hex.length <= 6 && isHex(hex)) cp = Number.parseInt(hex, 16);
+    } else {
+      const dec = body.slice(1);
+      if (dec.length > 0 && dec.length <= 7 && isDigits(dec)) cp = Number.parseInt(dec, 10);
+    }
+    if (cp >= 0 && cp <= 1114111) {
+      const r: Scan = { text: escapeHtml(codePointString(cp)), next: semi + 1 };
+      return r;
+    }
+  }
+  const r: Scan = { text: "&amp;" + escapeHtml(body) + ";", next: semi + 1 };
+  return r;
+}
