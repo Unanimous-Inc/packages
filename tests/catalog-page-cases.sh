@@ -278,5 +278,21 @@ case "$out" in
   *) bad "missing index.tdm is named" "$out" ;;
 esac
 
+# 19. a legacy release-asset version beside a newer dist version
+setup "alpha 0.1.0 https://github.com/Unanimous-Inc/packages/releases/download/alpha-0.1.0/alpha-0.1.0.tar.gz $sha_a
+$(line alpha 0.2.0 $sha_b)
+" "alpha Unanimous-Inc/packages
+"
+run --stdout
+if [ "$status" -eq 0 ]; then ok "generates a page with a legacy and a newer version"; else bad "generates a page with a legacy and a newer version" "$out"; fi
+case "$out" in
+  *"| [alpha](#alpha) | 0.2.0 | \`Unanimous-Inc/packages\` | 0.2.0, 0.1.0 |"*) ok "the newer dist version is the latest" ;;
+  *) bad "the newer dist version is the latest" "$out" ;;
+esac
+case "$out" in
+  *"| 0.2.0 | [alpha-0.2.0.tar.gz](https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/alpha-0.2.0.tar.gz) | \`$sha_b\` |"*"| 0.1.0 | [alpha-0.1.0.tar.gz](https://github.com/Unanimous-Inc/packages/releases/download/alpha-0.1.0/alpha-0.1.0.tar.gz) | \`$sha_a\` |"*) ok "both rows keep their own tarball links, newest first" ;;
+  *) bad "both rows keep their own tarball links, newest first" "$out" ;;
+esac
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
