@@ -126,3 +126,25 @@ export fn stringify(doc: Ini): string {
   return out;
 }
 
+export fn section(doc: Ini, name: string): Record<string, string> {
+  if (!hasKey(doc.sections, name)) fail("no section '" + name + "'");
+  return doc.sections[name] as Record<string, string>;
+}
+
+export fn has(doc: Ini, sectionName: string, key: string): boolean {
+  if (sectionName === "") return hasKey(doc.globals, key);
+  if (!hasKey(doc.sections, sectionName)) return false;
+  const sec = doc.sections[sectionName] as Record<string, string>;
+  return hasKey(sec, key);
+}
+
+export fn get(doc: Ini, sectionName: string, key: string): string {
+  if (sectionName === "") {
+    if (!hasKey(doc.globals, key)) fail("no key '" + key + "' in globals");
+    return doc.globals[key];
+  }
+  if (!hasKey(doc.sections, sectionName)) fail("no section '" + sectionName + "'");
+  const sec = doc.sections[sectionName] as Record<string, string>;
+  if (!hasKey(sec, key)) fail("no key '" + key + "' in section '" + sectionName + "'");
+  return sec[key];
+}
