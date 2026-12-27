@@ -283,6 +283,35 @@ check_requires() {
   done < "$tmp/requires"
 }
 
+# Check the `bin` and `links` lists in a loki.toon: a bin path stays inside the
+# package directory, a link is a bare name, and links need a bin to point at.
+# $1 is the label for messages, $2 the loki.toon file.
+check_bin_links() {
+  cb_where=$1
+  cb_file=$2
+  toon_list bin < "$cb_file" > "$tmp/bins"
+  toon_list links < "$cb_file" > "$tmp/links"
+  while IFS= read -r bpath; do
+    [ -n "$bpath" ] || continue
+    case "$bpath" in
+      /*|../*|*/../*|*/..)
+        bad "$cb_where names bin path '$bpath', which is outside the package directory"
+        ;;
+    esac
+  done < "$tmp/bins"
+  while IFS= read -r lname; do
+    [ -n "$lname" ] || continue
+    case "$lname" in
+      */*)
+        bad "$cb_where names link '$lname', which is not a bare name"
+        ;;
+    esac
+  done < "$tmp/links"
+  if [ -s "$tmp/links" ] && [ ! -s "$tmp/bins" ]; then
+    bad "$cb_where names links but declares no bin"
+  fi
+}
+
 # ---- every entry: hash, layout, name, claim ---------------------------------
 
 while read -r name version url sha; do
@@ -368,6 +397,7 @@ while read -r name version url sha; do
   if printf '%s\n' "$listing" | grep -Fxq 'loki.toon'; then
     tar -xzOf "$tarfile" loki.toon 2>/dev/null > "$tmp/ttoon"
     check_requires "$tarfile" "$tmp/ttoon"
+    check_bin_links "$tarfile" "$tmp/ttoon"
     toon_list sources < "$tmp/ttoon" > "$tmp/tsources"
     while IFS= read -r tsrc; do
       [ -n "$tsrc" ] || continue
@@ -489,6 +519,7 @@ for manifest in packages/*/package.tdm; do
     fi
   done < "$tmp/proots"
   check_requires "$manifest" "packages/$pdir/loki.toon"
+  check_bin_links "$manifest" "packages/$pdir/loki.toon"
   if [ -z "$psrc" ]; then
     bad "$manifest declares no source"
     continue
