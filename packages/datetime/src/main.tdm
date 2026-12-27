@@ -271,3 +271,99 @@ export fn format(dt: DateTime, pattern: string): string {
   }
   return out;
 }
+
+fn digitAt(text: string, index: number): number {
+  if (index >= text.length) return -1;
+  const ch = text[index];
+  const c = ch.charCodeAt(0);
+  if (c >= 48 && c <= 57) return c - 48;
+  return -1;
+}
+
+fn readDigits(text: string, start: number, count: number, what: string): number {
+  let value = 0;
+  let i = 0;
+  while (i < count) {
+    const d = digitAt(text, start + i);
+    if (d < 0) fail("expected " + count + " digits for " + what + " at position " + (start + 1) + " in '" + text + "'");
+    value = value * 10 + d;
+    i = i + 1;
+  }
+  return value;
+}
+
+export fn parseIso(text: string): DateTime {
+  const t = text;
+  if (t.length < 10) fail("'" + t + "' is not an ISO 8601 date");
+  const year = readDigits(t, 0, 4, "year");
+  if (t[4] !== "-") fail("expected '-' after the year in '" + t + "'");
+  const month = readDigits(t, 5, 2, "month");
+  if (t[7] !== "-") fail("expected '-' after the month in '" + t + "'");
+  const day = readDigits(t, 8, 2, "day");
+  let hour = 0;
+  let minute = 0;
+  let second = 0;
+  let millisecond = 0;
+  let offsetMinutes = 0;
+  let i = 10;
+  if (i < t.length) {
+    const sep = t[i];
+    if (sep !== "T" && sep !== "t" && sep !== " ") fail("expected 'T' or a space before the time in '" + t + "'");
+    i = i + 1;
+    hour = readDigits(t, i, 2, "hour");
+    i = i + 2;
+    if (i >= t.length || t[i] !== ":") fail("expected ':' after the hour in '" + t + "'");
+    i = i + 1;
+    minute = readDigits(t, i, 2, "minute");
+    i = i + 2;
+    if (i < t.length && t[i] === ":") {
+      i = i + 1;
+      second = readDigits(t, i, 2, "second");
+      i = i + 2;
+      if (i < t.length && t[i] === ".") {
+        i = i + 1;
+        let digits = 0;
+        let value = 0;
+        while (i < t.length && digitAt(t, i) >= 0 && digits < 3) {
+          value = value * 10 + digitAt(t, i);
+          digits = digits + 1;
+          i = i + 1;
+        }
+        if (digits === 0) fail("expected digits after '.' in '" + t + "'");
+        while (digits < 3) {
+          value = value * 10;
+          digits = digits + 1;
+        }
+        millisecond = value;
+      }
+    }
+    if (i < t.length) {
+      const zone = t[i];
+      if (zone === "Z" || zone === "z") {
+        i = i + 1;
+      } else if (zone === "+" || zone === "-") {
+        i = i + 1;
+        const oh = readDigits(t, i, 2, "offset hour");
+        i = i + 2;
+        let om = 0;
+        if (i < t.length && t[i] === ":") {
+          i = i + 1;
+          om = readDigits(t, i, 2, "offset minute");
+          i = i + 2;
+        } else if (i + 2 <= t.length) {
+          om = readDigits(t, i, 2, "offset minute");
+          i = i + 2;
+        }
+        if (oh > 23 || om > 59) fail("offset " + pad(oh, 2) + ":" + pad(om, 2) + " is out of range in '" + t + "'");
+        offsetMinutes = oh * 60 + om;
+        if (zone === "-") offsetMinutes = -offsetMinutes;
+      } else {
+        fail("unexpected '" + zone + "' after the time in '" + t + "'");
+      }
+    }
+  }
+  if (i !== t.length) fail("unexpected trailing text in '" + t + "'");
+  const dt = fromParts(year, month, day, hour, minute, second, millisecond);
+  if (offsetMinutes !== 0) return addMinutes(dt, -offsetMinutes);
+  return dt;
+}
