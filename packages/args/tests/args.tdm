@@ -101,4 +101,9 @@ threw = false;
 try { parse(["--jobs", "many"], opts); } catch (e) { threw = true; }
 assert(threw);
 
+// list options append in order
+p = parse(["--include", "a", "-I", "b", "--include=c"], opts);
+assert(list(p, "include").join(",") === "a,b,c");
+assert(given(p, "include"));
+
 println("args ok");

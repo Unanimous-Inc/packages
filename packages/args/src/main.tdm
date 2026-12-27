@@ -80,7 +80,17 @@ export fn given(p: Parsed, name: string): boolean {
   return v === undefined ? false : v;
 }
 
-fn assign(opt: Option, value: string, values: Record<string, string>, given: Record<string, boolean>): void {
+fn assign(opt: Option, value: string, values: Record<string, string>, lists: Record<string, string[]>, given: Record<string, boolean>): void {
+  if (opt.kind === "list") {
+    const current = lists[opt.name];
+    if (current === undefined) {
+      lists[opt.name] = [value];
+    } else {
+      current.push(value);
+    }
+    given[opt.name] = true;
+    return;
+  }
   if (opt.kind === "number") {
     const n = Number(value);
     if (!Number.isFinite(n)) {
@@ -169,7 +179,7 @@ export fn parse(argv: string[], options: Option[]): Parsed {
         value = argv[i];
         i = i + 1;
       }
-      assign(opt, value, values, given);
+      assign(opt, value, values, lists, given);
       continue;
     }
     if (word.startsWith("-") && word.length > 1) {
@@ -201,7 +211,7 @@ export fn parse(argv: string[], options: Option[]): Parsed {
           value = argv[i];
           i = i + 1;
         }
-        assign(opt, value, values, given);
+        assign(opt, value, values, lists, given);
       }
       continue;
     }
