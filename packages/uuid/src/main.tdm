@@ -64,3 +64,35 @@ fn formatFromHex(hex: string, version: string): string {
   const h = hex.slice(0, 12) + version + hex.slice(13, 16) + variant + hex.slice(17, 32);
   return formatHex(h);
 }
+
+export fn validate(s: string): boolean {
+  if (s.length !== 36) return false;
+  if (s[8] !== "-" || s[13] !== "-" || s[18] !== "-" || s[23] !== "-") return false;
+  let i = 0;
+  while (i < 36) {
+    if (i !== 8 && i !== 13 && i !== 18 && i !== 23) {
+      if (hexValue(s[i]) < 0) return false;
+    }
+    i = i + 1;
+  }
+  const lower = s.toLowerCase();
+  if (lower === NIL || lower === MAX) return true;
+  const v = hexValue(lower[14]);
+  if (v < 1 || v > 8) return false;
+  const variant = hexValue(lower[19]);
+  return variant === 8 || variant === 9 || variant === 10 || variant === 11;
+}
+
+export fn version(s: string): number {
+  if (!validate(s)) fail("not a UUID: '" + s + "'");
+  return hexValue(s[14]);
+}
+
+export fn variant(s: string): string {
+  if (!validate(s)) fail("not a UUID: '" + s + "'");
+  const nibble = hexValue(s[19]);
+  if ((nibble & 8) === 0) return "NCS";
+  if ((nibble & 4) === 0) return "RFC4122";
+  if ((nibble & 2) === 0) return "Microsoft";
+  return "Future";
+}
