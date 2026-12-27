@@ -6,7 +6,8 @@
 #
 # `#` starts a comment. A version is exact; loki takes the highest version at
 # or above the floor a manifest names. The url is a tarball of the package
-# directory (package.tdm, src/, tests/ at the top level), and the sha256 is the
+# directory (package.tdm, loki.toon, src/, tests/ at the top level; older
+# tarballs predate loki.toon), and the sha256 is the
 # one recorded here: a download that hashes to anything else is refused before
 # it is unpacked.
 

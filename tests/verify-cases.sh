@@ -325,7 +325,7 @@ else
   bad "release-asset URL gave status $status" "$out"
 fi
 
-# 18. a tarball with a file outside package.tdm, src/ and tests/ fails
+# 18. a tarball with a file outside package.tdm, loki.toon, src/ and tests/ fails
 base_state
 printf 'notes\n' > "$work/src/README.md"
 rebuild_demo_tar package.tdm loki.toon src README.md
