@@ -163,3 +163,129 @@ assert(threw);
 threw = false;
 try { version("nope"); } catch (e) { threw = true; }
 assert(threw);
+
+// CIDR ranges
+let c = parseCidr("10.0.0.0/8");
+assert(c.version === 4);
+assert(c.address === "10.0.0.0");
+assert(c.prefix === 8);
+assert(c.network === "10.0.0.0");
+assert(c.first === "10.0.0.0");
+assert(c.last === "10.255.255.255");
+c = parseCidr("10.1.2.3/8");
+assert(c.address === "10.1.2.3");
+assert(c.network === "10.0.0.0");
+assert(c.last === "10.255.255.255");
+c = parseCidr("192.168.1.130/24");
+assert(c.network === "192.168.1.0");
+assert(c.last === "192.168.1.255");
+c = parseCidr("10.0.0.0/32");
+assert(c.network === "10.0.0.0");
+assert(c.last === "10.0.0.0");
+c = parseCidr("0.0.0.0/0");
+assert(c.network === "0.0.0.0");
+assert(c.last === "255.255.255.255");
+c = parseCidr("10.0.0.0");
+assert(c.prefix === 32);
+assert(c.network === "10.0.0.0");
+assert(c.last === "10.0.0.0");
+c = parseCidr("192.168.1.1/31");
+assert(c.network === "192.168.1.0");
+assert(c.last === "192.168.1.1");
+c = parseCidr("192.168.1.1/30");
+assert(c.network === "192.168.1.0");
+assert(c.last === "192.168.1.3");
+c = parseCidr("172.16.5.4/12");
+assert(c.network === "172.16.0.0");
+assert(c.last === "172.31.255.255");
+c = parseCidr("255.255.255.255/32");
+assert(c.network === "255.255.255.255");
+assert(c.last === "255.255.255.255");
+c = parseCidr("2001:db8::1/32");
+assert(c.version === 6);
+assert(c.address === "2001:db8::1");
+assert(c.prefix === 32);
+assert(c.network === "2001:db8::");
+assert(c.first === "2001:db8::");
+assert(c.last === "2001:db8:ffff:ffff:ffff:ffff:ffff:ffff");
+c = parseCidr("::1/128");
+assert(c.network === "::1");
+assert(c.last === "::1");
+c = parseCidr("::/0");
+assert(c.network === "::");
+assert(c.last === "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff");
+c = parseCidr("2001:db8::1");
+assert(c.prefix === 128);
+assert(c.network === "2001:db8::1");
+assert(c.last === "2001:db8::1");
+
+// malformed CIDR throws
+threw = false;
+try { parseCidr("10.0.0.0/33"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseCidr("10.0.0.0/-1"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseCidr("10.0.0.0/"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseCidr("10.0.0.0/x"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseCidr("bad/8"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseCidr("::1/129"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { parseCidr("10.0.0.0/8/9"); } catch (e) { threw = true; }
+assert(threw);
+
+// membership
+assert(contains("10.0.0.0/8", "10.1.2.3"));
+assert(contains("10.0.0.0/8", "10.0.0.0"));
+assert(contains("10.0.0.0/8", "10.255.255.255"));
+assert(!contains("10.0.0.0/8", "11.0.0.1"));
+assert(!contains("10.0.0.0/8", "9.255.255.255"));
+assert(contains("192.168.1.0/24", "192.168.1.255"));
+assert(!contains("192.168.1.0/24", "192.168.2.1"));
+assert(contains("10.1.2.3/8", "10.9.9.9"));
+assert(contains("0.0.0.0/0", "8.8.8.8"));
+assert(contains("10.0.0.1/32", "10.0.0.1"));
+assert(!contains("10.0.0.1/32", "10.0.0.2"));
+assert(contains("2001:db8::/32", "2001:db8::1"));
+assert(contains("2001:db8::/32", "2001:db8:ffff:ffff:ffff:ffff:ffff:ffff"));
+assert(!contains("2001:db8::/32", "2001:db9::1"));
+assert(contains("::/0", "2001:db8::1"));
+assert(contains("::1/128", "::1"));
+assert(!contains("::1/128", "::2"));
+assert(!contains("10.0.0.0/8", "::1"));
+assert(!contains("::/0", "10.0.0.1"));
+threw = false;
+try { contains("10.0.0.0/8", "bad"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { contains("bad/8", "10.0.0.1"); } catch (e) { threw = true; }
+assert(threw);
+
+// ordering
+assert(compare("10.0.0.1", "10.0.0.1") === 0);
+assert(compare("10.0.0.1", "10.0.0.2") === -1);
+assert(compare("10.0.0.2", "10.0.0.1") === 1);
+assert(compare("10.0.0.1", "10.0.1.0") === -1);
+assert(compare("192.168.1.1", "10.0.0.1") === 1);
+assert(compare("0.0.0.0", "255.255.255.255") === -1);
+assert(compare("::", "::1") === -1);
+assert(compare("::1", "::2") === -1);
+assert(compare("2001:db8::1", "2001:db8::2") === -1);
+assert(compare("2001:db8::2", "2001:db8::1") === 1);
+assert(compare("2001:db8::1", "2001:db8::1") === 0);
+assert(compare("ffff::", "::1") === 1);
+assert(compare("::ffff:192.0.2.1", "::ffff:192.0.2.2") === -1);
+threw = false;
+try { compare("10.0.0.1", "::1"); } catch (e) { threw = true; }
+assert(threw);
+threw = false;
+try { compare("bad", "10.0.0.1"); } catch (e) { threw = true; }
+assert(threw);
