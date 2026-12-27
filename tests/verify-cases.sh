@@ -83,11 +83,13 @@ base_state() {
 publish_version() { # name version source
   rm -rf "$work/src"
   mkdir -p "$work/src/src" "$work/cat/packages/$1/src"
-  printf 'name = "%s"\nentry = "src/lib.tdm"\nsource = "%s"\ndeps = []\n' "$1" "$3" > "$work/src/package.tdm"
+  printf 'name = "%s"\nversion = "%s"\nsource = "%s"\nloki = "loki.toon"\n' "$1" "$2" "$3" > "$work/src/package.tdm"
+  printf 'entry: src/lib.tdm\ndeps: []\n' > "$work/src/loki.toon"
   printf 'export fn x(): number { return 2; }\n' > "$work/src/src/lib.tdm"
   cp "$work/src/package.tdm" "$work/cat/packages/$1/package.tdm"
+  cp "$work/src/loki.toon" "$work/cat/packages/$1/loki.toon"
   printf 'export fn x(): number { return 2; }\n' > "$work/cat/packages/$1/src/lib.tdm"
-  ( cd "$work/src" && tar -czf "$work/cat/dist/$1-$2.tar.gz" package.tdm src )
+  ( cd "$work/src" && tar -czf "$work/cat/dist/$1-$2.tar.gz" package.tdm loki.toon src )
   sha=$(sha256sum "$work/cat/dist/$1-$2.tar.gz" | cut -d' ' -f1)
   printf '%s %s https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/%s-%s.tar.gz %s\n' "$1" "$2" "$1" "$2" "$sha" >> "$work/cat/index.tdm"
 }
@@ -482,7 +484,7 @@ base_state
 publish_version extra 0.1.0 octocat/extra
 printf 'extra octocat/extra\n' >> "$work/cat/claims.tdm"
 sed -i '/^source /d' "$work/src/package.tdm"
-( cd "$work/src" && tar -czf "$work/cat/dist/extra-0.1.0.tar.gz" package.tdm src )
+( cd "$work/src" && tar -czf "$work/cat/dist/extra-0.1.0.tar.gz" package.tdm loki.toon src )
 sha=$(sha256sum "$work/cat/dist/extra-0.1.0.tar.gz" | cut -d' ' -f1)
 sed -i "s|^extra 0.1.0 .*|extra 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/extra-0.1.0.tar.gz $sha|" "$work/cat/index.tdm"
 commit_head
@@ -498,7 +500,7 @@ base_state
 publish_version extra 0.1.0 octocat/extra
 printf 'extra octocat/extra\n' >> "$work/cat/claims.tdm"
 sed -i 's|^source = "octocat/extra"|source = "other/repo"|' "$work/src/package.tdm"
-( cd "$work/src" && tar -czf "$work/cat/dist/extra-0.1.0.tar.gz" package.tdm src )
+( cd "$work/src" && tar -czf "$work/cat/dist/extra-0.1.0.tar.gz" package.tdm loki.toon src )
 sha=$(sha256sum "$work/cat/dist/extra-0.1.0.tar.gz" | cut -d' ' -f1)
 sed -i "s|^extra 0.1.0 .*|extra 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/extra-0.1.0.tar.gz $sha|" "$work/cat/index.tdm"
 commit_head
@@ -647,6 +649,21 @@ if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'names entry src/missing.
   ok "an in-repo package whose loki.toon entry is missing fails"
 else
   bad "in-repo loki.toon missing entry gave status $status" "$out"
+fi
+
+# 45. a new publish whose tarball has no loki.toon fails
+base_state
+publish_version extra 0.1.0 octocat/extra
+printf 'extra octocat/extra\n' >> "$work/cat/claims.tdm"
+( cd "$work/src" && tar -czf "$work/cat/dist/extra-0.1.0.tar.gz" package.tdm src )
+sha=$(sha256sum "$work/cat/dist/extra-0.1.0.tar.gz" | cut -d' ' -f1)
+sed -i "s|^extra 0.1.0 .*|extra 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/extra-0.1.0.tar.gz $sha|" "$work/cat/index.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'publishes extra 0.1.0 but its tarball has no loki.toon'; then
+  ok "a new publish whose tarball has no loki.toon fails"
+else
+  bad "new publish without loki.toon gave status $status" "$out"
 fi
 
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
