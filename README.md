@@ -11,8 +11,8 @@ manifest, and checks the pull request author against the name's claim.
 name version url sha256
 ```
 
-Twelve packages are published today. The first ten live in `packages/`; crush
-and redis-tandem are published from their own repositories,
+Thirteen packages are published today. The first eleven live in `packages/`;
+crush and redis-tandem are published from their own repositories,
 `Unanimous-Inc/crush` and `Unanimous-Inc/redis-tandem`. crush's 0.1.0 tarball is
 a legacy cut of that repository's package tree (`package.tdm`, `src/`,
 `tests/`); its next release carries `loki.toon`. redis-tandem's 0.1.0 tarball
@@ -56,6 +56,11 @@ carries `package.tdm`, `loki.toon`, `src/` and `tests/`:
   `parseIPv6`, `formatIPv6` (RFC 5952 canonical text), `parse`, `format`,
   `version`, `isIPv4`, `isIPv6`, `parseCidr`, `contains` and `compare`; `import
   { parseCidr, contains } from "ip"`.
+- **markdown** — render a CommonMark subset to HTML: ATX headings, paragraphs,
+  emphasis and strong, code spans, fenced and indented code blocks, links,
+  images and autolinks, nested tight and loose lists, blockquotes, thematic
+  breaks, escapes, entities and hard line breaks, with all text HTML-escaped
+  and raw HTML escaped as text; `import { render } from "markdown"`.
 - **crush** — a lossless compressor: its own `.cr` container with an LZ engine
   and a command line; a project can `import { compress, extract, list, verify }
   from "crush"`.
@@ -97,8 +102,8 @@ A package is two files in its root:
 
 `tandem check tests/<name>.tdm` typechecks a package's tests; `loki` reads both
 files. The 0.2.0 releases of ansi, semver and args, semver 0.3.0, and the
-0.1.0 releases of toml, datetime, csv, uuid, yaml, diff, ip and redis-tandem
-carry `loki.toon`; the 0.1.0 tarballs of ansi, semver and args predate the split
+0.1.0 releases of toml, datetime, csv, uuid, yaml, diff, ip, markdown and
+redis-tandem carry `loki.toon`; the 0.1.0 tarballs of ansi, semver and args predate the split
 and remain in the index for older loki.
 
 ## Verification
