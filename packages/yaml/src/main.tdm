@@ -651,3 +651,27 @@ fn parseBlock(p: Parser): any {
   p.pos = p.pos + 1;
   return parseInlineValue(p, text, l.line, l.indent);
 }
+
+export fn parse(text: string): any {
+  const lines = preprocess(text);
+  const p: Parser = { lines: lines, pos: 0 };
+  skipBlank(p);
+  if (p.pos < p.lines.length && p.lines[p.pos].indent === 0 && p.lines[p.pos].text === "---") {
+    p.pos = p.pos + 1;
+    skipBlank(p);
+  }
+  if (p.pos >= p.lines.length) return null;
+  if (p.lines[p.pos].indent === 0 && p.lines[p.pos].text === "...") return null;
+  const value = parseBlock(p);
+  skipBlank(p);
+  if (p.pos < p.lines.length && p.lines[p.pos].indent === 0 && p.lines[p.pos].text === "...") {
+    p.pos = p.pos + 1;
+    skipBlank(p);
+  }
+  if (p.pos < p.lines.length) {
+    const l = p.lines[p.pos];
+    if (l.indent === 0 && l.text === "---") fail(l.line, "multiple documents are not supported");
+    fail(l.line, "unexpected content after the document");
+  }
+  return value;
+}
