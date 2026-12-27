@@ -148,9 +148,9 @@ while read -r name version url sha; do
     bad "$tarfile names '$unsafe', a path outside the package directory"
     continue
   fi
-  stray=$(printf '%s\n' "$listing" | grep -Ev '^(package\.tdm|src(/.*)?|tests(/.*)?)$' | head -1)
+  stray=$(printf '%s\n' "$listing" | grep -Ev '^(package\.tdm|loki\.toon|src(/.*)?|tests(/.*)?)$' | head -1)
   if [ -n "$stray" ]; then
-    bad "$tarfile names '$stray'; a package tarball holds only package.tdm, src/ and tests/"
+    bad "$tarfile names '$stray'; a package tarball holds only package.tdm, loki.toon, src/ and tests/"
     continue
   fi
   special=$(tar -tvzf "$tarfile" --absolute-names 2>/dev/null | grep -Ev '^[-d]' | head -1)

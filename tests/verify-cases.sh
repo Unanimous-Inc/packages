@@ -327,7 +327,7 @@ printf 'notes\n' > "$work/src/README.md"
 rebuild_demo_tar package.tdm src README.md
 commit_head
 run octocat
-if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names 'README.md'; a package tarball holds only package.tdm, src/ and tests/"; then
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names 'README.md'; a package tarball holds only package.tdm, loki.toon, src/ and tests/"; then
   ok "a tarball with an extra top-level file fails"
 else
   bad "extra tarball file gave status $status" "$out"
@@ -585,6 +585,18 @@ if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names source other/repo,
   ok "an in-repo manifest whose source differs from the latest tarball fails"
 else
   bad "in-repo source drift gave status $status" "$out"
+fi
+
+# 40. a tarball with a top-level loki.toon passes the layout check
+base_state
+printf 'entry: src/lib.tdm\n' > "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 0 ]; then
+  ok "a tarball with a top-level loki.toon passes the layout check"
+else
+  bad "loki.toon tarball gave status $status" "$out"
 fi
 
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
