@@ -62,6 +62,10 @@ tarball carries `package.tdm`, `loki.toon`, `src/` and `tests/`:
   images and autolinks, nested tight and loose lists, blockquotes, thematic
   breaks, escapes, entities and hard line breaks, with all text HTML-escaped
   and raw HTML escaped as text; `import { render } from "markdown"`.
+- **tar** — read and write tar archives: `list`, `extract` and `read` for ustar
+  archives with pax extended headers and GNU long names, and `create` for
+  ustar/pax archives holding files, directories, symlinks and hardlinks;
+  `import { list, extract, read, create } from "tar"`.
 - **crush** — a lossless compressor: its own `.cr` container with an LZ engine,
   a BWT engine and a per-block chooser, content-defined blocks deduplicated
   across files, multi-file archives with directories, symlinks, modes and
