@@ -86,4 +86,14 @@ assert(p.positionals.join(",") === "--profile,-x,tail");
 p = parse(["-"], opts);
 assert(p.positionals.join(",") === "-");
 
+// a boolean option takes no inline value
+threw = false;
+try { parse(["--verbose=yes"], opts); } catch (e) { threw = true; }
+assert(threw);
+
+// --no-name is only for booleans
+threw = false;
+try { parse(["--no-profile"], opts); } catch (e) { threw = true; }
+assert(threw);
+
 println("args ok");
