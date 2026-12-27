@@ -111,8 +111,8 @@ A package is two files in its root:
 
 `tandem check tests/<name>.tdm` typechecks a package's tests; `loki` reads both
 files. The 0.2.0 releases of ansi, semver, args and crush, semver 0.3.0, and
-the 0.1.0 releases of toml, datetime, csv, uuid, yaml, diff, ip, markdown and
-redis-tandem carry `loki.toon`; the 0.1.0 tarballs of ansi, semver and args
+the 0.1.0 releases of toml, datetime, csv, uuid, yaml, diff, ip, markdown, tar
+and redis-tandem carry `loki.toon`; the 0.1.0 tarballs of ansi, semver and args
 predate the split and remain in the index for older loki.
 
 ## Verification
