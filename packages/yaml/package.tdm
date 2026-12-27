@@ -1,0 +1,6 @@
+# yaml: parse YAML 1.2 documents into plain values.
+name     = "yaml"
+version  = "0.1.0"
+compiler = "4.13.0"
+source   = "Unanimous-Inc/packages"
+loki     = "loki.toon"
