@@ -182,3 +182,80 @@ fn codeSpanAt(text: string, pos: number): Scan {
   const r: Scan = { text: "`".repeat(n), next: pos + n };
   return r;
 }
+
+fn isEmailUser(s: string): boolean {
+  if (s.length === 0) return false;
+  let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    const c = ch.charCodeAt(0);
+    const ok = isAlnum(ch) || ch === "." || ch === "!" || ch === "#" || ch === "$" || ch === "%" || ch === "&" || ch === "'" || ch === "*" || ch === "+" || ch === "/" || ch === "=" || ch === "?" || ch === "^" || ch === "_" || ch === "`" || ch === "{" || ch === "|" || ch === "}" || ch === "~" || ch === "-";
+    if (!ok) return false;
+    i = i + 1;
+  }
+  return true;
+}
+
+fn isEmailHost(s: string): boolean {
+  if (s.length === 0) return false;
+  const labels = s.split(".");
+  if (labels.length < 2) return false;
+  let i = 0;
+  while (i < labels.length) {
+    const l = labels[i];
+    if (l.length === 0) return false;
+    let j = 0;
+    while (j < l.length) {
+      const ch = l[j];
+      if (!isAlnum(ch) && ch !== "-") return false;
+      j = j + 1;
+    }
+    i = i + 1;
+  }
+  return true;
+}
+
+fn autolinkAt(text: string, pos: number): Scan {
+  const close = text.indexOf(">", pos + 1);
+  if (close < 0) {
+    const r: Scan = { text: "&lt;", next: pos + 1 };
+    return r;
+  }
+  const inner = text.slice(pos + 1, close);
+  if (inner.length === 0 || inner.indexOf(" ") >= 0 || inner.indexOf("<") >= 0) {
+    const r: Scan = { text: "&lt;", next: pos + 1 };
+    return r;
+  }
+  const colon = inner.indexOf(":");
+  if (colon >= 2) {
+    const scheme = inner.slice(0, colon);
+    let ok = true;
+    let i = 0;
+    while (i < scheme.length) {
+      const ch = scheme[i];
+      const c = ch.charCodeAt(0);
+      const letter = (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
+      const digit = c >= 48 && c <= 57;
+      if (i === 0 && !letter) ok = false;
+      if (!letter && !digit && ch !== "+" && ch !== "." && ch !== "-") ok = false;
+      i = i + 1;
+    }
+    if (ok) {
+      const url = escapeHtml(inner);
+      const r: Scan = { text: "<a href=\"" + url + "\">" + url + "</a>", next: close + 1 };
+      return r;
+    }
+  }
+  const at = inner.indexOf("@");
+  if (at > 0 && at < inner.length - 1 && inner.indexOf("@", at + 1) < 0) {
+    const user = inner.slice(0, at);
+    const host = inner.slice(at + 1);
+    if (isEmailUser(user) && isEmailHost(host)) {
+      const addr = escapeHtml(inner);
+      const r: Scan = { text: "<a href=\"mailto:" + addr + "\">" + addr + "</a>", next: close + 1 };
+      return r;
+    }
+  }
+  const r: Scan = { text: "&lt;", next: pos + 1 };
+  return r;
+}
