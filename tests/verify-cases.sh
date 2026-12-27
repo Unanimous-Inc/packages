@@ -66,11 +66,13 @@ base_state() {
   rm -rf "$work/cat" "$work/src" "$work/gh.env"
   mkdir -p "$work/cat/dist" "$work/cat/scripts" "$work/cat/packages/demo/src" "$work/src/src"
   cp "$here/scripts/verify.sh" "$work/cat/scripts/verify.sh"
-  printf 'name = "demo"\nentry = "src/lib.tdm"\nsource = "Unanimous-Inc/packages"\ndeps = []\n' > "$work/src/package.tdm"
+  printf 'name = "demo"\nversion = "0.1.0"\nsource = "Unanimous-Inc/packages"\nloki = "loki.toon"\n' > "$work/src/package.tdm"
+  printf 'entry: src/lib.tdm\ndeps: []\ntargets[1]:\n  - name: lib\n    kind: library\n    sources[1]: src/lib.tdm\n' > "$work/src/loki.toon"
   printf 'export fn x(): number { return 2; }\n' > "$work/src/src/lib.tdm"
   cp "$work/src/package.tdm" "$work/cat/packages/demo/package.tdm"
+  cp "$work/src/loki.toon" "$work/cat/packages/demo/loki.toon"
   printf 'export fn x(): number { return 2; }\n' > "$work/cat/packages/demo/src/lib.tdm"
-  ( cd "$work/src" && tar -czf "$work/cat/dist/demo-0.1.0.tar.gz" package.tdm src )
+  ( cd "$work/src" && tar -czf "$work/cat/dist/demo-0.1.0.tar.gz" package.tdm loki.toon src )
   sha=$(sha256sum "$work/cat/dist/demo-0.1.0.tar.gz" | cut -d' ' -f1)
   printf 'demo 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/demo-0.1.0.tar.gz %s\n' "$sha" > "$work/cat/index.tdm"
   printf '# claims\ndemo Unanimous-Inc/packages\n' > "$work/cat/claims.tdm"
@@ -326,7 +328,7 @@ fi
 # 18. a tarball with a file outside package.tdm, src/ and tests/ fails
 base_state
 printf 'notes\n' > "$work/src/README.md"
-rebuild_demo_tar package.tdm src README.md
+rebuild_demo_tar package.tdm loki.toon src README.md
 commit_head
 run octocat
 if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names 'README.md'; a package tarball holds only package.tdm, loki.toon, src/ and tests/"; then
@@ -337,7 +339,7 @@ fi
 
 # 19. a tarball naming a path outside the package directory fails
 base_state
-rebuild_demo_tar package.tdm src --transform='s|^src/|../src/|'
+rebuild_demo_tar package.tdm loki.toon src --transform='s|^src/|../src/|'
 commit_head
 run octocat
 if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'a path outside the package directory'; then
@@ -361,7 +363,7 @@ fi
 
 # 21. a tarball with no package.tdm fails
 base_state
-rebuild_demo_tar src
+rebuild_demo_tar loki.toon src
 commit_head
 run octocat
 if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'has no package.tdm at its top level'; then
@@ -373,7 +375,7 @@ fi
 # 22. a tarball whose package.tdm names a different package fails
 base_state
 sed -i 's|name = "demo"|name = "other"|' "$work/src/package.tdm"
-rebuild_demo_tar package.tdm src
+rebuild_demo_tar package.tdm loki.toon src
 commit_head
 run octocat
 if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "package.tdm names 'other', not demo"; then
@@ -384,7 +386,7 @@ fi
 
 # 23. a tarball naming an absolute path fails
 base_state
-( cd "$work/src" && tar -czPf "$work/cat/dist/demo-0.1.0.tar.gz" package.tdm src --transform='s|^src/|/src/|' )
+( cd "$work/src" && tar -czPf "$work/cat/dist/demo-0.1.0.tar.gz" package.tdm loki.toon src --transform='s|^src/|/src/|' )
 sha=$(sha256sum "$work/cat/dist/demo-0.1.0.tar.gz" | cut -d' ' -f1)
 sed -i "s|^demo 0.1.0 .*|demo 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/demo-0.1.0.tar.gz $sha|" "$work/cat/index.tdm"
 commit_head
@@ -398,7 +400,7 @@ fi
 # 24. a tarball containing a symlink fails
 base_state
 ln -s /etc/passwd "$work/src/src/link.tdm"
-rebuild_demo_tar package.tdm src
+rebuild_demo_tar package.tdm loki.toon src
 commit_head
 run octocat
 if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'contains a link or special file'; then
@@ -410,7 +412,7 @@ fi
 # 25. a tarball containing a hard link fails
 base_state
 ln "$work/src/src/lib.tdm" "$work/src/src/hard.tdm"
-rebuild_demo_tar package.tdm src
+rebuild_demo_tar package.tdm loki.toon src
 commit_head
 run octocat
 if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'contains a link or special file'; then
@@ -421,8 +423,8 @@ fi
 
 # 26. a tarball whose package.tdm declares no entry fails
 base_state
-sed -i '/^entry /d' "$work/src/package.tdm"
-rebuild_demo_tar package.tdm src
+sed -i '/^entry:/d' "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
 commit_head
 run octocat
 if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "declares no entry"; then
@@ -433,8 +435,8 @@ fi
 
 # 27. a tarball whose package.tdm entry is not in the tarball fails
 base_state
-sed -i 's|^entry = "src/lib.tdm"|entry = "src/missing.tdm"|' "$work/src/package.tdm"
-rebuild_demo_tar package.tdm src
+sed -i 's|^entry: src/lib.tdm|entry: src/missing.tdm|' "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
 commit_head
 run octocat
 if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names entry 'src/missing.tdm', which is not a file in the tarball"; then
@@ -445,8 +447,8 @@ fi
 
 # 28. a tarball whose package.tdm entry names a directory fails
 base_state
-sed -i 's|^entry = "src/lib.tdm"|entry = "src/"|' "$work/src/package.tdm"
-rebuild_demo_tar package.tdm src
+sed -i 's|^entry: src/lib.tdm|entry: src/|' "$work/src/loki.toon"
+rebuild_demo_tar package.tdm loki.toon src
 commit_head
 run octocat
 if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names entry 'src/', which is not a file in the tarball"; then
@@ -458,7 +460,7 @@ fi
 # 29. a tarball whose package.tdm source is not owner/repo fails
 base_state
 sed -i 's|^source = "Unanimous-Inc/packages"|source = "not-a-slug"|' "$work/src/package.tdm"
-rebuild_demo_tar package.tdm src
+rebuild_demo_tar package.tdm loki.toon src
 commit_head
 run octocat
 if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names source 'not-a-slug', which is not owner/repo"; then
@@ -470,7 +472,7 @@ fi
 # 30. a seeded tarball with no source passes the static check
 base_state
 sed -i '/^source /d' "$work/src/package.tdm"
-rebuild_demo_tar package.tdm src
+rebuild_demo_tar package.tdm loki.toon src
 commit_head
 run octocat
 if [ "$status" -eq 0 ]; then
@@ -535,7 +537,7 @@ fi
 
 # 35. an in-repo manifest whose entry file is missing fails
 base_state
-sed -i 's|^entry = "src/lib.tdm"|entry = "src/missing.tdm"|' "$work/cat/packages/demo/package.tdm"
+sed -i 's|^entry: src/lib.tdm|entry: src/missing.tdm|' "$work/cat/packages/demo/loki.toon"
 commit_head
 run octocat
 if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'names entry src/missing.tdm, which is not a file in packages/demo'; then
@@ -568,7 +570,7 @@ fi
 
 # 38. an in-repo manifest whose entry differs from the latest tarball fails
 base_state
-sed -i 's|^entry = "src/lib.tdm"|entry = "src/other.tdm"|' "$work/cat/packages/demo/package.tdm"
+sed -i 's|^entry: src/lib.tdm|entry: src/other.tdm|' "$work/cat/packages/demo/loki.toon"
 printf 'export fn y(): number { return 3; }\n' > "$work/cat/packages/demo/src/other.tdm"
 commit_head
 run octocat
@@ -603,7 +605,7 @@ fi
 
 # 41. a tarball whose entry is declared in loki.toon passes
 base_state
-sed -i '/^entry /d' "$work/src/package.tdm"
+sed -i '/^entry:/d' "$work/src/loki.toon"
 printf 'entry: src/lib.tdm\n' > "$work/src/loki.toon"
 rebuild_demo_tar package.tdm loki.toon src
 commit_head
@@ -616,7 +618,7 @@ fi
 
 # 42. a tarball whose loki.toon entry is missing from the tarball fails
 base_state
-sed -i '/^entry /d' "$work/src/package.tdm"
+sed -i '/^entry:/d' "$work/src/loki.toon"
 printf 'entry: src/missing.tdm\n' > "$work/src/loki.toon"
 rebuild_demo_tar package.tdm loki.toon src
 commit_head
