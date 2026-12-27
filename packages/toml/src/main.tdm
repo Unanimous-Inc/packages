@@ -164,19 +164,51 @@ fn parseEscape(p: Parser): string {
   return "";
 }
 
-fn parseBasicString(p: Parser): string {
+fn parseMultilineBasic(p: Parser): string {
   advance(p);
+  advance(p);
+  advance(p);
+  if (peek(p) === "\r" && peekAt(p, 1) === "\n") {
+    advance(p);
+    advance(p);
+  } else if (peek(p) === "\n") {
+    advance(p);
+  }
   let out = "";
   while (true) {
-    if (atEnd(p)) fail(p, "unterminated string");
-    const ch = peek(p);
-    if (ch === "\"") {
-      advance(p);
+    if (atEnd(p)) fail(p, "unterminated multiline string");
+    if (peek(p) === "\"" && peekAt(p, 1) === "\"" && peekAt(p, 2) === "\"") {
+      let q = 0;
+      while (peekAt(p, q) === "\"") q = q + 1;
+      if (q > 5) fail(p, "too many quotes at the end of a multiline string");
+      let extra = q - 3;
+      let k = 0;
+      while (k < q) {
+        advance(p);
+        k = k + 1;
+      }
+      while (extra > 0) {
+        out = out + "\"";
+        extra = extra - 1;
+      }
       return out;
     }
-    if (ch === "\n" || ch === "\r") fail(p, "a basic string cannot span lines");
-    advance(p);
+    const ch = advance(p);
     if (ch === "\\") {
+      let j = 0;
+      let hasNewline = false;
+      while (peekAt(p, j) === " " || peekAt(p, j) === "\t" || peekAt(p, j) === "\r" || peekAt(p, j) === "\n") {
+        if (peekAt(p, j) === "\n") hasNewline = true;
+        j = j + 1;
+      }
+      if (hasNewline) {
+        let m = 0;
+        while (m < j) {
+          advance(p);
+          m = m + 1;
+        }
+        continue;
+      }
       out = out + parseEscape(p);
     } else {
       out = out + ch;
@@ -185,19 +217,36 @@ fn parseBasicString(p: Parser): string {
   return out;
 }
 
-fn parseLiteralString(p: Parser): string {
+fn parseMultilineLiteral(p: Parser): string {
   advance(p);
+  advance(p);
+  advance(p);
+  if (peek(p) === "\r" && peekAt(p, 1) === "\n") {
+    advance(p);
+    advance(p);
+  } else if (peek(p) === "\n") {
+    advance(p);
+  }
   let out = "";
   while (true) {
-    if (atEnd(p)) fail(p, "unterminated literal string");
-    const ch = peek(p);
-    if (ch === "'") {
-      advance(p);
+    if (atEnd(p)) fail(p, "unterminated multiline literal string");
+    if (peek(p) === "'" && peekAt(p, 1) === "'" && peekAt(p, 2) === "'") {
+      let q = 0;
+      while (peekAt(p, q) === "'") q = q + 1;
+      if (q > 5) fail(p, "too many quotes at the end of a multiline literal string");
+      let extra = q - 3;
+      let k = 0;
+      while (k < q) {
+        advance(p);
+        k = k + 1;
+      }
+      while (extra > 0) {
+        out = out + "'";
+        extra = extra - 1;
+      }
       return out;
     }
-    if (ch === "\n" || ch === "\r") fail(p, "a literal string cannot span lines");
-    advance(p);
-    out = out + ch;
+    out = out + advance(p);
   }
   return out;
 }
