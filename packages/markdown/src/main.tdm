@@ -701,3 +701,87 @@ fn isFenceClose(line: string, fence: Fence): boolean {
   if (n < fence.len) return false;
   return line.slice(i + n).trim() === "";
 }
+
+fn isQuoteLine(line: string): boolean {
+  const ind = indentOf(line);
+  if (ind > 3) return false;
+  let i = 0;
+  while (i < line.length && line[i] === " ") i = i + 1;
+  return i < line.length && line[i] === ">";
+}
+
+fn stripQuote(line: string): string {
+  let i = 0;
+  while (i < line.length && line[i] === " ") i = i + 1;
+  i = i + 1;
+  if (i < line.length && line[i] === " ") i = i + 1;
+  return line.slice(i);
+}
+
+fn parseListMarker(line: string): Marker {
+  const ind = indentOf(line);
+  if (ind > 3) {
+    const r: Marker = { kind: "", ch: "", start: 0, indent: 0, contentIndent: 0, firstText: "" };
+    return r;
+  }
+  let i = 0;
+  while (i < line.length && line[i] === " ") i = i + 1;
+  if (i >= line.length) {
+    const r: Marker = { kind: "", ch: "", start: 0, indent: 0, contentIndent: 0, firstText: "" };
+    return r;
+  }
+  const c = line[i];
+  let kind = "";
+  let ch = "";
+  let start = 0;
+  let markerLen = 0;
+  if (c === "-" || c === "*" || c === "+") {
+    kind = "ul";
+    ch = c;
+    markerLen = 1;
+  } else if (c >= "0" && c <= "9") {
+    let j = i;
+    while (j < line.length && line[j] >= "0" && line[j] <= "9") j = j + 1;
+    const digits = j - i;
+    if (digits > 9 || j >= line.length) {
+      const r: Marker = { kind: "", ch: "", start: 0, indent: 0, contentIndent: 0, firstText: "" };
+      return r;
+    }
+    const d = line[j];
+    if (d !== "." && d !== ")") {
+      const r: Marker = { kind: "", ch: "", start: 0, indent: 0, contentIndent: 0, firstText: "" };
+      return r;
+    }
+    kind = "ol";
+    ch = d;
+    start = Number(line.slice(i, j));
+    markerLen = digits + 1;
+  } else {
+    const r: Marker = { kind: "", ch: "", start: 0, indent: 0, contentIndent: 0, firstText: "" };
+    return r;
+  }
+  const after = i + markerLen;
+  if (after < line.length && line[after] !== " " && line[after] !== "\t") {
+    const r: Marker = { kind: "", ch: "", start: 0, indent: 0, contentIndent: 0, firstText: "" };
+    return r;
+  }
+  let spaces = 0;
+  let k = after;
+  while (k < line.length && (line[k] === " " || line[k] === "\t")) {
+    spaces = spaces + 1;
+    k = k + 1;
+  }
+  let firstText = "";
+  if (k >= line.length) {
+    spaces = 1;
+    firstText = "";
+  } else if (spaces > 4) {
+    spaces = 1;
+    firstText = line.slice(after + 1);
+  } else {
+    firstText = line.slice(k);
+  }
+  const contentIndent = ind + markerLen + spaces;
+  const r: Marker = { kind: kind, ch: ch, start: start, indent: ind, contentIndent: contentIndent, firstText: firstText };
+  return r;
+}
