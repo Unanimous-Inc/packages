@@ -1049,5 +1049,61 @@ else
   bad "bin and links gave status $status" "$out"
 fi
 
+# 77. a tarball whose package.tdm names a loki manifest other than loki.toon fails
+base_state
+sed -i 's|^loki = "loki.toon"|loki = "other.toon"|' "$work/src/package.tdm"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names loki manifest 'other.toon', not loki.toon"; then
+  ok "a tarball whose loki key names another manifest fails"
+else
+  bad "tarball loki key gave status $status" "$out"
+fi
+
+# 78. an in-repo package.tdm naming a loki manifest other than loki.toon fails
+base_state
+sed -i 's|^loki = "loki.toon"|loki = "other.toon"|' "$work/cat/packages/demo/package.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "packages/demo/package.tdm names loki manifest 'other.toon', not loki.toon"; then
+  ok "an in-repo manifest whose loki key names another manifest fails"
+else
+  bad "in-repo loki key gave status $status" "$out"
+fi
+
+# 79. an in-repo manifest whose loki.toon requires an unpublished package fails
+base_state
+printf 'require[1]{name,version}:\n  ghost,0.1.0\n' >> "$work/cat/packages/demo/loki.toon"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'packages/demo/package.tdm requires ghost, which claims.tdm does not name'; then
+  ok "an in-repo manifest whose require has no claim fails"
+else
+  bad "in-repo unclaimed require gave status $status" "$out"
+fi
+
+# 80. an in-repo manifest whose loki.toon names links but no bin fails
+base_state
+printf 'links[1]: tool\n' >> "$work/cat/packages/demo/loki.toon"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'packages/demo/package.tdm names links but declares no bin'; then
+  ok "an in-repo manifest whose links have no bin fails"
+else
+  bad "in-repo links without bin gave status $status" "$out"
+fi
+
+# 81. an in-repo manifest whose loki.toon requires a published package passes
+base_state
+printf 'require[1]{name,version}:\n  demo,rolling\n' >> "$work/cat/packages/demo/loki.toon"
+commit_head
+run octocat
+if [ "$status" -eq 0 ]; then
+  ok "an in-repo manifest whose loki.toon requires a published package passes"
+else
+  bad "in-repo published require gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
