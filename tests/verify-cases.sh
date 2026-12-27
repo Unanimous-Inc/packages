@@ -1118,5 +1118,28 @@ else
   bad "tarball source mismatch gave status $status" "$out"
 fi
 
+# 83. a new version of a name whose older version is a legacy tarball passes
+base_state
+rm -rf "$work/cat/packages/demo"
+printf 'name = "demo"\nentry = "src/lib.tdm"\n' > "$work/src/package.tdm"
+( cd "$work/src" && tar -czf "$work/cat/dist/demo-0.1.0.tar.gz" package.tdm src )
+sha=$(sha256sum "$work/cat/dist/demo-0.1.0.tar.gz" | cut -d' ' -f1)
+sed -i "s|^demo 0.1.0 .*|demo 0.1.0 https://github.com/Unanimous-Inc/packages/releases/download/demo-0.1.0/demo-0.1.0.tar.gz $sha|" "$work/cat/index.tdm"
+( cd "$work/cat" && git add -A \
+  && git -c user.name=cases -c user.email=cases@example.invalid commit -qm legacy )
+BASE=$(cd "$work/cat" && git rev-parse HEAD)
+publish_version demo 0.2.0 Unanimous-Inc/packages
+rm -rf "$work/cat/packages/demo"
+commit_head
+GH_PUBLIC=theo
+export GH_PUBLIC
+run theo
+if [ "$status" -eq 0 ]; then
+  ok "a new version of a name whose older version is a legacy tarball passes"
+else
+  bad "legacy plus new version gave status $status" "$out"
+fi
+unset GH_PUBLIC
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
