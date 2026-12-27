@@ -324,3 +324,145 @@ fn flowPlain(f: Flow, isKey: boolean): any {
   if (isKey) return raw;
   return parsePlain(raw);
 }
+
+fn flowValue(f: Flow): any {
+  flowSkip(f);
+  if (f.pos >= f.text.length) fail(f.line, "unexpected end of a flow collection");
+  const ch = f.text[f.pos];
+  if (ch === "[") return flowSeq(f);
+  if (ch === "{") return flowMap(f);
+  if (ch === "\"" || ch === "'") return flowQuoted(f);
+  if (ch === "&" || ch === "*") fail(f.line, "anchors and aliases are not supported");
+  if (ch === "!") fail(f.line, "tags are not supported");
+  return flowPlain(f, false);
+}
+
+fn flowSeq(f: Flow): any[] {
+  f.pos = f.pos + 1;
+  const out: any[] = [];
+  flowSkip(f);
+  if (f.pos < f.text.length && f.text[f.pos] === "]") {
+    f.pos = f.pos + 1;
+    return out;
+  }
+  while (true) {
+    out.push(flowValue(f));
+    flowSkip(f);
+    if (f.pos >= f.text.length) fail(f.line, "unterminated flow sequence");
+    const ch = f.text[f.pos];
+    if (ch === ",") {
+      f.pos = f.pos + 1;
+      flowSkip(f);
+      if (f.pos < f.text.length && f.text[f.pos] === "]") {
+        f.pos = f.pos + 1;
+        return out;
+      }
+      continue;
+    }
+    if (ch === "]") {
+      f.pos = f.pos + 1;
+      return out;
+    }
+    fail(f.line, "expected ',' or ']' in a flow sequence");
+  }
+  return out;
+}
+
+fn flowMap(f: Flow): Record<string, any> {
+  f.pos = f.pos + 1;
+  const out: Record<string, any> = {};
+  flowSkip(f);
+  if (f.pos < f.text.length && f.text[f.pos] === "}") {
+    f.pos = f.pos + 1;
+    return out;
+  }
+  while (true) {
+    flowSkip(f);
+    if (f.pos >= f.text.length) fail(f.line, "unterminated flow mapping");
+    let key = "";
+    if (f.text[f.pos] === "\"" || f.text[f.pos] === "'") {
+      key = flowQuoted(f);
+    } else {
+      key = flowPlain(f, true) as string;
+    }
+    flowSkip(f);
+    let value: any = null;
+    if (f.pos < f.text.length && f.text[f.pos] === ":") {
+      f.pos = f.pos + 1;
+      value = flowValue(f);
+    }
+    if (out[key] !== undefined) fail(f.line, "duplicate key '" + key + "'");
+    out[key] = value;
+    flowSkip(f);
+    if (f.pos >= f.text.length) fail(f.line, "unterminated flow mapping");
+    const ch = f.text[f.pos];
+    if (ch === ",") {
+      f.pos = f.pos + 1;
+      flowSkip(f);
+      if (f.pos < f.text.length && f.text[f.pos] === "}") {
+        f.pos = f.pos + 1;
+        return out;
+      }
+      continue;
+    }
+    if (ch === "}") {
+      f.pos = f.pos + 1;
+      return out;
+    }
+    fail(f.line, "expected ',' or '}' in a flow mapping");
+  }
+  return out;
+}
+
+fn flowBalanced(s: string): boolean {
+  let depth = 0;
+  let i = 0;
+  let inSingle = false;
+  let inDouble = false;
+  while (i < s.length) {
+    const ch = s[i];
+    if (inSingle) {
+      if (ch === "'") {
+        if (i + 1 < s.length && s[i + 1] === "'") {
+          i = i + 1;
+        } else {
+          inSingle = false;
+        }
+      }
+    } else if (inDouble) {
+      if (ch === "\\") {
+        i = i + 1;
+      } else if (ch === "\"") {
+        inDouble = false;
+      }
+    } else {
+      if (ch === "'") {
+        inSingle = true;
+      } else if (ch === "\"") {
+        inDouble = true;
+      } else if (ch === "[" || ch === "{") {
+        depth = depth + 1;
+      } else if (ch === "]" || ch === "}") {
+        depth = depth - 1;
+      }
+    }
+    i = i + 1;
+  }
+  return depth <= 0 && !inSingle && !inDouble;
+}
+
+fn parseFlowValue(p: Parser, first: string, line: number): any {
+  let text = first;
+  while (!flowBalanced(text)) {
+    if (p.pos >= p.lines.length) fail(line, "unterminated flow collection");
+    const next = p.lines[p.pos];
+    p.pos = p.pos + 1;
+    if (next.text === "" || next.text.startsWith("#")) continue;
+    text = text + " " + stripComment(next.text);
+  }
+  const f: Flow = { text: text, pos: 0, line: line };
+  const v = flowValue(f);
+  flowSkip(f);
+  if (f.pos < f.text.length) fail(line, "unexpected text after a flow collection");
+  return v;
+}
