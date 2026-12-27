@@ -142,3 +142,86 @@ fn findKeyColon(text: string): number {
   }
   return -1;
 }
+
+fn isInt(s: string): boolean {
+  if (s.length === 0) return false;
+  let i = 0;
+  if (s[0] === "-" || s[0] === "+") i = 1;
+  if (i >= s.length) return false;
+  while (i < s.length) {
+    if (!isDigit(s[i])) return false;
+    i = i + 1;
+  }
+  return true;
+}
+
+fn isHexDigits(s: string): boolean {
+  if (s.length === 0) return false;
+  let i = 0;
+  while (i < s.length) {
+    const c = s.charCodeAt(i);
+    const hex = (c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70);
+    if (!hex) return false;
+    i = i + 1;
+  }
+  return true;
+}
+
+fn isOctalDigits(s: string): boolean {
+  if (s.length === 0) return false;
+  let i = 0;
+  while (i < s.length) {
+    const c = s.charCodeAt(i);
+    if (c < 48 || c > 55) return false;
+    i = i + 1;
+  }
+  return true;
+}
+
+fn isFloat(s: string): boolean {
+  let i = 0;
+  if (i < s.length && (s[i] === "-" || s[i] === "+")) i = i + 1;
+  let digits = 0;
+  while (i < s.length && isDigit(s[i])) {
+    i = i + 1;
+    digits = digits + 1;
+  }
+  let sawDot = false;
+  if (i < s.length && s[i] === ".") {
+    sawDot = true;
+    i = i + 1;
+    while (i < s.length && isDigit(s[i])) {
+      i = i + 1;
+      digits = digits + 1;
+    }
+  }
+  if (digits === 0) return false;
+  let sawExp = false;
+  if (i < s.length && (s[i] === "e" || s[i] === "E")) {
+    sawExp = true;
+    i = i + 1;
+    if (i < s.length && (s[i] === "-" || s[i] === "+")) i = i + 1;
+    let expDigits = 0;
+    while (i < s.length && isDigit(s[i])) {
+      i = i + 1;
+      expDigits = expDigits + 1;
+    }
+    if (expDigits === 0) return false;
+  }
+  if (i !== s.length) return false;
+  return sawDot || sawExp;
+}
+
+fn parsePlain(raw: string): any {
+  if (raw === "" || raw === "~" || raw === "null" || raw === "Null" || raw === "NULL") return null;
+  if (raw === "true" || raw === "True" || raw === "TRUE") return true;
+  if (raw === "false" || raw === "False" || raw === "FALSE") return false;
+  if (raw === ".inf" || raw === ".Inf" || raw === ".INF" || raw === "+.inf" || raw === "+.Inf" || raw === "+.INF") return Number("1e999");
+  if (raw === "-.inf" || raw === "-.Inf" || raw === "-.INF") return -Number("1e999");
+  if (raw === ".nan" || raw === ".NaN" || raw === ".NAN") return Number("NaN");
+  if (isInt(raw)) return Number(raw);
+  if (raw.startsWith("0x") && isHexDigits(raw.slice(2))) return Number.parseInt(raw.slice(2), 16);
+  if (raw.startsWith("0o") && isOctalDigits(raw.slice(2))) return Number.parseInt(raw.slice(2), 8);
+  if (isFloat(raw)) return Number(raw);
+  return raw;
+}
