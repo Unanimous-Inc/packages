@@ -1,0 +1,84 @@
+import { render } from "../src/main.tdm";
+
+fn check(label: string, input: string, expected: string) {
+  const got = render(input);
+  if (got !== expected) {
+    println("FAIL " + label);
+    println("  expected: " + JSON.stringify(expected));
+    println("  got:      " + JSON.stringify(got));
+  }
+  assert(got === expected);
+}
+
+// ATX headings
+check("h1", "# Title", "<h1>Title</h1>\n");
+check("h2", "## Subtitle", "<h2>Subtitle</h2>\n");
+check("h3", "### Third", "<h3>Third</h3>\n");
+check("h4", "#### Fourth", "<h4>Fourth</h4>\n");
+check("h5", "##### Fifth", "<h5>Fifth</h5>\n");
+check("h6", "###### Sixth", "<h6>Sixth</h6>\n");
+check("closing hashes", "# Title #", "<h1>Title</h1>\n");
+check("closing hashes many", "# Title ###", "<h1>Title</h1>\n");
+check("seven hashes", "####### seven", "<p>####### seven</p>\n");
+check("no space", "#NoSpace", "<p>#NoSpace</p>\n");
+check("heading with inline", "## A *small* **heading**", "<h2>A <em>small</em> <strong>heading</strong></h2>\n");
+check("heading indented three", "   # Indented", "<h1>Indented</h1>\n");
+check("heading indented four", "    # Code", "<pre><code># Code\n</code></pre>\n");
+check("empty heading", "#", "<h1></h1>\n");
+
+// Paragraphs
+check("paragraph", "Hello world", "<p>Hello world</p>\n");
+check("two lines", "line one\nline two", "<p>line one\nline two</p>\n");
+check("two paragraphs", "line one\nline two\n\nsecond para", "<p>line one\nline two</p>\n<p>second para</p>\n");
+check("blank lines between", "one\n\n\n\ntwo", "<p>one</p>\n<p>two</p>\n");
+check("empty document", "", "");
+check("only blank lines", "\n\n\n", "");
+check("crlf line endings", "# Title\r\n\r\npara\r\n", "<h1>Title</h1>\n<p>para</p>\n");
+
+// Emphasis and strong
+check("em star", "*em*", "<p><em>em</em></p>\n");
+check("em underscore", "_em_", "<p><em>em</em></p>\n");
+check("strong star", "**strong**", "<p><strong>strong</strong></p>\n");
+check("strong underscore", "__strong__", "<p><strong>strong</strong></p>\n");
+check("strong em", "***both***", "<p><em><strong>both</strong></em></p>\n");
+check("intraword star", "a*b*c", "<p>a<em>b</em>c</p>\n");
+check("intraword underscore", "a_b_c", "<p>a_b_c</p>\n");
+check("nested strong em", "**bold *italic***", "<p><strong>bold <em>italic</em></strong></p>\n");
+check("nested em strong", "*italic **bold***", "<p><em>italic <strong>bold</strong></em></p>\n");
+check("unmatched star", "unmatched * here", "<p>unmatched * here</p>\n");
+check("unmatched underscore", "unmatched _ here", "<p>unmatched _ here</p>\n");
+check("unmatched double star", "unmatched ** here", "<p>unmatched ** here</p>\n");
+check("two ems", "*one* and *two*", "<p><em>one</em> and <em>two</em></p>\n");
+check("strong then em", "**a**b and a**b**", "<p><strong>a</strong>b and a<strong>b</strong></p>\n");
+check("rule of three", "***a**b*", "<p><em><strong>a</strong>b</em></p>\n");
+check("escaped star", "\\*not em\\*", "<p>*not em*</p>\n");
+check("escaped underscore", "\\_not em\\_", "<p>_not em_</p>\n");
+
+// Code spans
+check("code span", "`code`", "<p><code>code</code></p>\n");
+check("code span with tick", "``code with ` tick``", "<p><code>code with ` tick</code></p>\n");
+check("code span padded", "` padded `", "<p><code>padded</code></p>\n");
+check("code span escapes html", "`a < b && c > d`", "<p><code>a &lt; b &amp;&amp; c &gt; d</code></p>\n");
+check("code span keeps stars", "`*not em*`", "<p><code>*not em*</code></p>\n");
+check("code span newline", "`one\ntwo`", "<p><code>one two</code></p>\n");
+check("unmatched backtick", "a ` b", "<p>a ` b</p>\n");
+
+// Fenced code blocks
+check("fenced tandem", "```tandem\nlet x = 1 < 2;\n```", "<pre><code class=\"language-tandem\">let x = 1 &lt; 2;\n</code></pre>\n");
+check("fenced plain", "```\nplain\n```", "<pre><code>plain\n</code></pre>\n");
+check("fenced tilde", "~~~\nplain\n~~~", "<pre><code>plain\n</code></pre>\n");
+check("fenced info words", "```js extra words\nx\n```", "<pre><code class=\"language-js\">x\n</code></pre>\n");
+check("fenced empty", "```\n```", "<pre><code></code></pre>\n");
+check("fenced unclosed", "```\nnever closed", "<pre><code>never closed\n</code></pre>\n");
+check("fenced longer close", "````\n```\n````", "<pre><code>```\n</code></pre>\n");
+check("fenced keeps markup", "```\n**not bold**\n```", "<pre><code>**not bold**\n</code></pre>\n");
+check("fenced indented", "  ```\n  code\n  ```", "<pre><code>code\n</code></pre>\n");
+check("fenced then paragraph", "```\ncode\n```\nafter", "<pre><code>code\n</code></pre>\n<p>after</p>\n");
+
+// Indented code blocks
+check("indented code", "    indented code\n    line two", "<pre><code>indented code\nline two\n</code></pre>\n");
+check("indented code escapes", "    a < b & c", "<pre><code>a &lt; b &amp; c\n</code></pre>\n");
+check("indented code blank inside", "    one\n\n    two", "<pre><code>one\n\ntwo\n</code></pre>\n");
+check("indented code then paragraph", "    code\n\npara", "<pre><code>code\n</code></pre>\n<p>para</p>\n");
+
+println("markdown ok");
