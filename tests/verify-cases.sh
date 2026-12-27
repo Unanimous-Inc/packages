@@ -449,5 +449,29 @@ else
   bad "directory entry gave status $status" "$out"
 fi
 
+# 29. a tarball whose package.tdm source is not owner/repo fails
+base_state
+sed -i 's|^source = "Unanimous-Inc/packages"|source = "not-a-slug"|' "$work/src/package.tdm"
+rebuild_demo_tar package.tdm src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names source 'not-a-slug', which is not owner/repo"; then
+  ok "a tarball whose source is not owner/repo fails"
+else
+  bad "malformed tarball source gave status $status" "$out"
+fi
+
+# 30. a seeded tarball with no source passes the static check
+base_state
+sed -i '/^source /d' "$work/src/package.tdm"
+rebuild_demo_tar package.tdm src
+commit_head
+run octocat
+if [ "$status" -eq 0 ]; then
+  ok "a seeded tarball with no source passes the static check"
+else
+  bad "sourceless seeded tarball gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]

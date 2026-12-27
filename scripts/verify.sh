@@ -184,6 +184,12 @@ while read -r name version url sha; do
     bad "$tarfile's package.tdm names entry '$tentry', which is not a file in the tarball"
     continue
   fi
+  tsource=$(tar -xzOf "$tarfile" package.tdm 2>/dev/null \
+    | sed -n 's/^[[:space:]]*source[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
+  if [ -n "$tsource" ] && ! valid_slug "$tsource"; then
+    bad "$tarfile's package.tdm names source '$tsource', which is not owner/repo"
+    continue
+  fi
   ok "tarball $name $version has package.tdm naming $name and entry $tentry"
 done < "$tmp/index"
 
