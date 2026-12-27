@@ -23,10 +23,14 @@ jobs:
           set -eu
           token="${CATALOG_TOKEN:-$GH_TOKEN}"
           mkdir -p "$RUNNER_TEMP/package-repos"
-          while IFS= read -r repo; do
+          while read -r repo branch; do
             case "$repo" in ''|'#'*) continue ;; esac
-            git clone -q --depth 1 "https://x-access-token:${token}@github.com/Unanimous-Inc/${repo}.git" \
-              "$RUNNER_TEMP/package-repos/$repo"
+            url="https://x-access-token:${token}@github.com/Unanimous-Inc/${repo}.git"
+            if [ -n "${branch:-}" ]; then
+              git clone -q --depth 1 --branch "$branch" "$url" "$RUNNER_TEMP/package-repos/$repo"
+            else
+              git clone -q --depth 1 "$url" "$RUNNER_TEMP/package-repos/$repo"
+            fi
           done < scripts/package-repos.txt
 
       - name: check bare imports and entries
