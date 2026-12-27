@@ -171,4 +171,61 @@ assert(satisfies("2.4.0", ">=1.0.0 <1.5.0 || >=2.0.0 <2.5.0"));
 assert(!satisfies("1.5.0", ">=1.0.0 <1.5.0 || >=2.0.0 <2.5.0"));
 assert(!satisfies("2.5.0", ">=1.0.0 <1.5.0 || >=2.0.0 <2.5.0"));
 
+// prerelease matching
+assert(!satisfies("1.2.3-beta", ">=1.0.0"));
+assert(!satisfies("1.2.3-beta", "*"));
+assert(satisfies("1.2.3-beta", ">=1.2.3-beta <2.0.0"));
+assert(satisfies("1.2.3-beta.2", ">=1.2.3-beta <2.0.0"));
+assert(!satisfies("1.2.4-beta", ">=1.2.3-beta <2.0.0"));
+assert(satisfies("1.2.3", ">=1.2.3-beta <2.0.0"));
+assert(satisfies("1.2.3-beta", "^1.2.3-beta"));
+assert(!satisfies("1.2.4-beta", "^1.2.3-beta"));
+assert(satisfies("1.2.4", "^1.2.3-beta"));
+
+// validRange and malformed ranges
+assert(validRange("^1.2.3"));
+assert(validRange(">=1.0.0 <2.0.0"));
+assert(validRange("1.2.3 - 2.0.0"));
+assert(validRange("^1.2.3 || ~2.0.0"));
+assert(validRange("*"));
+assert(validRange("^1.2.3-beta"));
+assert(!validRange(""));
+assert(!validRange("^"));
+assert(!validRange(">="));
+assert(!validRange("1.2.3.4"));
+assert(!validRange(">=1.0.0 ||"));
+assert(!validRange("1.2.3 -"));
+assert(!validRange("abc"));
+assert(!validRange("1.2.x-beta"));
+assert(!validRange(">=1.2.3 <"));
+
+let rangeThrew = false;
+try { satisfies("bad", "^1.0.0"); } catch (e) { rangeThrew = true; }
+assert(rangeThrew);
+
+rangeThrew = false;
+try { satisfies("1.0.0", "bad"); } catch (e) { rangeThrew = true; }
+assert(rangeThrew);
+
+rangeThrew = false;
+try { satisfies("1.0.0", ""); } catch (e) { rangeThrew = true; }
+assert(rangeThrew);
+
+rangeThrew = false;
+try { satisfies("1.0.0", "^"); } catch (e) { rangeThrew = true; }
+assert(rangeThrew);
+
+rangeThrew = false;
+try { satisfies("1.0.0", ">=1.0.0 ||"); } catch (e) { rangeThrew = true; }
+assert(rangeThrew);
+
+rangeThrew = false;
+try { satisfies("1.0.0", "1.2.3 -"); } catch (e) { rangeThrew = true; }
+assert(rangeThrew);
+
+let rangeMessage = "";
+try { satisfies("1.0.0", "abc"); } catch (e) { rangeMessage = "" + e; }
+assert(rangeMessage.includes("semver: not a version in a range"));
+
+
 println("semver ok");
