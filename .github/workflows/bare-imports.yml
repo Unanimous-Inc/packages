@@ -16,12 +16,16 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: clone package repositories
+        env:
+          CATALOG_TOKEN: ${{ secrets.CATALOG_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
+          token="${CATALOG_TOKEN:-$GH_TOKEN}"
           mkdir -p "$RUNNER_TEMP/package-repos"
           while IFS= read -r repo; do
             case "$repo" in ''|'#'*) continue ;; esac
-            git clone -q --depth 1 "https://github.com/Unanimous-Inc/${repo}.git" \
+            git clone -q --depth 1 "https://x-access-token:${token}@github.com/Unanimous-Inc/${repo}.git" \
               "$RUNNER_TEMP/package-repos/$repo"
           done < scripts/package-repos.txt
 
