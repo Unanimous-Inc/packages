@@ -1,0 +1,10 @@
+entry: src/main.tdm
+deps: []
+targets[2]:
+  - name: lib
+    kind: library
+    sources[1]: src/main.tdm
+  - name: tests
+    kind: test
+    sources[1]: tests/uuid.tdm
+    roots[2]: src,tests
