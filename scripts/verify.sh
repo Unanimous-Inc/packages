@@ -106,6 +106,19 @@ claim_of() {
   awk -v n="$1" '$1 == n { print $2 }' "$tmp/claims"
 }
 
+# The entry a tarball declares: loki.toon's `entry:` when the tarball carries
+# one, otherwise the legacy `entry = "..."` in package.tdm.
+tarball_entry() {
+  te_tar=$1
+  if tar -tzf "$te_tar" --absolute-names 2>/dev/null | grep -Fxq 'loki.toon'; then
+    tar -xzOf "$te_tar" loki.toon 2>/dev/null \
+      | sed -n 's/^entry:[[:space:]]*//p' | head -1 | sed 's/^"//; s/"$//'
+  else
+    tar -xzOf "$te_tar" package.tdm 2>/dev/null \
+      | sed -n 's/^[[:space:]]*entry[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1
+  fi
+}
+
 # ---- every entry: hash, layout, name, claim ---------------------------------
 
 while read -r name version url sha; do
@@ -168,20 +181,19 @@ while read -r name version url sha; do
     bad "$tarfile's package.tdm names '$tname', not $name"
     continue
   fi
-  tentry=$(tar -xzOf "$tarfile" package.tdm 2>/dev/null \
-    | sed -n 's/^[[:space:]]*entry[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
+  tentry=$(tarball_entry "$tarfile")
   if [ -z "$tentry" ]; then
-    bad "$tarfile's package.tdm declares no entry"
+    bad "$tarfile declares no entry (loki.toon entry: or package.tdm entry =)"
     continue
   fi
   case "$tentry" in
     */)
-      bad "$tarfile's package.tdm names entry '$tentry', which is not a file in the tarball"
+      bad "$tarfile names entry '$tentry', which is not a file in the tarball"
       continue
       ;;
   esac
   if ! printf '%s\n' "$listing" | grep -Fxq "$tentry"; then
-    bad "$tarfile's package.tdm names entry '$tentry', which is not a file in the tarball"
+    bad "$tarfile names entry '$tentry', which is not a file in the tarball"
     continue
   fi
   tsource=$(tar -xzOf "$tarfile" package.tdm 2>/dev/null \
@@ -253,8 +265,7 @@ for manifest in packages/*/package.tdm; do
     if [ -f "$ptar" ]; then
       tname=$(tar -xzOf "$ptar" package.tdm 2>/dev/null \
         | sed -n 's/^[[:space:]]*name[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
-      tentry=$(tar -xzOf "$ptar" package.tdm 2>/dev/null \
-        | sed -n 's/^[[:space:]]*entry[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
+      tentry=$(tarball_entry "$ptar")
       tsource=$(tar -xzOf "$ptar" package.tdm 2>/dev/null \
         | sed -n 's/^[[:space:]]*source[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
       if [ "$tname" != "$pname" ]; then
