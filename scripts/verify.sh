@@ -290,6 +290,19 @@ else
       bad "pull request publishes $ename $eversion but claims.tdm gives $ename no owner"
       continue
     fi
+    tarfile="dist/$ename-$eversion.tar.gz"
+    if [ -f "$tarfile" ]; then
+      tsource=$(tar -xzOf "$tarfile" package.tdm 2>/dev/null \
+        | sed -n 's/^[[:space:]]*source[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
+      if [ -z "$tsource" ]; then
+        bad "pull request publishes $ename $eversion but its tarball's package.tdm declares no source"
+        continue
+      fi
+      if [ "$tsource" != "$csource" ]; then
+        bad "pull request publishes $ename $eversion with source $tsource, but claims.tdm gives $ename to $csource"
+        continue
+      fi
+    fi
     if verify_author "$author" "$csource"; then
       ok "author $author $va_why: publishes $ename $eversion"
     else
