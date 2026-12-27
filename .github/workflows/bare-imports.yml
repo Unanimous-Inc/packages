@@ -1,0 +1,34 @@
+name: bare imports
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  imports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: clone package repositories
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/package-repos"
+          while IFS= read -r repo; do
+            case "$repo" in ''|'#'*) continue ;; esac
+            git clone -q --depth 1 "https://github.com/Unanimous-Inc/${repo}.git" \
+              "$RUNNER_TEMP/package-repos/$repo"
+          done < scripts/package-repos.txt
+
+      - name: check bare imports and entries
+        run: |
+          set -eu
+          python3 scripts/check-imports.py . "$RUNNER_TEMP/package-repos"/*
+
+      - name: checker fixtures
+        run: sh tests/import-cases.sh
