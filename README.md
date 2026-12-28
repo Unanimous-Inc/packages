@@ -103,14 +103,17 @@ A package joins the index once a release carries its
 `<name>-<version>.tar.gz`; the index line takes that file's sha256 and nothing
 is guessed before it exists.
 
-Each package lives under `packages/<name>/` as `package.tdm`, `loki.toon`,
-`src/`, `tests/`, typechecked with `tandem check tests/<name>.tdm`. A release
-named for the package (`ansi-0.2.0`) carries `ansi-0.2.0.tar.gz`; the index
-line's sha256 is the hash of that exact file.
+Each package is a folder `packages/<name>/` holding `package.tdm` and
+`loki.toon` and nothing else: this repository keeps the manifest and the lock,
+never the implementation. The code belongs to the project that owns it and
+ships in the package's tarball. A release named for the package
+(`ansi-0.2.0`) carries `ansi-0.2.0.tar.gz`; the index line's sha256 is the hash
+of that exact file. Each package's documentation is in
+`docs/packages/<name>.md`.
 
 ## Manifests
 
-A package is two files in its root:
+A package is two files in its folder — here and in its own source project:
 
 - `package.tdm` — metadata: `name`, `version`, `source` (the GitHub `owner/repo`
   that owns the name), `compiler` (the minimum Tandem version) and `loki` (the
@@ -118,8 +121,8 @@ A package is two files in its root:
 - `loki.toon` — TOON holding `entry`, `deps`, `require`, `catalog`, `targets`,
   `profiles`, `scripts`, `bin` and `links`.
 
-`tandem check tests/<name>.tdm` typechecks a package's tests; `loki` reads both
-files. The 0.2.0 releases of ansi, semver, args and crush, semver 0.3.0, and
+In a package's source project the same two files sit beside `src/` and `tests/`,
+typechecked with `tandem check tests/<name>.tdm`; `loki` reads both files. The 0.2.0 releases of ansi, semver, args and crush, semver 0.3.0, and
 the 0.1.0 releases of toml, datetime, csv, uuid, yaml, diff, ip, markdown, tar,
 ini, xml and redis-tandem carry `loki.toon`; the 0.1.0 tarballs of ansi, semver
 and args predate the split and remain in the index for older loki.
@@ -146,15 +149,13 @@ pull request and push to `main`. It checks:
   resolved against this index when the manifest names another `catalog`), each
   `bin` path stays inside the package, each `links` name is a bare name and
   needs a `bin`, and `package.tdm`'s `loki` key (when present) is `loki.toon`;
-- every `packages/<name>/`: `package.tdm` declares a name matching its
-  directory, a valid `version` equal to the latest published version and a
-  source matching the claim, with no legacy install keys; `loki.toon` sits
-  beside it, its `entry` exists, and every target source and root exists in the
-  package directory; the manifest agrees with the latest published tarball;
-- the latest tarball of every in-repo package is the tree beside it: its
-  `package.tdm`, `loki.toon`, `src/` and `tests/` files are the files under
-  `packages/<name>/`, byte for byte (`README.md` there is not a tarball
-  member), so a tarball that drifted from the reviewed tree fails;
+- every `packages/<name>/`: the folder holds `package.tdm` and `loki.toon` and
+  nothing else — no source, tests, scripts or vendored files; `package.tdm`
+  declares a name matching its directory, a valid `version` equal to the latest
+  published version and a source matching the claim, with no legacy install
+  keys; `loki.toon` declares an `entry` and target sources and roots that stay
+  inside the package, and the manifest agrees with the latest published
+  tarball;
 - on a pull request: a new version's tarball carries `loki.toon`, its
   `package.tdm` declares `version` equal to the new index line, `source` equal
   to the claim and no legacy install keys, the author owns the claimed
@@ -205,6 +206,8 @@ the package repositories listed in `scripts/package-repos.txt`:
 
 - every `package.tdm` names a package and an entry module that exists on disk
   (either its own `entry` key or the `entry:` in the `loki.toon` it points to);
+  a manifest-only folder (`package.tdm` and `loki.toon`, as in this catalog)
+  passes without the entry file, which ships in its tarball;
 - no README, docs page or example imports a package by a path — a path into
   `src/`, a `<package>/…` specifier, or a relative path to a package entry
   module is refused. A bare name such as `import { bold } from "ansi"` passes.
