@@ -128,7 +128,7 @@ const simple: LogEntry = {
   timeMs: 0,
   fields: [field("port", "8080"), field("path", "a\\b")],
 };
-assert(textFormat(simple) === "1970-01-01T00:00:00.000Z info ready port=8080 path=a\\\\b");
+assert(textFormat(simple) === "1970-01-01T00:00:00.000Z info ready port=8080 path=\"a\\\\b\"");
 assert(jsonFormat(simple) ===
   "{\"level\":\"info\",\"time\":\"1970-01-01T00:00:00.000Z\",\"message\":\"ready\",\"fields\":{\"port\":\"8080\",\"path\":\"a\\\\b\"}}");
 const escaped: LogEntry = {
