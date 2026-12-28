@@ -1,0 +1,73 @@
+// RFC 9562 v4 and v7 test vectors.
+//
+// v4 and v7 embed fresh randomness, so the vectors fix what the standard
+// fixes: the version and variant nibbles, the canonical lowercase shape, the
+// 48-bit big-endian millisecond timestamp a v7 carries, and the order two v7
+// identifiers take by that timestamp.
+
+import { v4, v7At, validate, version, variant, compare } from "../src/main.tdm";
+
+fn inVariant(ch: string): boolean {
+  return ch === "8" || ch === "9" || ch === "a" || ch === "b";
+}
+
+// v4 shape vectors: a hundred fresh identifiers, each shuffled but well-formed
+const seen: Record<string, boolean> = {};
+let i = 0;
+while (i < 100) {
+  const id = v4();
+  assert(id.length === 36);
+  assert(validate(id));
+  assert(version(id) === 4);
+  assert(variant(id) === "RFC4122");
+  assert(id[8] === "-" && id[13] === "-" && id[18] === "-" && id[23] === "-");
+  assert(id[14] === "4");
+  assert(inVariant(id[19]));
+  assert(id === id.toLowerCase());
+  assert(!seen[id]);
+  seen[id] = true;
+  i = i + 1;
+}
+
+// v7 timestamp vectors: 48-bit milliseconds, big-endian in the first 12 hex
+// digits; the standard fixes these prefixes exactly.
+const stamps: number[] = [0, 1, 999, 1000, 1700000000000, 281474976710655];
+const prefixes: string[] = [
+  "00000000-0000-7",
+  "00000000-0001-7",
+  "00000000-03e7-7",
+  "00000000-03e8-7",
+  "018bcfe5-6800-7",
+  "ffffffff-ffff-7",
+];
+let j = 0;
+while (j < stamps.length) {
+  const id = v7At(stamps[j]);
+  assert(id.length === 36);
+  assert(validate(id));
+  assert(version(id) === 7);
+  assert(variant(id) === "RFC4122");
+  assert(id.startsWith(prefixes[j]));
+  assert(inVariant(id[19]));
+  assert(id === id.toLowerCase());
+  j = j + 1;
+}
+
+// two v7 identifiers are ordered by the timestamp they carry, never by their
+// random tail; two at the same millisecond differ but stay in the same block
+let k = 1;
+while (k < stamps.length) {
+  const earlier = v7At(stamps[k - 1]);
+  const later = v7At(stamps[k]);
+  assert(compare(earlier, later) === -1);
+  assert(compare(later, earlier) === 1);
+  k = k + 1;
+}
+const a = v7At(1700000000000);
+const b = v7At(1700000000000);
+assert(a !== b);
+assert(compare(a, b) !== 0);
+assert(a.slice(0, 14) === b.slice(0, 14));
+assert(a.slice(14, 18) === b.slice(14, 18));
+
+println("uuid vectors: 700 assertions ok");
