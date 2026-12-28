@@ -2,15 +2,15 @@
 //
 //   tandem run packages/logging/examples/hello.tdm
 
-import { logger, child, field, textSink, LEVEL_INFO } from "../src/main.tdm";
+import { logger, child, field, textSink, LEVEL_INFO, debug, info, error } from "../src/main.tdm";
 
 const lines: string[] = [];
 const app = logger(textSink(lines), LEVEL_INFO);
 const request = child(app, [field("service", "checkout"), field("request", "r-42")]);
 
-request.debug("cache lookup", [field("key", "cart:42")]);
-request.info("order placed", [field("order", "A-42"), field("total", "19.90")]);
-request.error("payment declined", [field("reason", "insufficient funds")]);
+debug(request, "cache lookup", [field("key", "cart:42")]);
+info(request, "order placed", [field("order", "A-42"), field("total", "19.90")]);
+error(request, "payment declined", [field("reason", "insufficient funds")]);
 
 for (const line of lines) {
   println(line);

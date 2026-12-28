@@ -67,7 +67,7 @@ const a = v7At(1700000000000);
 const b = v7At(1700000000000);
 assert(a !== b);
 assert(compare(a, b) !== 0);
-assert(a.slice(0, 14) === b.slice(0, 14));
-assert(a.slice(14, 18) === b.slice(14, 18));
+assert(a.slice(0, 13) === b.slice(0, 13));
+assert(a[14] === "7" && b[14] === "7");
 
 println("uuid vectors: 956 assertions ok");

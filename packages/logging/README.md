@@ -3,14 +3,14 @@
 Leveled, structured logging with one pluggable sink per logger.
 
 ```tandem
-import { logger, child, field, textSink, LEVEL_INFO } from "logging";
+import { logger, child, field, textSink, LEVEL_INFO, debug, info, error } from "logging";
 
 const lines: string[] = [];
 const app = child(logger(textSink(lines), LEVEL_INFO), [field("service", "api")]);
 
-app.debug("cache lookup", [field("key", "cart:42")]);   // dropped at info
-app.info("order placed", [field("order", "A-42")]);
-app.error("payment declined", [field("reason", "insufficient funds")]);
+debug(app, "cache lookup", [field("key", "cart:42")]);   // dropped at info
+info(app, "order placed", [field("order", "A-42")]);
+error(app, "payment declined", [field("reason", "insufficient funds")]);
 
 println(lines[0]);
 // 2026-12-28T00:00:00.000Z info order placed service=api order=A-42
