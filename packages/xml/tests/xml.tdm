@@ -155,5 +155,129 @@ assert(attr(allA[0], "id") === "1");
 assert(attr(allA[1], "id") === "2");
 assert(findAll(tree, "root").length === 0);
 
+// malformed input names the line
+let message = "";
+try { parse("<a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: unclosed element '<a>'"));
+message = "";
+try { parse("<a>\n<b>\n</a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 3: end tag '</a>' does not match '<b>'"));
+message = "";
+try { parse("<a>\n</b>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 2: end tag '</b>' does not match '<a>'"));
+message = "";
+try { parse("</a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: unexpected end tag '</a>'"));
+message = "";
+try { parse("<a>\n<b>\n"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 3: unclosed element '<b>'"));
+message = "";
+try { parse("<a x=\"1\" x=\"2\"/>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: duplicate attribute 'x' on '<a>'"));
+message = "";
+try { parse("<a>\n<b x=\"1\" x=\"2\"/>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 2: duplicate attribute 'x' on '<b>'"));
+message = "";
+try { parse("<a x=\"1\n2\" y=\"1\" y=\"2\"/>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 2: duplicate attribute 'y' on '<a>'"));
+message = "";
+try { parse("<a x=\"1\"y=\"2\"/>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: expected whitespace before attribute in '<a>'"));
+message = "";
+try { parse("<a b=c/>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: attribute 'b' needs a quoted value"));
+message = "";
+try { parse("<a x/>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: attribute 'x' needs '='"));
+message = "";
+try { parse("<a x=\"1/>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: unterminated value for attribute 'x'"));
+message = "";
+try { parse("<a x=\"<\"/>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: attribute 'x' value cannot contain '<'"));
+message = "";
+try { parse("<a/ >"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: expected '/>' in '<a>'"));
+message = "";
+try { parse("<1a/>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: invalid element name"));
+message = "";
+try { parse("<a></ a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: invalid end tag"));
+message = "";
+try { parse("<a>\n&foo;\n</a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 2: unknown entity '&foo;'"));
+message = "";
+try { parse("<a>&amp</a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: unterminated entity reference"));
+message = "";
+try { parse("<a>&;</a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: empty entity reference"));
+message = "";
+try { parse("<a>&#0;</a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: character reference '&#0;' is not an XML character"));
+message = "";
+try { parse("<a>&#xD800;</a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: character reference '&#xD800;' is not an XML character"));
+message = "";
+try { parse("<a>&#x110000;</a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: character reference out of range '&#x110000;'"));
+message = "";
+try { parse("<a>&#xZZ;</a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: invalid character reference '&#xZZ;'"));
+message = "";
+try { parse("<a>&#;</a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: empty character reference '&#;'"));
+message = "";
+try { parse("<a>&#x;</a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: empty character reference '&#x;'"));
+message = "";
+try { parse("<a>\n]]>\n</a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 2: ']]>' is not allowed in text"));
+message = "";
+try { parse("<a><!-- a -- b --></a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: comment text cannot contain '--'"));
+message = "";
+try { parse("<a><!-- x ---></a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: comment text cannot end with '-'"));
+message = "";
+try { parse("<a><!-- open"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: unterminated comment"));
+message = "";
+try { parse("<a><![CDATA[x</a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: unterminated CDATA section"));
+message = "";
+try { parse("<a><?pi</a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: unterminated processing instruction"));
+message = "";
+try { parse("<a><? pi?></a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: processing instruction needs a target"));
+message = "";
+try { parse("<a><?xml version=\"1.0\"?></a>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: XML declaration is only allowed at the start of the document"));
+message = "";
+try { parse(" <?xml version=\"1.0\"?><a/>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: XML declaration is only allowed at the start of the document"));
+message = "";
+try { parse("<!DOCTYPE a><a/>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: DOCTYPE is not supported"));
+message = "";
+try { parse("<!ENTITY x \"y\"><a/>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: unsupported declaration"));
+message = "";
+try { parse("<a/><b/>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: more than one root element"));
+message = "";
+try { parse("<a/>\ntext"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 2: text outside the root element"));
+message = "";
+try { parse(""); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: no root element"));
+message = "";
+try { parse("   \n  "); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 2: no root element"));
+message = "";
+try { parse("<![CDATA[x]]><a/>"); } catch (e) { message = "" + e; }
+assert(message.includes("xml: line 1: CDATA outside the root element"));
 
 println("xml ok");
