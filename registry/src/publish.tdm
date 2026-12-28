@@ -1,0 +1,211 @@
+// The publish endpoint's body: authorise the upload, compute the sha256 over
+// the bytes it carries, refuse anything unsigned or mismatched, and only then
+// record the tarball under dist/, its index line and (for a new name) its
+// claim. A refusal changes nothing on disk.
+
+import * as rules from "./rules.tdm";
+import * as upload from "./upload.tdm";
+import * as auth from "./auth.tdm";
+
+export interface Outcome {
+  status: f64;
+  body: string;
+}
+
+interface Out {
+  code: f64;
+  out: string;
+  err: string;
+}
+
+fn capture(cmd: string, args: string[], cwd: string): Out {
+  const r: any = os.spawnSync(cmd, args, { cwd: cwd });
+  const o: Out = {
+    code: r.status === null ? 1 : Number(r.status),
+    out: r.stdout === null || r.stdout === undefined ? "" : String(r.stdout),
+    err: r.stderr === null || r.stderr === undefined ? "" : String(r.stderr),
+  };
+  return o;
+}
+
+fn messageOf(e: any): string {
+  const text = String(e);
+  if (text.startsWith("Error: ")) { return text.slice(7); }
+  return text;
+}
+
+fn statusFor(code: string): f64 {
+  if (code === "unauthorised") { return 401; }
+  if (code === "forbidden") { return 403; }
+  if (code === "bad-request") { return 400; }
+  if (code === "conflict") { return 409; }
+  if (code === "mismatch") { return 422; }
+  return 0;
+}
+
+fn fail(status: f64, code: string, message: string): Outcome {
+  return {
+    status: status,
+    body: "{\"ok\":false,\"error\":\"" + code + ": " + rules.jsonEscape(message) + "\"}",
+  };
+}
+
+fn refusal(e: any): Outcome {
+  const text = messageOf(e);
+  const at = text.indexOf(": ");
+  if (at > 0) {
+    const code = text.slice(0, at);
+    const status = statusFor(code);
+    if (status > 0) { return fail(status, code, text.slice(at + 2)); }
+  }
+  return fail(400, "bad-request", text);
+}
+
+fn tokenOf(authHeader: string): string {
+  const h = authHeader.trim();
+  if (rules.lower(h).startsWith("bearer ")) { return h.slice(7).trim(); }
+  return "";
+}
+
+// The tarball's member list, refused unless it is exactly package.tdm,
+// loki.toon, src/ and tests/ at the top level.
+fn checkListing(tarPath: string, work: string): string {
+  const r = capture("tar", ["-tzf", tarPath], work);
+  if (r.code !== 0) {
+    throw new Error("bad-request: the tarball is not a readable .tar.gz (" + r.err.trim() + ")");
+  }
+  let hasLokiToon = false;
+  const lines = r.out.split("\n");
+  for (const raw of lines) {
+    const entry = raw.trim();
+    if (entry.length === 0) { continue; }
+    if (entry.startsWith("/") || entry.indexOf("..") >= 0) {
+      throw new Error("bad-request: the tarball names '" + entry + "', a path outside the package directory");
+    }
+    if (entry === "package.tdm") { continue; }
+    if (entry === "loki.toon") { hasLokiToon = true; continue; }
+    if (entry === "src" || entry === "tests" || entry.startsWith("src/") || entry.startsWith("tests/")) { continue; }
+    throw new Error("bad-request: the tarball holds '" + entry + "', outside package.tdm, loki.toon, src/ and tests/");
+  }
+  if (!hasLokiToon) {
+    throw new Error("bad-request: the tarball carries no loki.toon; run `loki fmt` and publish from a package that has one");
+  }
+  return "";
+}
+
+fn readPackageTdm(tarPath: string, work: string): string {
+  const r = capture("tar", ["-xzOf", tarPath, "package.tdm"], work);
+  if (r.code !== 0) {
+    throw new Error("bad-request: the tarball has no top-level package.tdm");
+  }
+  return r.out;
+}
+
+fn doPublish(root: string, publicUrl: string, apiBase: string, authHeader: string, body: string): Outcome {
+  const token = tokenOf(authHeader);
+  if (token.length === 0) {
+    throw new Error("unauthorised: this upload carries no GitHub credential; send Authorization: Bearer <token>");
+  }
+  const login = auth.whoami(apiBase, token);
+  if (login.length === 0) {
+    throw new Error("unauthorised: GitHub did not recognise the token");
+  }
+  const up = upload.parse(body);
+  const shape = upload.check(up);
+  if (shape.length > 0) { throw new Error(shape); }
+  if (!auth.owns(apiBase, token, login, up.source)) {
+    throw new Error("forbidden: " + login + " does not own " + up.source + ", the repository that must own " + up.name);
+  }
+
+  let bytes = "";
+  try {
+    bytes = base64.decode(up.tarball);
+  } catch (e) {
+    throw new Error("bad-request: tarball is not valid base64");
+  }
+  if (bytes.length < 2 || bytes.charCodeAt(0) !== 31 || bytes.charCodeAt(1) !== 139) {
+    throw new Error("bad-request: tarball is not a gzip archive");
+  }
+  const computed = crypto.sha256(bytes);
+  if (computed !== up.sha256) {
+    throw new Error("mismatch: upload said sha256 " + up.sha256 + ", the registry computed " + computed
+      + " over the received bytes; nothing was recorded");
+  }
+
+  const work = fs.mkdtemp(os.tmpdir() + "/registry-upload-");
+  try {
+    const tarPath = work + "/" + up.name + "-" + up.version + ".tar.gz";
+    fs.writeFile(tarPath, bytes);
+    checkListing(tarPath, work);
+    const manifest = readPackageTdm(tarPath, work);
+    const tname = rules.fieldOf(manifest, "name");
+    if (tname !== up.name) {
+      throw new Error("mismatch: the tarball's package.tdm names '" + tname + "', the upload claims '" + up.name + "'");
+    }
+    const tversion = rules.fieldOf(manifest, "version");
+    if (tversion !== up.version) {
+      throw new Error("mismatch: the tarball's package.tdm is version '" + tversion + "', the upload claims '" + up.version + "'");
+    }
+    const tsource = rules.fieldOf(manifest, "source");
+    if (tsource !== up.source) {
+      throw new Error("mismatch: the tarball's package.tdm names source '" + tsource + "', the upload claims '" + up.source + "'");
+    }
+
+    const indexPath = root + "/index.tdm";
+    const claimsPath = root + "/claims.tdm";
+    const indexText = fs.exists(indexPath) ? fs.readFile(indexPath) : "";
+    const claimsText = fs.exists(claimsPath) ? fs.readFile(claimsPath) : "";
+    const claimed = rules.claimOf(claimsText, up.name);
+    if (claimed.length > 0 && claimed !== up.source) {
+      throw new Error("conflict: " + up.name + " is owned by " + claimed + ", not " + up.source
+        + "; moving a name is an explicit transfer pull request");
+    }
+    if (rules.hasVersion(indexText, up.name, up.version)) {
+      throw new Error("conflict: " + up.name + " " + up.version + " is already published");
+    }
+
+    const distName = up.name + "-" + up.version + ".tar.gz";
+    const distDir = root + "/dist";
+    if (!fs.exists(distDir)) { fs.mkdir(distDir, { recursive: true }); }
+    const url = rules.trimSlash(publicUrl) + "/dist/" + distName;
+    const indexNext = rules.withLine(indexText, up.name + " " + up.version + " " + url + " " + computed);
+    let claimsNext = claimsText;
+    if (claimed.length === 0) {
+      if (claimsNext.length === 0) {
+        claimsNext = "# The name ledger: the GitHub repository that owns each package name.\n"
+          + "# One line per package name: <name> <owner>/<repo>\n";
+      }
+      claimsNext = rules.withLine(claimsNext, up.name + " " + up.source);
+    }
+
+    // Written under a temporary name first so a fast reader never sees a
+    // half written tarball or index line.
+    const tmpTar = distDir + "/." + distName + ".tmp";
+    fs.writeFile(tmpTar, bytes);
+    fs.rename(tmpTar, distDir + "/" + distName);
+    fs.writeFile(indexPath + ".tmp", indexNext);
+    fs.rename(indexPath + ".tmp", indexPath);
+    if (claimed.length === 0) {
+      fs.writeFile(claimsPath + ".tmp", claimsNext);
+      fs.rename(claimsPath + ".tmp", claimsPath);
+    }
+
+    return {
+      status: 201,
+      body: "{\"ok\":true,\"name\":\"" + up.name + "\",\"version\":\"" + up.version
+        + "\",\"sha256\":\"" + computed + "\",\"url\":\"" + url + "\"}",
+    };
+  } finally {
+    fs.rm(work, { recursive: true, force: true });
+  }
+}
+
+// The published outcome for one POST /publish: 201 with the computed digest,
+// or a refusal that changed nothing.
+export fn publish(root: string, publicUrl: string, apiBase: string, authHeader: string, body: string): Outcome {
+  try {
+    return doPublish(root, publicUrl, apiBase, authHeader, body);
+  } catch (e) {
+    return refusal(e);
+  }
+}
