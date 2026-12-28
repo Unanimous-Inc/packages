@@ -1,0 +1,51 @@
+import { parse, stringify, elements, children, child, attr, text, find, findAll, XmlNode } from "../src/main.tdm";
+
+const tab = String.fromCharCode(9);
+const nl = String.fromCharCode(10);
+const bom = String.fromCharCode(65279);
+const emoji = String.fromCodePoint(128512);
+
+// elements, attributes and text
+const doc = parse(`<?xml version="1.0" encoding="UTF-8"?>
+<catalog count="2" updated='2026-12-27'>
+  <book id="b1" lang="en">
+    <title>XML &amp; Friends</title>
+    <price currency="USD">9.99</price>
+  </book>
+  <book id="b2">
+    <title>Second</title>
+  </book>
+</catalog>
+`);
+assert(doc.kind === "element");
+assert(doc.name === "catalog");
+assert(attr(doc, "count") === "2");
+assert(attr(doc, "updated") === "2026-12-27");
+assert(attr(doc, "missing") === null);
+assert(Object.keys(doc.attrs).join(",") === "count,updated");
+const books = children(doc, "book");
+assert(books.length === 2);
+assert(books[0].name === "book");
+assert(attr(books[0], "id") === "b1");
+assert(attr(books[0], "lang") === "en");
+assert(attr(books[1], "id") === "b2");
+assert(attr(books[1], "lang") === null);
+assert(elements(doc).length === 2);
+assert(child(doc, "book").name === "book");
+assert(attr(child(doc, "book"), "id") === "b1");
+assert(child(doc, "missing") === null);
+assert(text(child(books[0], "title")) === "XML & Friends");
+assert(text(child(books[0], "price")) === "9.99");
+assert(attr(child(books[0], "price"), "currency") === "USD");
+assert(text(child(books[1], "title")) === "Second");
+assert(text(doc) === "\n  \n  \n");
+assert(doc.children[0].kind === "text");
+assert(doc.children[0].text === "\n  ");
+assert(doc.children[1].kind === "element");
+assert(doc.children[1].name === "book");
+assert(doc.children[2].text === "\n  ");
+assert(doc.children[3].name === "book");
+assert(doc.children[4].text === "\n");
+
+
+println("xml ok");
