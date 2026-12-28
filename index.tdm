@@ -31,6 +31,7 @@ ip     0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist
 markdown 0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/markdown-0.1.0.tar.gz  55c5062d90f4b16c3b77bd9a345c689e3cf98dcdf2e596f49fabb73d6221a910
 tar    0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/tar-0.1.0.tar.gz  0e7e0f6feccc219218c83e091cc1049881db7a41385bc2c773278dc762cf1806
 ini    0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/ini-0.1.0.tar.gz  0e2f44b0d86b583c77ad639cc2da7d618ea592c0f1a4ce85547a54d6cb61fce5
+xml    0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/xml-0.1.0.tar.gz  38c078d6158e3aac965b16a3f2f7036c0499f7808bba6257f0770e65107bb39c
 
 # Named for the catalog but not published yet — no release artefact exists, so
 # there is no url and no sha256 to record, and a placeholder hash would fail
