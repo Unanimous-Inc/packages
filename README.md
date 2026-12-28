@@ -191,7 +191,8 @@ pull request and push to `main`.
 A publish is a pull request: `loki publish <version>` opens one that adds the
 tarball, the index line and the name's claim. Who may publish a name, how the
 tarball's sha256 is checked and what happens when two people claim one name is
-in [docs/publishing.md](docs/publishing.md).
+in [docs/publishing.md](docs/publishing.md). The same gate as an HTTP endpoint
+(`POST /publish` under `registry/`) is described there too.
 
 ## Import checks
 
