@@ -337,6 +337,11 @@ check_tree_matches() {
     bad "$ctm_tar is missing ${ctm_missing#./}, which packages/$ctm_dir has"
     return
   fi
+  ctm_extra=$(comm -23 "$tmp/tar-members" "$tmp/tree-members" | head -1)
+  if [ -n "$ctm_extra" ]; then
+    bad "$ctm_tar holds ${ctm_extra#./}, which packages/$ctm_dir does not"
+    return
+  fi
 }
 
 # ---- every entry: hash, layout, name, claim ---------------------------------
