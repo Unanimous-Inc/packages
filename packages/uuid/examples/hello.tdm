@@ -1,0 +1,10 @@
+// Generate and inspect RFC 9562 UUIDs.
+//
+//   tandem run packages/uuid/examples/hello.tdm
+
+import { v4, v7, v5, validate, version, NAMESPACE_DNS } from "../src/main.tdm";
+
+const id = v4();
+println(id + " (version " + String(version(id)) + ", valid " + String(validate(id)) + ")");
+println(v7());
+println(v5(NAMESPACE_DNS, "www.widgets.com"));
