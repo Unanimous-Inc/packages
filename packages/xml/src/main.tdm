@@ -364,3 +364,81 @@ export fn stringify(node: XmlNode): string {
   return "";
 }
 
+export fn elements(node: XmlNode): XmlNode[] {
+  const out: XmlNode[] = [];
+  let i = 0;
+  while (i < node.children.length) {
+    if (node.children[i].kind === "element") out.push(node.children[i]);
+    i = i + 1;
+  }
+  return out;
+}
+
+export fn children(node: XmlNode, name: string): XmlNode[] {
+  const out: XmlNode[] = [];
+  let i = 0;
+  while (i < node.children.length) {
+    const c = node.children[i];
+    if (c.kind === "element" && c.name === name) out.push(c);
+    i = i + 1;
+  }
+  return out;
+}
+
+export fn child(node: XmlNode, name: string): XmlNode | null {
+  let i = 0;
+  while (i < node.children.length) {
+    const c = node.children[i];
+    if (c.kind === "element" && c.name === name) return c;
+    i = i + 1;
+  }
+  return null;
+}
+
+export fn attr(node: XmlNode, name: string): string | null {
+  if (hasKey(node.attrs, name)) return node.attrs[name];
+  return null;
+}
+
+export fn text(node: XmlNode): string {
+  let out = "";
+  let i = 0;
+  while (i < node.children.length) {
+    const c = node.children[i];
+    if (c.kind === "text" || c.kind === "cdata") out = out + c.text;
+    i = i + 1;
+  }
+  return out;
+}
+
+export fn find(node: XmlNode, name: string): XmlNode | null {
+  let i = 0;
+  while (i < node.children.length) {
+    const c = node.children[i];
+    if (c.kind === "element") {
+      if (c.name === name) return c;
+      const hit = find(c, name);
+      if (hit !== null) return hit;
+    }
+    i = i + 1;
+  }
+  return null;
+}
+
+fn collect(node: XmlNode, name: string, out: XmlNode[]): void {
+  let i = 0;
+  while (i < node.children.length) {
+    const c = node.children[i];
+    if (c.kind === "element") {
+      if (c.name === name) out.push(c);
+      collect(c, name, out);
+    }
+    i = i + 1;
+  }
+}
+
+export fn findAll(node: XmlNode, name: string): XmlNode[] {
+  const out: XmlNode[] = [];
+  collect(node, name, out);
+  return out;
+}
