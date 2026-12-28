@@ -127,5 +127,16 @@ else
   bad "loki.toon fixture" "$(cat "$work/out" "$work/err")"
 fi
 
+new_repo
+rm -rf "$work/repo/src" "$work/repo"
+mkdir -p "$work/repo/packages/demo"
+printf 'name = "demo"\nversion = "0.1.0"\nsource = "Unanimous-Inc/packages"\nloki = "loki.toon"\n' > "$work/repo/packages/demo/package.tdm"
+printf 'entry: src/lib.tdm\ndeps: []\n' > "$work/repo/packages/demo/loki.toon"
+if run_check "$work/repo"; then
+  ok "a manifest-only package folder passes without its entry file"
+else
+  bad "manifest-only folder fixture" "$(cat "$work/out" "$work/err")"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
