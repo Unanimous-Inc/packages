@@ -1126,5 +1126,16 @@ else
   bad "tests in a package folder gave status $status" "$out"
 fi
 
+# 89. a package folder holding a README fails
+base_state
+printf '# demo\n' > "$work/cat/packages/demo/README.md"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'packages/demo holds README.md; a package folder holds only package.tdm and loki.toon'; then
+  ok "a package folder holding a README fails"
+else
+  bad "README in a package folder gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
