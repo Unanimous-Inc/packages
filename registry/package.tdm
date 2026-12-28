@@ -1,0 +1,7 @@
+# registry: the publish endpoint for the catalog -- authorises a publish,
+# computes and records the sha256, serves the catalog loki resolves against.
+name     = "registry"
+version  = "0.1.0"
+compiler = "4.13.0"
+source   = "Unanimous-Inc/packages"
+loki     = "loki.toon"

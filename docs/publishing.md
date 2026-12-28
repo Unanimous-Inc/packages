@@ -185,4 +185,41 @@ their committed tarball under `dist/`.)
   same power as any write to their repositories; revoke the token to stop it.
 - The sha256 binds the index line to the tarball bytes and the claim binds the
   name to the source repository. A registry-signed attestation (OIDC, signed
-  provenance) would need a publish endpoint and is out of scope for v1.
+  provenance) is not built yet.
+
+## The publish endpoint
+
+`registry/` is the same gate as an HTTP service, written in tandem with the
+standard library. It is for a host that holds the catalog directory
+(`index.tdm`, `claims.tdm`, `dist/`), so a publisher can upload directly
+instead of opening a pull request:
+
+```
+$ registry serve --root /srv/packages --port 8420 --public-url https://… 
+```
+
+`POST /publish` takes JSON — `name`, `version`, `source`, the publisher's
+stated `sha256`, and the tarball base64 — with `Authorization: Bearer <GitHub
+token>`:
+
+- **authorise** — the endpoint asks GitHub who the token belongs to and applies
+  the three ownership rules above (owner account, organisation member,
+  collaborator with write permission). No token, or a token GitHub does not
+  recognise, is refused `401`; an account that does not own `source` is
+  refused `403`.
+- **compute and record the sha256** — the endpoint hashes the tarball bytes it
+  received and records *that* digest in `index.tdm`; the stated one is only a
+  claim. A stated digest that is not the computed digest is refused `422`.
+- **refuse a mismatched upload** — besides the digest, the tarball must unpack
+  to `package.tdm`, `loki.toon`, `src/` and `tests/` only, and its
+  `package.tdm` must name the upload's package, version and source; a
+  difference is refused `422`. A name claimed by another repository, or a
+  version already published, is refused `409`.
+- Nothing on disk changes when a publish is refused.
+
+`GET /index.tdm`, `/claims.tdm` and `/dist/<file>` serve the catalog the
+endpoint recorded, so a resolver pointed at `http://<host>:<port>/index.tdm`
+installs what was published straight away; the catalog CI still recomputes
+every digest on each pull request. `registry/README.md` has the routes, status
+codes and how to run the end-to-end test (`registry/tests/e2e.sh`: publish,
+refusals, then `loki install` and `loki run` the published package).

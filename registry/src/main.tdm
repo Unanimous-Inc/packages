@@ -1,0 +1,125 @@
+// `registry`: the catalog's publish endpoint.
+//
+//   registry serve [--root DIR] [--port N] [--host HOST]
+//                  [--github-api URL] [--public-url URL]
+//
+// GET  /index.tdm, /claims.tdm, /dist/<file>  the catalog a resolver fetches
+// POST /publish                                one upload, authorised by a
+//                                              GitHub bearer token and hashed
+//                                              by this process
+// GET  /health                                 liveness
+//
+// Nothing is recorded for a refused upload; see src/publish.tdm.
+
+import * as server from "./server.tdm";
+
+const VERSION = "0.1.0";
+
+fn usage(): void {
+  println("registry " + VERSION + " -- the catalog's publish endpoint");
+  println("");
+  println("Usage: registry serve [options]");
+  println("");
+  println("Options");
+  println("  --root <dir>         directory holding index.tdm, claims.tdm and dist/ (default: this directory)");
+  println("  --port <n>           port to listen on (default: 8420; 0 picks a free port)");
+  println("  --host <host>        address to bind (default: 127.0.0.1)");
+  println("  --github-api <url>   GitHub API base for token and ownership checks (default: https://api.github.com)");
+  println("  --public-url <url>   base URL the recorded index lines point at (default: http://<host>:<port>)");
+  println("  -h, --help           this message");
+}
+
+fn number(tag: string, text: string): f64 {
+  const n = Number(text);
+  if (!Number.isInteger(n) || n < 0) {
+    throw new Error(tag + " wants a whole number at or above 0, got '" + text + "'");
+  }
+  return n;
+}
+
+interface Args {
+  command: string;
+  root: string;
+  port: f64;
+  host: string;
+  apiBase: string;
+  publicUrl: string;
+}
+
+fn parseArgs(words: string[]): Args {
+  const a: Args = {
+    command: "",
+    root: process.cwd(),
+    port: 8420,
+    host: "127.0.0.1",
+    apiBase: "https://api.github.com",
+    publicUrl: "",
+  };
+  let i = 0;
+  while (i < words.length) {
+    const w = words[i];
+    i = i + 1;
+    if (w === "-h" || w === "--help") {
+      usage();
+      process.exit(0);
+    }
+    if (w === "serve") { a.command = "serve"; continue; }
+    let flag = w;
+    let value = "";
+    let hasValue = false;
+    if (w.startsWith("--")) {
+      const eq = w.indexOf("=");
+      if (eq > 0) {
+        flag = w.slice(0, eq);
+        value = w.slice(eq + 1);
+        hasValue = true;
+      }
+    }
+    if (flag === "--root" || flag === "--port" || flag === "--host"
+        || flag === "--github-api" || flag === "--public-url") {
+      if (!hasValue) {
+        if (i >= words.length) { throw new Error(flag + " needs a value"); }
+        value = words[i];
+        i = i + 1;
+      }
+      if (flag === "--root") { a.root = value; }
+      else if (flag === "--port") { a.port = number(flag, value); }
+      else if (flag === "--host") { a.host = value; }
+      else if (flag === "--github-api") { a.apiBase = value; }
+      else { a.publicUrl = value; }
+      continue;
+    }
+    throw new Error("unknown argument '" + w + "' (see `registry --help`)");
+  }
+  return a;
+}
+
+async fn main(): f64 {
+  const a = parseArgs(argv);
+  if (a.command !== "serve") {
+    usage();
+    return 1;
+  }
+  const fd = http.listen(a.port, a.host);
+  const bound = net.localPort(fd);
+  const shown = a.publicUrl.length > 0 ? a.publicUrl : "http://" + a.host + ":" + String(bound);
+  const cfg: server.Config = { root: a.root, publicUrl: shown, apiBase: a.apiBase };
+  process.stdout.write("registry " + VERSION + " listening on " + shown + " (root " + cfg.root + ")\n");
+  http.serve(fd, (req) => server.handle(cfg, req));
+  return 0;
+}
+
+fn messageOf(e: any): string {
+  const text = String(e);
+  if (text.startsWith("Error: ")) { return text.slice(7); }
+  return text;
+}
+
+let status = 1;
+try {
+  status = await main();
+} catch (e) {
+  process.stderr.write("registry: " + messageOf(e) + "\n");
+  status = 1;
+}
+process.exit(status);

@@ -1,0 +1,75 @@
+// The routes: the catalog files the resolver fetches (index.tdm, claims.tdm,
+// dist/<file>) and the one write, POST /publish, which goes through
+// publish.tdm so authorisation and the hash check cannot be bypassed.
+
+import * as publish from "./publish.tdm";
+import * as rules from "./rules.tdm";
+
+export interface Config {
+  root: string;
+  publicUrl: string;
+  apiBase: string;
+}
+
+fn text(status: f64, body: string): any {
+  return {
+    status: status,
+    headers: { "content-type": "text/plain; charset=utf-8" },
+    body: body,
+  };
+}
+
+fn json(status: f64, body: string): any {
+  return {
+    status: status,
+    headers: { "content-type": "application/json" },
+    body: body,
+  };
+}
+
+fn headerOf(req: any, name: string): string {
+  const headers: any = req.headers;
+  if (headers === null || headers === undefined) { return ""; }
+  const v: any = headers[name];
+  if (v === null || v === undefined) { return ""; }
+  return String(v);
+}
+
+fn file(root: string, rel: string, mime: string): any {
+  const path = root + "/" + rel;
+  if (!fs.exists(path)) {
+    return text(404, "not found: " + rel + "\n");
+  }
+  return {
+    status: 200,
+    headers: { "content-type": mime },
+    body: fs.readFile(path),
+  };
+}
+
+export fn handle(cfg: Config, req: any): any {
+  const method = String(req.method);
+  const path = String(req.path);
+  if (method === "GET" && path === "/health") {
+    return json(200, "{\"ok\":true}");
+  }
+  if (method === "GET" && path === "/index.tdm") {
+    return file(cfg.root, "index.tdm", "text/plain; charset=utf-8");
+  }
+  if (method === "GET" && path === "/claims.tdm") {
+    return file(cfg.root, "claims.tdm", "text/plain; charset=utf-8");
+  }
+  if (method === "GET" && path.startsWith("/dist/")) {
+    const name = path.slice(6);
+    if (name.length === 0 || name.indexOf("/") >= 0 || name === "." || name === "..") {
+      return text(404, "not found\n");
+    }
+    return file(cfg.root, "dist/" + name, "application/gzip");
+  }
+  if (method === "POST" && path === "/publish") {
+    const out = publish.publish(cfg.root, cfg.publicUrl, cfg.apiBase,
+      headerOf(req, "authorization"), String(req.body));
+    return json(out.status, out.body);
+  }
+  return json(404, "{\"ok\":false,\"error\":\"not-found: " + rules.jsonEscape(method + " " + path) + "\"}");
+}

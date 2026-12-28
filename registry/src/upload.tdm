@@ -1,0 +1,59 @@
+// The body of a publish: JSON with the package's name, version, source, the
+// sha256 the publisher states and the base64 tarball. Parsed into one value so
+// the checks in rules.tdm read the same fields the publisher sent.
+
+import * as rules from "./rules.tdm";
+
+export interface Upload {
+  name: string;
+  version: string;
+  source: string;
+  sha256: string;
+  tarball: string;
+}
+
+fn textOf(v: any): string {
+  if (v === null || v === undefined) { return ""; }
+  return String(v);
+}
+
+export fn parse(body: string): Upload {
+  let doc: any = null;
+  try {
+    doc = JSON.parse(body);
+  } catch (e) {
+    throw new Error("bad-request: the body is not JSON (" + String(e) + ")");
+  }
+  if (doc === null || doc === undefined) {
+    throw new Error("bad-request: the body must be a JSON object with name, version, source, sha256 and tarball");
+  }
+  const u: Upload = {
+    name: textOf(doc.name),
+    version: textOf(doc.version),
+    source: textOf(doc.source),
+    sha256: textOf(doc.sha256).toLowerCase(),
+    tarball: textOf(doc.tarball),
+  };
+  return u;
+}
+
+// "" when the upload is well shaped, else the refusal sentence. The order is
+// fixed so one request always gets the same first complaint.
+export fn check(u: Upload): string {
+  if (!rules.validName(u.name)) {
+    return "bad-request: name '" + u.name + "' must be lowercase letters, digits, '.', '_' or '-', starting with a letter or digit";
+  }
+  if (!rules.validVersion(u.version)) {
+    return "bad-request: version '" + u.version + "' must be X.Y.Z";
+  }
+  if (!rules.validSource(u.source)) {
+    return "bad-request: source '" + u.source + "' must be owner/repo on GitHub";
+  }
+  if (!rules.isSha256(u.sha256)) {
+    return "bad-request: sha256 '" + u.sha256 + "' is not 64 lowercase hex characters";
+  }
+  if (u.tarball.length === 0) {
+    return "bad-request: tarball is missing (base64 of the .tar.gz)";
+  }
+  return "";
+}

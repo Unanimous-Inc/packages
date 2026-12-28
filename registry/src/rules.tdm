@@ -1,0 +1,146 @@
+// Pure rules for the publish endpoint: the shapes a name, version, source and
+// digest must have, and how the index and claims ledger are read and extended.
+// Nothing here touches the disk or the network.
+
+export fn validName(n: string): boolean {
+  if (n.length === 0) { return false; }
+  const c0 = n[0];
+  if (!((c0 >= "a" && c0 <= "z") || (c0 >= "0" && c0 <= "9"))) { return false; }
+  for (let i = 0; i < n.length; i++) {
+    const c = n[i];
+    const ok = (c >= "a" && c <= "z") || (c >= "0" && c <= "9");
+    if (!ok && c !== "." && c !== "_" && c !== "-") { return false; }
+  }
+  return true;
+}
+
+export fn validVersion(v: string): boolean {
+  const parts = v.split(".");
+  if (parts.length !== 3) { return false; }
+  for (const p of parts) {
+    if (p.length === 0) { return false; }
+    for (let i = 0; i < p.length; i++) {
+      if (p[i] < "0" || p[i] > "9") { return false; }
+    }
+  }
+  return true;
+}
+
+fn slugPart(s: string): boolean {
+  if (s.length === 0) { return false; }
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    const ok = (c >= "a" && c <= "z") || (c >= "A" && c <= "Z") || (c >= "0" && c <= "9");
+    if (!ok && c !== "-" && c !== "_" && c !== ".") { return false; }
+  }
+  return true;
+}
+
+export fn validSource(s: string): boolean {
+  const parts = s.split("/");
+  if (parts.length !== 2) { return false; }
+  return slugPart(parts[0]) && slugPart(parts[1]);
+}
+
+export fn isSha256(s: string): boolean {
+  if (s.length !== 64) { return false; }
+  for (let i = 0; i < 64; i++) {
+    const c = s[i];
+    const digit = c >= "0" && c <= "9";
+    const lower = c >= "a" && c <= "f";
+    if (!digit && !lower) { return false; }
+  }
+  return true;
+}
+
+fn splitWords(line: string): string[] {
+  const out: string[] = [];
+  let word = "";
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === " " || c === "\t" || c === "\r") {
+      if (word.length > 0) { out.push(word); word = ""; }
+    } else {
+      word = word + c;
+    }
+  }
+  if (word.length > 0) { out.push(word); }
+  return out;
+}
+
+// The source repository a claims.tdm line gives `name`, or "" when none does.
+export fn claimOf(text: string, name: string): string {
+  const lines = text.split("\n");
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (line.length === 0 || line[0] === "#") { continue; }
+    const w = splitWords(line);
+    if (w.length === 2 && w[0] === name) { return w[1]; }
+  }
+  return "";
+}
+
+// True when index.tdm already carries `name version`.
+export fn hasVersion(indexText: string, name: string, version: string): boolean {
+  const lines = indexText.split("\n");
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (line.length === 0 || line[0] === "#") { continue; }
+    const w = splitWords(line);
+    if (w.length >= 2 && w[0] === name && w[1] === version) { return true; }
+  }
+  return false;
+}
+
+// Appends one line, adding the newline before it only when the text lacks one.
+export fn withLine(text: string, line: string): string {
+  let out = text;
+  if (out.length > 0 && out[out.length - 1] !== "\n") { out = out + "\n"; }
+  return out + line + "\n";
+}
+
+// `key = "value"` from a package.tdm, or "" when the key is absent. Enough for
+// the name, version, source and loki keys the endpoint checks in a tarball.
+export fn fieldOf(manifest: string, key: string): string {
+  const lines = manifest.split("\n");
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (line.length === 0 || line[0] === "#") { continue; }
+    const at = line.indexOf("=");
+    if (at < 0) { continue; }
+    const k = line.slice(0, at).trim();
+    if (k !== key) { continue; }
+    const rest = line.slice(at + 1).trim();
+    if (rest.length < 2 || rest[0] !== "\"") { return ""; }
+    const end = rest.indexOf("\"", 1);
+    if (end < 0) { return ""; }
+    return rest.slice(1, end);
+  }
+  return "";
+}
+
+// The two escape characters a JSON string needs from any value we echo back.
+export fn jsonEscape(s: string): string {
+  let out = "";
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === "\"" || c === "\\") { out = out + "\\" + c; continue; }
+    if (c === "\n") { out = out + "\\n"; continue; }
+    if (c === "\r") { out = out + "\\r"; continue; }
+    if (c === "\t") { out = out + "\\t"; continue; }
+    const code = c.charCodeAt(0);
+    if (code < 32) { continue; }
+    out = out + c;
+  }
+  return out;
+}
+
+export fn lower(s: string): string {
+  return s.toLowerCase();
+}
+
+export fn trimSlash(s: string): string {
+  let out = s;
+  while (out.length > 1 && out[out.length - 1] === "/") { out = out.slice(0, out.length - 1); }
+  return out;
+}

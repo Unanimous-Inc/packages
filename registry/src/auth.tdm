@@ -1,0 +1,66 @@
+// Authorisation through GitHub: who the bearer token belongs to, and whether
+// that account owns the source repository a package claims. The same three
+// rules the catalog's CI (scripts/verify.sh) applies to a pull request:
+// the owner account itself, a member of the owner organisation, or a
+// collaborator with write, maintain or admin permission on the repository.
+
+import * as rules from "./rules.tdm";
+
+fn apiGet(apiBase: string, path: string, token: string): any {
+  let res: any = null;
+  try {
+    res = http.get(apiBase + path, {
+      "authorization": "Bearer " + token,
+      "accept": "application/vnd.github+json",
+      "user-agent": "loki-registry",
+    });
+  } catch (e) {
+    return null;
+  }
+  return res;
+}
+
+fn statusOf(res: any): f64 {
+  if (res === null) { return 0; }
+  return Number(res.status);
+}
+
+// The login the token belongs to, or "" when GitHub does not recognise it.
+export fn whoami(apiBase: string, token: string): string {
+  if (token.length === 0) { return ""; }
+  const res = apiGet(apiBase, "/user", token);
+  if (res === null || statusOf(res) !== 200) { return ""; }
+  try {
+    const doc: any = JSON.parse(String(res.body));
+    return String(doc.login);
+  } catch (e) {
+    return "";
+  }
+}
+
+// True when `login` may publish `source` ("owner/repo").
+export fn owns(apiBase: string, token: string, login: string, source: string): boolean {
+  if (login.length === 0 || !rules.validSource(source)) { return false; }
+  const parts = source.split("/");
+  const owner = parts[0];
+  const repo = parts[1];
+  if (rules.lower(login) === rules.lower(owner)) { return true; }
+
+  const member = apiGet(apiBase, "/orgs/" + owner + "/members/" + login, token);
+  if (statusOf(member) === 204 || statusOf(member) === 200) { return true; }
+
+  const pub = apiGet(apiBase, "/orgs/" + owner + "/public_members/" + login, token);
+  if (statusOf(pub) === 204 || statusOf(pub) === 200) { return true; }
+
+  const collab = apiGet(apiBase, "/repos/" + owner + "/" + repo + "/collaborators/" + login + "/permission", token);
+  if (statusOf(collab) === 200) {
+    try {
+      const doc: any = JSON.parse(String(collab.body));
+      const perm = String(doc.permission);
+      if (perm === "admin" || perm === "maintain" || perm === "write" || perm === "push") { return true; }
+    } catch (e) {
+      return false;
+    }
+  }
+  return false;
+}
