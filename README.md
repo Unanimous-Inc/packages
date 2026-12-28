@@ -185,8 +185,7 @@ sh tests/verify-cases.sh
 ## The package test matrix
 
 `scripts/test-matrix.sh` typechecks and runs every `packages/<name>/tests/*.tdm`
-and `packages/<name>/examples/*.tdm` with the Tandem compiler, so a package's
-tests and its example are proven together:
+with the Tandem compiler, so every published package's tests are proven together:
 
 ```
 sh scripts/test-matrix.sh              # tandem from PATH, or

@@ -56,12 +56,10 @@ println(v5(NAMESPACE_DNS, "www.widgets.com"));
 
 ## Example
 
-`examples/hello.tdm` imports the package by its bare name, so it runs through
-the package test matrix, or from a project that has `uuid` installed:
-
-```
-sh scripts/test-matrix.sh
-```
+`examples/hello.tdm` imports the package by its bare name, as a consumer
+does; install `uuid` in a project (or run it through `loki`) to run it. The
+catalog's bare-import gate style-checks the example, and the package's tests
+run through `sh scripts/test-matrix.sh`.
 
 ## Tests
 

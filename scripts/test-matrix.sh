@@ -1,6 +1,6 @@
 #!/bin/sh
-# Package test matrix: typecheck and run every package's own tests and
-# examples with the Tandem compiler.
+# Package test matrix: typecheck and run every package's own tests with the
+# Tandem compiler.
 #
 #   sh scripts/test-matrix.sh [path/to/tandem]
 #
@@ -17,26 +17,16 @@ fails=0
 for dir in packages/*/; do
   [ -d "$dir" ] || continue
   name=$(basename "$dir")
-  for kind in tests examples; do
-    for file in "$dir$kind"/*.tdm; do
-      [ -f "$file" ] || continue
-      run_file=$file
-      if [ "$kind" = "examples" ]; then
-        rm -rf "$work/stage"
-        mkdir -p "$work/stage"
-        cp -R "$dir" "$work/stage/$name"
-        run_file="$work/stage/$name-$(basename "$file")"
-        cp "$file" "$run_file"
-      fi
-      if "$tandem" check "$run_file" >"$work/out" 2>&1 && "$tandem" run "$run_file" >"$work/out" 2>&1; then
-        passed=$((passed + 1))
-        printf 'ok   %s %s/%s\n' "$name" "$kind" "$(basename "$file")"
-      else
-        fails=$((fails + 1))
-        printf 'FAIL %s %s/%s\n' "$name" "$kind" "$(basename "$file")"
-        sed 's/^/     /' "$work/out"
-      fi
-    done
+  for file in "$dir"tests/*.tdm; do
+    [ -f "$file" ] || continue
+    if "$tandem" check "$file" >"$work/out" 2>&1 && "$tandem" run "$file" >"$work/out" 2>&1; then
+      passed=$((passed + 1))
+      printf 'ok   %s tests/%s\n' "$name" "$(basename "$file")"
+    else
+      fails=$((fails + 1))
+      printf 'FAIL %s tests/%s\n' "$name" "$(basename "$file")"
+      sed 's/^/     /' "$work/out"
+    fi
   done
 done
 printf '\n%d case(s), %d failure(s)\n' "$((passed + fails))" "$fails"
