@@ -4,7 +4,10 @@
 Usage: python3 scripts/check-imports.py <repo-root> [<repo-root> ...]
 
 A repository root either holds a package.tdm itself or packages/<name>/package.tdm
-manifests. Every manifest must name a package and an entry module that exists.
+manifests. Every manifest must name a package and an entry module; the entry
+must exist in the repository unless the package folder is a manifest only
+(`package.tdm` and `loki.toon`), as in the catalog, whose code ships in its
+published tarball.
 Then every README, docs file and example in the repository is scanned for import
 specifiers: a path into a package's src/ directory, a path beginning with a
 package name, or a path to a package entry module is refused.
@@ -79,6 +82,11 @@ def docs_files(root):
                 yield path
 
 
+def manifest_only(directory):
+    """True when the folder holds nothing but package.tdm and loki.toon."""
+    return all(child.name in ("package.tdm", "loki.toon") for child in directory.iterdir())
+
+
 def check_package(directory, package_names, entry_names):
     global checked_packages
     manifest = directory / "package.tdm"
@@ -93,7 +101,7 @@ def check_package(directory, package_names, entry_names):
         fail(f"{manifest}: package '{name}' has no entry key")
         return
     entry_names.add(Path(entry).name)
-    if not (directory / entry).is_file():
+    if not (directory / entry).is_file() and not manifest_only(directory):
         fail(f"{manifest}: entry '{entry}' does not exist in {directory}")
         return
     checked_packages += 1
