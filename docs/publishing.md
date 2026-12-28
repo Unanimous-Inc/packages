@@ -76,6 +76,11 @@ in the `index.tdm` line it proposes. The catalog CI on receipt:
   equal to the name's line in `claims.tdm`, carries `loki.toon`, and declares no
   legacy install keys (`entry`, `deps`, `require`, `catalog`, `targets`,
   `scripts`, `profiles`, `bin`, `links`);
+- fails unless the latest tarball of a package that lives under
+  `packages/<name>/` is that tree, byte for byte: the same `package.tdm`,
+  `loki.toon`, `src/` and `tests/` files, no more and no fewer (`README.md`
+  there is not a tarball member), so a tarball rebuilt from an older tree, or
+  a tree edited after the tarball was cut, is refused;
 - fails unless every `loki.toon` (in a tarball or under `packages/<name>/`)
   passes its own checks: each `require` row names a claimed package at an exact
   published version or `rolling` (not resolved against this index when the
