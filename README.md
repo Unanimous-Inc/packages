@@ -70,6 +70,11 @@ tarball carries `package.tdm`, `loki.toon`, `src/` and `tests/`:
   `=`/`:` delimiters, `#`/`;` comments, continuation lines, `parse`,
   `stringify`, `get`, `has` and `section`; `import { parse, get, stringify }
   from "ini"`.
+- **xml** — parse and write XML documents: elements, attributes, text, CDATA,
+  comments and processing instructions, the five predefined entities and
+  numeric character references; `parse`, `stringify`, `elements`, `children`,
+  `child`, `attr`, `text`, `find` and `findAll`; `import { parse, stringify,
+  child, attr, text } from "xml"`.
 - **crush** — a lossless compressor: its own `.cr` container with an LZ engine,
   a BWT engine and a per-block chooser, content-defined blocks deduplicated
   across files, multi-file archives with directories, symlinks, modes and
