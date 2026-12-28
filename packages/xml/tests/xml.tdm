@@ -110,5 +110,50 @@ assert(empty.children.length === 3);
 assert(empty.children[1].name === "c" && empty.children[1].children.length === 0);
 assert(stringify(empty) === "<a><b/><c/><d x=\"1\"/></a>");
 
+// stringify escapes text and attributes
+const esc = parse(`<a x="1&quot;2&lt;3&amp;4&gt;5">a&lt;b&gt;&amp;c</a>`);
+assert(attr(esc, "x") === "1\"2<3&4>5");
+assert(text(esc) === "a<b>&c");
+assert(stringify(esc) === "<a x=\"1&quot;2&lt;3&amp;4&gt;5\">a&lt;b&gt;&amp;c</a>");
+assert(text(parse(stringify(esc))) === "a<b>&c");
+
+// CDATA containing ']]>' is split when written back
+const rawAttrs: Record<string, string> = {};
+const rawKids: XmlNode[] = [];
+const rawCdata: XmlNode = { kind: "cdata", name: "", attrs: rawAttrs, children: rawKids, text: "a]]>b" };
+assert(stringify(rawCdata) === "<![CDATA[a]]]]><![CDATA[>b]]>");
+const splitBack = parse("<a>" + stringify(rawCdata) + "</a>");
+assert(splitBack.children.length === 2);
+assert(splitBack.children[0].kind === "cdata" && splitBack.children[0].text === "a]]");
+assert(splitBack.children[1].kind === "cdata" && splitBack.children[1].text === ">b");
+assert(text(splitBack) === "a]]>b");
+
+// names keep their prefix, dots, dashes and non-ASCII letters
+const names = parse(`<ns:tag a-b="1" c.d="2" _e="3" f="4"><café>x</café></ns:tag>`);
+assert(names.name === "ns:tag");
+assert(Object.keys(names.attrs).join(",") === "a-b,c.d,_e,f");
+assert(child(names, "café").name === "café");
+assert(text(child(names, "café")) === "x");
+assert(stringify(names) === "<ns:tag a-b=\"1\" c.d=\"2\" _e=\"3\" f=\"4\"><café>x</café></ns:tag>");
+
+// find and findAll walk descendants in document order
+const tree = parse(`<root><a id="1"><b>one</b></a><b>two</b><a id="2"><b>three</b></a></root>`);
+assert(find(tree, "b") !== null);
+assert(text(find(tree, "b")) === "one");
+assert(find(tree, "missing") === null);
+assert(find(tree, "root") === null);
+assert(find(tree, "a").name === "a");
+assert(attr(find(tree, "a"), "id") === "1");
+const allB = findAll(tree, "b");
+assert(allB.length === 3);
+assert(text(allB[0]) === "one");
+assert(text(allB[1]) === "two");
+assert(text(allB[2]) === "three");
+const allA = findAll(tree, "a");
+assert(allA.length === 2);
+assert(attr(allA[0], "id") === "1");
+assert(attr(allA[1], "id") === "2");
+assert(findAll(tree, "root").length === 0);
+
 
 println("xml ok");
