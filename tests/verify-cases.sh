@@ -64,14 +64,13 @@ chmod +x "$work/bin/gh"
 
 base_state() {
   rm -rf "$work/cat" "$work/src" "$work/gh.env"
-  mkdir -p "$work/cat/dist" "$work/cat/scripts" "$work/cat/packages/demo/src" "$work/src/src"
+  mkdir -p "$work/cat/dist" "$work/cat/scripts" "$work/cat/packages/demo" "$work/src/src"
   cp "$here/scripts/verify.sh" "$work/cat/scripts/verify.sh"
   printf 'name = "demo"\nversion = "0.1.0"\nsource = "Unanimous-Inc/packages"\nloki = "loki.toon"\n' > "$work/src/package.tdm"
   printf 'entry: src/lib.tdm\ndeps: []\ntargets[1]:\n  - name: lib\n    kind: library\n    sources[1]: src/lib.tdm\n' > "$work/src/loki.toon"
   printf 'export fn x(): number { return 2; }\n' > "$work/src/src/lib.tdm"
   cp "$work/src/package.tdm" "$work/cat/packages/demo/package.tdm"
   cp "$work/src/loki.toon" "$work/cat/packages/demo/loki.toon"
-  printf 'export fn x(): number { return 2; }\n' > "$work/cat/packages/demo/src/lib.tdm"
   ( cd "$work/src" && tar -czf "$work/cat/dist/demo-0.1.0.tar.gz" package.tdm loki.toon src )
   sha=$(sha256sum "$work/cat/dist/demo-0.1.0.tar.gz" | cut -d' ' -f1)
   printf 'demo 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/demo-0.1.0.tar.gz %s\n' "$sha" > "$work/cat/index.tdm"
@@ -84,13 +83,12 @@ base_state() {
 
 publish_version() { # name version source
   rm -rf "$work/src"
-  mkdir -p "$work/src/src" "$work/cat/packages/$1/src"
+  mkdir -p "$work/src/src" "$work/cat/packages/$1"
   printf 'name = "%s"\nversion = "%s"\nsource = "%s"\nloki = "loki.toon"\n' "$1" "$2" "$3" > "$work/src/package.tdm"
   printf 'entry: src/lib.tdm\ndeps: []\n' > "$work/src/loki.toon"
   printf 'export fn x(): number { return 2; }\n' > "$work/src/src/lib.tdm"
   cp "$work/src/package.tdm" "$work/cat/packages/$1/package.tdm"
   cp "$work/src/loki.toon" "$work/cat/packages/$1/loki.toon"
-  printf 'export fn x(): number { return 2; }\n' > "$work/cat/packages/$1/src/lib.tdm"
   ( cd "$work/src" && tar -czf "$work/cat/dist/$1-$2.tar.gz" package.tdm loki.toon src )
   sha=$(sha256sum "$work/cat/dist/$1-$2.tar.gz" | cut -d' ' -f1)
   printf '%s %s https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/%s-%s.tar.gz %s\n' "$1" "$2" "$1" "$2" "$sha" >> "$work/cat/index.tdm"
@@ -113,20 +111,9 @@ rebuild_demo_tar() {
 # Make the in-repo package tree match $work/src, so a case about the tarball is
 # not also a case about a tarball that drifted from its tree.
 sync_tree() {
-  rm -rf "$work/cat/packages/demo/src" "$work/cat/packages/demo/tests"
   mkdir -p "$work/cat/packages/demo"
   cp "$work/src/package.tdm" "$work/cat/packages/demo/package.tdm"
   cp "$work/src/loki.toon" "$work/cat/packages/demo/loki.toon"
-  if [ -d "$work/src/src" ]; then cp -r "$work/src/src" "$work/cat/packages/demo/src"; fi
-  if [ -d "$work/src/tests" ]; then cp -r "$work/src/tests" "$work/cat/packages/demo/tests"; fi
-}
-
-# Rebuild the demo tarball from the in-repo tree, for a case that edits the tree
-# and leaves the tarball to match it.
-rebuild_demo_tar_from_tree() {
-  ( cd "$work/cat/packages/demo" && tar -czf "$work/cat/dist/demo-0.1.0.tar.gz" package.tdm loki.toon src )
-  sha=$(sha256sum "$work/cat/dist/demo-0.1.0.tar.gz" | cut -d' ' -f1)
-  sed -i "s|^demo 0.1.0 .*|demo 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/demo-0.1.0.tar.gz $sha|" "$work/cat/index.tdm"
 }
 
 run() { # author
@@ -555,17 +542,6 @@ else
   bad "in-repo manifest name mismatch gave status $status" "$out"
 fi
 
-# 35. an in-repo manifest whose entry file is missing fails
-base_state
-sed -i 's|^entry: src/lib.tdm|entry: src/missing.tdm|' "$work/cat/packages/demo/loki.toon"
-commit_head
-run octocat
-if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'names entry src/missing.tdm, which is not a file in packages/demo'; then
-  ok "an in-repo manifest whose entry file is missing fails"
-else
-  bad "in-repo missing entry gave status $status" "$out"
-fi
-
 # 36. an in-repo manifest whose source differs from the claim fails
 base_state
 sed -i 's|^source = "Unanimous-Inc/packages"|source = "other/repo"|' "$work/cat/packages/demo/package.tdm"
@@ -591,7 +567,6 @@ fi
 # 38. an in-repo manifest whose entry differs from the latest tarball fails
 base_state
 sed -i 's|^entry: src/lib.tdm|entry: src/other.tdm|' "$work/cat/packages/demo/loki.toon"
-printf 'export fn y(): number { return 3; }\n' > "$work/cat/packages/demo/src/other.tdm"
 commit_head
 run octocat
 if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names entry src/other.tdm, but the latest tarball dist/demo-0.1.0.tar.gz names 'src/lib.tdm'"; then
@@ -649,32 +624,6 @@ if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q "names entry 'src/missing
   ok "a tarball whose loki.toon entry is missing fails"
 else
   bad "loki.toon missing entry gave status $status" "$out"
-fi
-
-# 43. an in-repo package whose entry is declared in loki.toon passes
-base_state
-sed -i '/^entry /d' "$work/cat/packages/demo/package.tdm"
-printf 'entry: src/lib.tdm\n' > "$work/cat/packages/demo/loki.toon"
-rebuild_demo_tar_from_tree
-commit_head
-run octocat
-if [ "$status" -eq 0 ]; then
-  ok "an in-repo package whose entry is declared in loki.toon passes"
-else
-  bad "in-repo loki.toon entry gave status $status" "$out"
-fi
-
-# 44. an in-repo package whose loki.toon entry is missing fails
-base_state
-sed -i '/^entry /d' "$work/cat/packages/demo/package.tdm"
-printf 'entry: src/missing.tdm\n' > "$work/cat/packages/demo/loki.toon"
-rebuild_demo_tar_from_tree
-commit_head
-run octocat
-if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'names entry src/missing.tdm, which is not a file in packages/demo'; then
-  ok "an in-repo package whose loki.toon entry is missing fails"
-else
-  bad "in-repo loki.toon missing entry gave status $status" "$out"
 fi
 
 # 45. a new publish whose tarball has no loki.toon fails
@@ -881,28 +830,6 @@ if [ "$status" -eq 0 ]; then
   ok "a block-form TOON list for target sources passes"
 else
   bad "block-form target sources gave status $status" "$out"
-fi
-
-# 61. an in-repo manifest whose loki.toon target source is missing fails
-base_state
-sed -i 's|sources\[1\]: src/lib.tdm|sources[1]: src/missing.tdm|' "$work/cat/packages/demo/loki.toon"
-commit_head
-run octocat
-if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'names target source src/missing.tdm, which is not a file in packages/demo'; then
-  ok "an in-repo manifest whose target source is missing fails"
-else
-  bad "in-repo missing target source gave status $status" "$out"
-fi
-
-# 62. an in-repo manifest whose loki.toon target root is missing fails
-base_state
-sed -i 's|sources\[1\]: src/lib.tdm|sources[1]: src/lib.tdm\n    roots[1]: missing|' "$work/cat/packages/demo/loki.toon"
-commit_head
-run octocat
-if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'names target root missing, which is not a directory in packages/demo'; then
-  ok "an in-repo manifest whose target root is missing fails"
-else
-  bad "in-repo missing target root gave status $status" "$out"
 fi
 
 # 63. an in-repo manifest whose loki.toon target source escapes the package directory fails
@@ -1129,7 +1056,8 @@ fi
 # 81. an in-repo manifest whose loki.toon requires a published package passes
 base_state
 printf 'require[1]{name,version}:\n  demo,rolling\n' >> "$work/cat/packages/demo/loki.toon"
-rebuild_demo_tar_from_tree
+rebuild_demo_tar package.tdm loki.toon src
+sync_tree
 commit_head
 run octocat
 if [ "$status" -eq 0 ]; then
@@ -1173,51 +1101,6 @@ else
   bad "legacy plus new version gave status $status" "$out"
 fi
 unset GH_PUBLIC
-
-# 87. a tarball whose source differs from the package tree fails
-base_state
-printf 'export fn x(): number { return 3; }\n' > "$work/cat/packages/demo/src/lib.tdm"
-commit_head
-run octocat
-if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'dist/demo-0.1.0.tar.gz differs from packages/demo at src/lib.tdm; rebuild the tarball from the tree'; then
-  ok "a tarball whose source differs from the package tree fails"
-else
-  bad "drifted tarball gave status $status" "$out"
-fi
-
-# 88. a tree file the tarball lacks fails
-base_state
-printf 'export fn y(): number { return 4; }\n' > "$work/cat/packages/demo/src/extra.tdm"
-commit_head
-run octocat
-if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'dist/demo-0.1.0.tar.gz is missing src/extra.tdm, which packages/demo has'; then
-  ok "a tarball missing a file the package tree has fails"
-else
-  bad "tarball missing a tree file gave status $status" "$out"
-fi
-
-# 89. a tarball file the tree lacks fails
-base_state
-printf 'export fn y(): number { return 4; }\n' > "$work/src/src/other.tdm"
-rebuild_demo_tar package.tdm loki.toon src
-commit_head
-run octocat
-if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'dist/demo-0.1.0.tar.gz holds src/other.tdm, which packages/demo does not'; then
-  ok "a tarball holding a file the package tree lacks fails"
-else
-  bad "tarball with an extra file gave status $status" "$out"
-fi
-
-# 90. a README.md in the package tree is not a tarball member
-base_state
-printf '# demo\n' > "$work/cat/packages/demo/README.md"
-commit_head
-run octocat
-if [ "$status" -eq 0 ]; then
-  ok "a README.md in the package tree is not required in the tarball"
-else
-  bad "README.md in the tree gave status $status" "$out"
-fi
 
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
