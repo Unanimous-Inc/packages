@@ -1137,5 +1137,15 @@ else
   bad "README in a package folder gave status $status" "$out"
 fi
 
+# 90. a package folder holding only package.tdm and loki.toon passes
+base_state
+commit_head
+run octocat
+if [ "$status" -eq 0 ] && printf '%s' "$out" | grep -q 'packages/demo holds only package.tdm and loki.toon'; then
+  ok "a package folder holding only package.tdm and loki.toon passes"
+else
+  bad "manifest-only package folder gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
