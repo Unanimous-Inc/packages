@@ -613,6 +613,7 @@ for manifest in packages/*/package.tdm; do
       if [ -n "$tsource" ] && [ "$tsource" != "$psrc" ]; then
         bad "$manifest names source $psrc, but the latest tarball $ptar names '$tsource'"
       fi
+      check_tree_matches "$pdir" "$pver" "$ptar"
     fi
   fi
 done
