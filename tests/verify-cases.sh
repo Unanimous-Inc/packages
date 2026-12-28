@@ -1196,5 +1196,17 @@ else
   bad "tarball missing a tree file gave status $status" "$out"
 fi
 
+# 89. a tarball file the tree lacks fails
+base_state
+printf 'export fn y(): number { return 4; }\n' > "$work/src/src/other.tdm"
+rebuild_demo_tar package.tdm loki.toon src
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'dist/demo-0.1.0.tar.gz holds src/other.tdm, which packages/demo does not'; then
+  ok "a tarball holding a file the package tree lacks fails"
+else
+  bad "tarball with an extra file gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
