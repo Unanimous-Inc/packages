@@ -1,0 +1,240 @@
+// Leveled, structured logging for Tandem programs.
+//
+// A Logger holds a minimum level, context fields and one pluggable Sink.
+// `debug`, `info`, `warn` and `error` build a LogEntry, drop it when it is
+// below the minimum level, and otherwise hand it to the sink. The package
+// ships text and JSON formatters plus text, JSON and null sinks; a caller can
+// plug in any sink by supplying its own `emit`.
+
+export const LEVEL_DEBUG: number = 0;
+export const LEVEL_INFO: number = 1;
+export const LEVEL_WARN: number = 2;
+export const LEVEL_ERROR: number = 3;
+
+export interface Field {
+  key: string;
+  value: string;
+}
+
+export interface LogEntry {
+  level: number;
+  levelName: string;
+  message: string;
+  timeMs: number;
+  fields: Field[];
+}
+
+export interface Sink {
+  name: string;
+  emit: (entry: LogEntry) => void;
+}
+
+export interface Logger {
+  level: number;
+  fields: Field[];
+  sink: Sink;
+  clock: () => number;
+}
+
+const LEVELS: string[] = ["debug", "info", "warn", "error"];
+
+fn fail(message: string): void {
+  throw new Error("logging: " + message);
+}
+
+export fn levelName(level: number): string {
+  if (Math.floor(level) !== level || level < LEVEL_DEBUG || level > LEVEL_ERROR) {
+    fail("unknown level " + level + " (levels are 0 debug, 1 info, 2 warn, 3 error)");
+  }
+  return LEVELS[level];
+}
+
+export fn levelOf(name: string): number {
+  const lower = name.toLowerCase();
+  let i = 0;
+  while (i < LEVELS.length) {
+    if (LEVELS[i] === lower) return i;
+    i = i + 1;
+  }
+  fail("unknown level '" + name + "' (levels are debug, info, warn, error)");
+  return 0;
+}
+
+export fn field(key: string, value: string): Field {
+  if (key.length === 0) fail("a field needs a key");
+  let i = 0;
+  while (i < key.length) {
+    const c = key[i];
+    if (c === " " || c === "\t" || c === "\n" || c === "=" || c === "\"") {
+      fail("field key '" + key + "' contains a character that is not allowed in a key");
+    }
+    i = i + 1;
+  }
+  return { key: key, value: value };
+}
+
+export fn logger(sink: Sink, minLevel: number): Logger {
+  return loggerAt(sink, minLevel, () => Date.now());
+}
+
+export fn loggerAt(sink: Sink, minLevel: number, clock: () => number): Logger {
+  if (Math.floor(minLevel) !== minLevel || minLevel < LEVEL_DEBUG || minLevel > LEVEL_ERROR) {
+    fail("minimum level " + minLevel + " is not 0..3");
+  }
+  return { level: minLevel, fields: [], sink: sink, clock: clock };
+}
+
+export fn setLevel(log: Logger, minLevel: number): void {
+  if (Math.floor(minLevel) !== minLevel || minLevel < LEVEL_DEBUG || minLevel > LEVEL_ERROR) {
+    fail("minimum level " + minLevel + " is not 0..3");
+  }
+  log.level = minLevel;
+}
+
+export fn child(log: Logger, extra: Field[]): Logger {
+  const merged: Field[] = [];
+  for (const f of log.fields) merged.push(f);
+  for (const f of extra) merged.push(f);
+  return { level: log.level, fields: merged, sink: log.sink, clock: log.clock };
+}
+
+const QUOTED: string[] = ["\"", "\\", "\n", "\t"];
+const QUOTED_AS: string[] = ["\\\"", "\\\\", "\\n", "\\t"];
+
+fn quoted(v: string): boolean {
+  if (v.length === 0) return true;
+  let i = 0;
+  while (i < v.length) {
+    const c = v[i];
+    if (c === " " || c === "=") return true;
+    for (const q of QUOTED) {
+      if (q === c) return true;
+    }
+    i = i + 1;
+  }
+  return false;
+}
+
+fn escapeText(v: string): string {
+  let out = "";
+  let i = 0;
+  while (i < v.length) {
+    const c = v[i];
+    let replaced = false;
+    for (let j = 0; j < QUOTED.length; j++) {
+      if (QUOTED[j] === c) {
+        out = out + QUOTED_AS[j];
+        replaced = true;
+        break;
+      }
+    }
+    if (!replaced) out = out + c;
+    i = i + 1;
+  }
+  return out;
+}
+
+fn escapeJson(v: string): string {
+  let out = "";
+  let i = 0;
+  while (i < v.length) {
+    const c = v[i];
+    if (c === "\"") out = out + "\\\"";
+    else if (c === "\\") out = out + "\\\\";
+    else if (c === "\n") out = out + "\\n";
+    else if (c === "\r") out = out + "\\r";
+    else if (c === "\t") out = out + "\\t";
+    else out = out + c;
+    i = i + 1;
+  }
+  return out;
+}
+
+fn isoTime(ms: number): string {
+  return new Date(ms).toISOString();
+}
+
+// `2024-01-02T03:04:05.678Z info message key=value key2="two words"`.
+export fn textFormat(entry: LogEntry): string {
+  let line = isoTime(entry.timeMs) + " " + levelName(entry.level) + " " + entry.message;
+  for (const f of entry.fields) {
+    line = line + " " + f.key + "=" + (quoted(f.value) ? "\"" + escapeText(f.value) + "\"" : f.value);
+  }
+  return line;
+}
+
+// One JSON object: level, time, message and a fields object.
+export fn jsonFormat(entry: LogEntry): string {
+  let out = "{\"level\":\"" + levelName(entry.level)
+    + "\",\"time\":\"" + isoTime(entry.timeMs)
+    + "\",\"message\":\"" + escapeJson(entry.message)
+    + "\",\"fields\":{";
+  for (let i = 0; i < entry.fields.length; i++) {
+    if (i > 0) out = out + ",";
+    out = out + "\"" + escapeJson(entry.fields[i].key) + "\":\"" + escapeJson(entry.fields[i].value) + "\"";
+  }
+  return out + "}}";
+}
+
+export fn textSink(out: string[]): Sink {
+  return { name: "text", emit: (entry: LogEntry): void => { out.push(textFormat(entry)); } };
+}
+
+export fn jsonSink(out: string[]): Sink {
+  return { name: "json", emit: (entry: LogEntry): void => { out.push(jsonFormat(entry)); } };
+}
+
+export fn nullSink(): Sink {
+  return { name: "null", emit: (entry: LogEntry): void => {} };
+}
+
+fn mergeFields(context: Field[], call: Field[]): Field[] {
+  const out: Field[] = [];
+  for (const f of context) {
+    let replaced = false;
+    for (let i = 0; i < out.length; i++) {
+      if (out[i].key === f.key) { out[i] = f; replaced = true; break; }
+    }
+    if (!replaced) out.push(f);
+  }
+  for (const f of call) {
+    let replaced = false;
+    for (let i = 0; i < out.length; i++) {
+      if (out[i].key === f.key) { out[i] = f; replaced = true; break; }
+    }
+    if (!replaced) out.push(f);
+  }
+  return out;
+}
+
+// Emits one entry when `level` is at or above the logger's minimum level.
+// Context fields come first, a call field with the same key replaces them.
+export fn emit(log: Logger, level: number, message: string, fields: Field[]): boolean {
+  const name = levelName(level);
+  if (level < log.level) return false;
+  const entry: LogEntry = {
+    level: level,
+    levelName: name,
+    message: message,
+    timeMs: log.clock(),
+    fields: mergeFields(log.fields, fields),
+  };
+  log.sink.emit(entry);
+  return true;
+}
+
+export fn debug(log: Logger, message: string, fields: Field[]): boolean {
+  return emit(log, LEVEL_DEBUG, message, fields);
+}
+
+export fn info(log: Logger, message: string, fields: Field[]): boolean {
+  return emit(log, LEVEL_INFO, message, fields);
+}
+
+export fn warn(log: Logger, message: string, fields: Field[]): boolean {
+  return emit(log, LEVEL_WARN, message, fields);
+}
+
+export fn error(log: Logger, message: string, fields: Field[]): boolean {
+  return emit(log, LEVEL_ERROR, message, fields);
+}
