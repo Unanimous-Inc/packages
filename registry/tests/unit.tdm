@@ -1,0 +1,110 @@
+// Unit cases for the publish endpoint's pure rules: shapes, the claims
+// ledger, index lines, package.tdm fields and the upload body.
+// `tandem run tests/unit.tdm`.
+
+import * as rules from "../src/rules.tdm";
+import * as upload from "../src/upload.tdm";
+
+const sample = "a".repeat(64);
+
+// --- shapes ---------------------------------------------------------------
+
+assert(rules.validName("ansi"));
+assert(rules.validName("redis-tandem"));
+assert(rules.validName("ini2"));
+assert(!rules.validName(""));
+assert(!rules.validName("Upper"));
+assert(!rules.validName("-leading"));
+assert(!rules.validName("has space"));
+assert(!rules.validName("a/b"));
+
+assert(rules.validVersion("0.1.0"));
+assert(rules.validVersion("12.34.56"));
+assert(!rules.validVersion("1.0"));
+assert(!rules.validVersion("1.0.0-beta"));
+assert(!rules.validVersion("v1.0.0"));
+assert(!rules.validVersion("1..0"));
+
+assert(rules.validSource("octocat/demo"));
+assert(rules.validSource("Unanimous-Inc/packages"));
+assert(!rules.validSource("octocat"));
+assert(!rules.validSource("octocat/demo/x"));
+assert(!rules.validSource("octocat/"));
+assert(!rules.validSource("/demo"));
+assert(!rules.validSource("octo cat/demo"));
+
+assert(rules.isSha256(sample));
+assert(!rules.isSha256("a".repeat(63)));
+assert(!rules.isSha256("A".repeat(64)));
+assert(!rules.isSha256("g".repeat(64)));
+
+assert(rules.lower("AbC") === "abc");
+assert(rules.trimSlash("http://x:1/") === "http://x:1");
+assert(rules.trimSlash("https://x") === "https://x");
+
+// --- the claims ledger ----------------------------------------------------
+
+const claims = "# header\ndemo octocat/demo\nansi   Unanimous-Inc/packages\n";
+assert(rules.claimOf(claims, "demo") === "octocat/demo");
+assert(rules.claimOf(claims, "ansi") === "Unanimous-Inc/packages");
+assert(rules.claimOf(claims, "nope") === "");
+assert(rules.claimOf("", "demo") === "");
+assert(rules.claimOf("# demo octocat/demo\n", "demo") === "");
+
+// --- the index ------------------------------------------------------------
+
+const index = "# index\nansi 0.1.0 https://x/ansi-0.1.0.tar.gz " + sample + "\n";
+assert(rules.hasVersion(index, "ansi", "0.1.0"));
+assert(!rules.hasVersion(index, "ansi", "0.2.0"));
+assert(!rules.hasVersion(index, "semver", "0.1.0"));
+assert(rules.withLine("a\n", "b") === "a\nb\n");
+assert(rules.withLine("a", "b") === "a\nb\n");
+assert(rules.withLine("", "b") === "b\n");
+
+// --- package.tdm fields ---------------------------------------------------
+
+const manifest = "# demo\nname     = \"demo\"\nversion  = \"0.1.0\"\nsource   = \"octocat/demo\"\nloki     = \"loki.toon\"\n";
+assert(rules.fieldOf(manifest, "name") === "demo");
+assert(rules.fieldOf(manifest, "version") === "0.1.0");
+assert(rules.fieldOf(manifest, "source") === "octocat/demo");
+assert(rules.fieldOf(manifest, "loki") === "loki.toon");
+assert(rules.fieldOf(manifest, "entry") === "");
+assert(rules.fieldOf("name = no quotes\n", "name") === "");
+
+// --- JSON that echoes a value back ---------------------------------------
+
+assert(rules.jsonEscape("a\"b\\c") === "a\\\"b\\\\c");
+assert(rules.jsonEscape("line\nnext") === "line\\nnext");
+
+// --- the upload body ------------------------------------------------------
+
+const good = "{\"name\":\"demo\",\"version\":\"0.1.0\",\"source\":\"octocat/demo\","
+  + "\"sha256\":\"" + sample + "\",\"tarball\":\"H4sIAAAA\"}";
+const parsed = upload.parse(good);
+assert(parsed.name === "demo");
+assert(parsed.version === "0.1.0");
+assert(parsed.source === "octocat/demo");
+assert(parsed.sha256 === sample);
+assert(parsed.tarball === "H4sIAAAA");
+assert(upload.check(parsed) === "");
+
+const upperSha = upload.parse("{\"name\":\"demo\",\"version\":\"0.1.0\",\"source\":\"octocat/demo\","
+  + "\"sha256\":\"" + "A".repeat(64) + "\",\"tarball\":\"H4sIAAAA\"}");
+assert(upperSha.sha256 === "a".repeat(64));
+assert(upload.check(upperSha) === "");
+
+let notJson = "";
+try { upload.parse("not json"); } catch (e) { notJson = String(e); }
+assert(notJson.indexOf("bad-request") >= 0, notJson);
+
+let noName = "";
+try { upload.parse("{\"version\":\"0.1.0\"}"); } catch (e) { noName = String(e); }
+assert(noName === "", noName);
+
+assert(upload.check(upload.parse("{\"name\":\"Bad Name\",\"version\":\"0.1.0\",\"source\":\"a/b\",\"sha256\":\"" + sample + "\",\"tarball\":\"x\"}")).indexOf("name") >= 0);
+assert(upload.check(upload.parse("{\"name\":\"demo\",\"version\":\"1.0\",\"source\":\"a/b\",\"sha256\":\"" + sample + "\",\"tarball\":\"x\"}")).indexOf("version") >= 0);
+assert(upload.check(upload.parse("{\"name\":\"demo\",\"version\":\"0.1.0\",\"source\":\"ab\",\"sha256\":\"" + sample + "\",\"tarball\":\"x\"}")).indexOf("source") >= 0);
+assert(upload.check(upload.parse("{\"name\":\"demo\",\"version\":\"0.1.0\",\"source\":\"a/b\",\"sha256\":\"00\",\"tarball\":\"x\"}")).indexOf("sha256") >= 0);
+assert(upload.check(upload.parse("{\"name\":\"demo\",\"version\":\"0.1.0\",\"source\":\"a/b\",\"sha256\":\"" + sample + "\"}")).indexOf("tarball") >= 0);
+
+println("registry unit: ok");
