@@ -110,6 +110,25 @@ rebuild_demo_tar() {
   sed -i "s|^demo 0.1.0 .*|demo 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/demo-0.1.0.tar.gz $sha|" "$work/cat/index.tdm"
 }
 
+# Make the in-repo package tree match $work/src, so a case about the tarball is
+# not also a case about a tarball that drifted from its tree.
+sync_tree() {
+  rm -rf "$work/cat/packages/demo/src" "$work/cat/packages/demo/tests"
+  mkdir -p "$work/cat/packages/demo"
+  cp "$work/src/package.tdm" "$work/cat/packages/demo/package.tdm"
+  cp "$work/src/loki.toon" "$work/cat/packages/demo/loki.toon"
+  if [ -d "$work/src/src" ]; then cp -r "$work/src/src" "$work/cat/packages/demo/src"; fi
+  if [ -d "$work/src/tests" ]; then cp -r "$work/src/tests" "$work/cat/packages/demo/tests"; fi
+}
+
+# Rebuild the demo tarball from the in-repo tree, for a case that edits the tree
+# and leaves the tarball to match it.
+rebuild_demo_tar_from_tree() {
+  ( cd "$work/cat/packages/demo" && tar -czf "$work/cat/dist/demo-0.1.0.tar.gz" package.tdm loki.toon src )
+  sha=$(sha256sum "$work/cat/dist/demo-0.1.0.tar.gz" | cut -d' ' -f1)
+  sed -i "s|^demo 0.1.0 .*|demo 0.1.0 https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/demo-0.1.0.tar.gz $sha|" "$work/cat/index.tdm"
+}
+
 run() { # author
   out=$(cd "$work/cat" && PATH="$work/bin:$PATH" BASE_SHA="$BASE" HEAD_SHA="$HEAD" AUTHOR="$1" PR_NUMBER=1 sh scripts/verify.sh 2>&1)
   status=$?
@@ -473,6 +492,7 @@ fi
 base_state
 sed -i '/^source /d' "$work/src/package.tdm"
 rebuild_demo_tar package.tdm loki.toon src
+rm -rf "$work/cat/packages/demo"
 commit_head
 run octocat
 if [ "$status" -eq 0 ]; then
@@ -595,6 +615,7 @@ fi
 base_state
 printf 'entry: src/lib.tdm\n' > "$work/src/loki.toon"
 rebuild_demo_tar package.tdm loki.toon src
+sync_tree
 commit_head
 run octocat
 if [ "$status" -eq 0 ]; then
@@ -608,6 +629,7 @@ base_state
 sed -i '/^entry:/d' "$work/src/loki.toon"
 printf 'entry: src/lib.tdm\n' > "$work/src/loki.toon"
 rebuild_demo_tar package.tdm loki.toon src
+sync_tree
 commit_head
 run octocat
 if [ "$status" -eq 0 ]; then
@@ -633,6 +655,7 @@ fi
 base_state
 sed -i '/^entry /d' "$work/cat/packages/demo/package.tdm"
 printf 'entry: src/lib.tdm\n' > "$work/cat/packages/demo/loki.toon"
+rebuild_demo_tar_from_tree
 commit_head
 run octocat
 if [ "$status" -eq 0 ]; then
@@ -645,6 +668,7 @@ fi
 base_state
 sed -i '/^entry /d' "$work/cat/packages/demo/package.tdm"
 printf 'entry: src/missing.tdm\n' > "$work/cat/packages/demo/loki.toon"
+rebuild_demo_tar_from_tree
 commit_head
 run octocat
 if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'names entry src/missing.tdm, which is not a file in packages/demo'; then
@@ -722,6 +746,7 @@ fi
 base_state
 sed -i '/^version /d' "$work/src/package.tdm"
 rebuild_demo_tar package.tdm loki.toon src
+rm -rf "$work/cat/packages/demo"
 commit_head
 run octocat
 if [ "$status" -eq 0 ]; then
@@ -836,6 +861,7 @@ base_state
 printf 'export fn y(): number { return 3; }\n' > "$work/src/src/extra.tdm"
 sed -i 's|sources\[1\]: src/lib.tdm|sources[2]: src/lib.tdm,src/extra.tdm|' "$work/src/loki.toon"
 rebuild_demo_tar package.tdm loki.toon src
+sync_tree
 commit_head
 run octocat
 if [ "$status" -eq 0 ]; then
@@ -848,6 +874,7 @@ fi
 base_state
 printf 'entry: src/lib.tdm\ndeps: []\ntargets[1]:\n  - name: lib\n    kind: library\n    sources[1]:\n      - src/lib.tdm\n' > "$work/src/loki.toon"
 rebuild_demo_tar package.tdm loki.toon src
+sync_tree
 commit_head
 run octocat
 if [ "$status" -eq 0 ]; then
@@ -896,6 +923,7 @@ printf 'extra octocat/extra\n' >> "$work/cat/claims.tdm"
 printf 'name = "demo"\nversion = "0.1.0"\nsource = "Unanimous-Inc/packages"\nloki = "loki.toon"\n' > "$work/src/package.tdm"
 printf 'entry: src/lib.tdm\ndeps: []\nrequire[1]{name,version}:\n  extra,0.1.0\ntargets[1]:\n  - name: lib\n    kind: library\n    sources[1]: src/lib.tdm\n' > "$work/src/loki.toon"
 rebuild_demo_tar package.tdm loki.toon src
+sync_tree
 commit_head
 run octocat
 if [ "$status" -eq 0 ]; then
@@ -945,6 +973,7 @@ fi
 base_state
 printf 'require[1]{name,version}:\n  demo,rolling\n' >> "$work/src/loki.toon"
 rebuild_demo_tar package.tdm loki.toon src
+sync_tree
 commit_head
 run octocat
 if [ "$status" -eq 0 ]; then
@@ -981,6 +1010,7 @@ fi
 base_state
 printf 'catalog: https://example.invalid/index.tdm\nrequire[1]{name,version}:\n  ghost,0.1.0\n' >> "$work/src/loki.toon"
 rebuild_demo_tar package.tdm loki.toon src
+sync_tree
 commit_head
 run octocat
 if [ "$status" -eq 0 ]; then
@@ -993,6 +1023,7 @@ fi
 base_state
 printf 'entry: src/lib.tdm\ndeps: []\nrequire[1]:\n  - name: demo\n    version: rolling\ntargets[1]:\n  - name: lib\n    kind: library\n    sources[1]: src/lib.tdm\n' > "$work/src/loki.toon"
 rebuild_demo_tar package.tdm loki.toon src
+sync_tree
 commit_head
 run octocat
 if [ "$status" -eq 0 ]; then
@@ -1041,6 +1072,7 @@ fi
 base_state
 printf 'bin[1]: bin/tool\nlinks[1]: tool\n' >> "$work/src/loki.toon"
 rebuild_demo_tar package.tdm loki.toon src
+sync_tree
 commit_head
 run octocat
 if [ "$status" -eq 0 ]; then
@@ -1097,6 +1129,7 @@ fi
 # 81. an in-repo manifest whose loki.toon requires a published package passes
 base_state
 printf 'require[1]{name,version}:\n  demo,rolling\n' >> "$work/cat/packages/demo/loki.toon"
+rebuild_demo_tar_from_tree
 commit_head
 run octocat
 if [ "$status" -eq 0 ]; then
