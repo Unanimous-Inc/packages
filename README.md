@@ -11,7 +11,7 @@ manifest, and checks the pull request author against the name's claim.
 name version url sha256
 ```
 
-Sixteen packages are published today. The first fourteen live in `packages/`;
+Seventeen packages are published today. The first fifteen live in `packages/`;
 crush and redis-tandem are published from their own repositories,
 `Unanimous-Inc/crush` and `Unanimous-Inc/redis-tandem`. crush's 0.1.0 tarball is
 a legacy cut of that repository's package tree (`package.tdm`, `src/`,
@@ -66,6 +66,11 @@ tarball carries `package.tdm`, `loki.toon`, `src/` and `tests/`:
   archives with pax extended headers and GNU long names, and `create` for
   ustar/pax archives holding files, directories, symlinks and hardlinks;
   `import { list, extract, read, create } from "tar"`.
+- **logging** — leveled, structured logging: `debug`/`info`/`warn`/`error`
+  with numeric levels, structured `field(key, value)` pairs, context fields and
+  a child logger, text and JSON formatters, and a pluggable sink
+  (`{ name, emit }`) with text, JSON and null sinks built in; `import {
+  logger, child, field, textSink, LEVEL_INFO } from "logging"`.
 - **ini** — parse and write INI configuration files: sections, global keys,
   `=`/`:` delimiters, `#`/`;` comments, continuation lines, `parse`,
   `stringify`, `get`, `has` and `section`; `import { parse, get, stringify }
@@ -122,10 +127,11 @@ A package is two files in its folder — here and in its own source project:
   `profiles`, `scripts`, `bin` and `links`.
 
 In a package's source project the same two files sit beside `src/` and `tests/`,
-typechecked with `tandem check tests/<name>.tdm`; `loki` reads both files. The 0.2.0 releases of ansi, semver, args and crush, semver 0.3.0, and
-the 0.1.0 releases of toml, datetime, csv, uuid, yaml, diff, ip, markdown, tar,
-ini, xml and redis-tandem carry `loki.toon`; the 0.1.0 tarballs of ansi, semver
-and args predate the split and remain in the index for older loki.
+typechecked with `tandem check tests/<name>.tdm`; `loki` reads both files. The
+0.2.0 releases of ansi, semver, args, crush and uuid, semver 0.3.0, and the
+0.1.0 releases of toml, datetime, csv, yaml, diff, ip, markdown, tar, ini,
+logging, xml and redis-tandem carry `loki.toon`; the 0.1.0 tarballs of ansi,
+semver and args predate the split and remain in the index for older loki.
 
 ## Verification
 
@@ -174,6 +180,17 @@ The offline cases run the same script against a throwaway catalog and a stub
 
 ```
 sh tests/verify-cases.sh
+```
+
+## The package test matrix
+
+`scripts/test-matrix.sh` typechecks and runs every `packages/<name>/tests/*.tdm`
+and `packages/<name>/examples/*.tdm` with the Tandem compiler, so a package's
+tests and its example are proven together:
+
+```
+sh scripts/test-matrix.sh              # tandem from PATH, or
+sh scripts/test-matrix.sh path/to/tandem
 ```
 
 `docs/catalog.md` is a generated view of `index.tdm` and `claims.tdm`: every
