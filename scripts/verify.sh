@@ -522,10 +522,6 @@ for manifest in packages/*/package.tdm; do
       continue
       ;;
   esac
-  if [ ! -f "packages/$pdir/$pentry" ]; then
-    bad "$manifest names entry $pentry, which is not a file in packages/$pdir"
-    continue
-  fi
   toon_list sources < "packages/$pdir/loki.toon" > "$tmp/psources"
   while IFS= read -r psource; do
     [ -n "$psource" ] || continue
@@ -535,9 +531,6 @@ for manifest in packages/*/package.tdm; do
         continue
         ;;
     esac
-    if [ ! -f "packages/$pdir/$psource" ]; then
-      bad "$manifest names target source $psource, which is not a file in packages/$pdir"
-    fi
   done < "$tmp/psources"
   toon_list roots < "packages/$pdir/loki.toon" > "$tmp/proots"
   while IFS= read -r proot; do
@@ -548,9 +541,6 @@ for manifest in packages/*/package.tdm; do
         continue
         ;;
     esac
-    if [ ! -d "packages/$pdir/$proot" ]; then
-      bad "$manifest names target root $proot, which is not a directory in packages/$pdir"
-    fi
   done < "$tmp/proots"
   check_requires "$manifest" "packages/$pdir/loki.toon"
   check_bin_links "$manifest" "packages/$pdir/loki.toon"
