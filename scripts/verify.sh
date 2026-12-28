@@ -342,6 +342,14 @@ check_tree_matches() {
     bad "$ctm_tar holds ${ctm_extra#./}, which packages/$ctm_dir does not"
     return
   fi
+  while IFS= read -r ctm_member; do
+    [ -n "$ctm_member" ] || continue
+    if ! cmp -s "$ctm_work/$ctm_member" "packages/$ctm_dir/$ctm_member"; then
+      bad "$ctm_tar differs from packages/$ctm_dir at ${ctm_member#./}; rebuild the tarball from the tree"
+      return
+    fi
+  done < "$tmp/tar-members"
+  ok "tarball $ctm_dir $ctm_version matches packages/$ctm_dir"
 }
 
 # ---- every entry: hash, layout, name, claim ---------------------------------
