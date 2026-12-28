@@ -12,7 +12,7 @@ fn caught(body: () => void): string {
   try {
     body();
   } catch (e) {
-    return String(e);
+    return "" + e;
   }
   return "";
 }
@@ -29,19 +29,19 @@ assert(levelOf("INFO") === LEVEL_INFO);
 assert(levelOf("Warn") === LEVEL_WARN);
 assert(levelOf("error") === LEVEL_ERROR);
 
-assert(caught(() => { levelName(4); }).indexOf("unknown level 4") === 0);
-assert(caught(() => { levelName(-1); }).indexOf("unknown level -1") === 0);
-assert(caught(() => { levelName(1.5); }).indexOf("unknown level 1.5") === 0);
-assert(caught(() => { levelOf("trace"); }).indexOf("unknown level 'trace'") === 0);
+assert(caught(() => { levelName(4); }).includes("logging: unknown level 4"));
+assert(caught(() => { levelName(-1); }).includes("logging: unknown level -1"));
+assert(caught(() => { levelName(1.5); }).includes("logging: unknown level 1.5"));
+assert(caught(() => { levelOf("trace"); }).includes("logging: unknown level 'trace'"));
 
 // --- fields ---------------------------------------------------------------
 
 const f = field("user", "ada");
 assert(f.key === "user" && f.value === "ada");
-assert(caught(() => { field("", "x"); }).indexOf("needs a key") > 0);
-assert(caught(() => { field("a b", "x"); }).indexOf("not allowed") > 0);
-assert(caught(() => { field("a=b", "x"); }).indexOf("not allowed") > 0);
-assert(caught(() => { field("a\"b", "x"); }).indexOf("not allowed") > 0);
+assert(caught(() => { field("", "x"); }).includes("logging: a field needs a key"));
+assert(caught(() => { field("a b", "x"); }).includes("not allowed in a key"));
+assert(caught(() => { field("a=b", "x"); }).includes("not allowed in a key"));
+assert(caught(() => { field("a\"b", "x"); }).includes("not allowed in a key"));
 
 // --- a logger, a deterministic clock and a collecting sink -----------------
 
@@ -78,7 +78,7 @@ setLevel(log, LEVEL_ERROR);
 assert(warn(log, "hidden again", []) === false);
 assert(error(log, "still visible", []) === true);
 assert(entries.length === 5);
-assert(caught(() => { setLevel(log, 7); }).indexOf("not 0..3") > 0);
+assert(caught(() => { setLevel(log, 7); }).includes("logging: minimum level 7 is not 0..3"));
 
 // a sink is pluggable: emit hands it exactly the entry that was built
 const seen: string[] = [];
