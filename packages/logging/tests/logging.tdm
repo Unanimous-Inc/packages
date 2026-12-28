@@ -157,4 +157,4 @@ assert(jsonLines.length === 1);
 assert(jsonLines[0] ===
   "{\"level\":\"error\",\"time\":\"2023-11-14T22:13:20.123Z\",\"message\":\"boom\",\"fields\":{\"code\":\"5\"}}");
 
-println("logging: 85 assertions ok");
+println("logging: 61 assertions ok");

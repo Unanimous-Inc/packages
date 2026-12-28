@@ -70,4 +70,4 @@ assert(compare(a, b) !== 0);
 assert(a.slice(0, 14) === b.slice(0, 14));
 assert(a.slice(14, 18) === b.slice(14, 18));
 
-println("uuid vectors: 700 assertions ok");
+println("uuid vectors: 956 assertions ok");
