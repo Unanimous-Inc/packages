@@ -1114,5 +1114,17 @@ else
   bad "source in a package folder gave status $status" "$out"
 fi
 
+# 88. a package folder holding a tests directory fails
+base_state
+mkdir -p "$work/cat/packages/demo/tests"
+printf 'assert(true);\n' > "$work/cat/packages/demo/tests/demo.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'packages/demo holds tests; a package folder holds only package.tdm and loki.toon'; then
+  ok "a package folder holding a tests directory fails"
+else
+  bad "tests in a package folder gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
