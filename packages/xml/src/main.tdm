@@ -321,3 +321,46 @@ export fn parse(text: string): XmlNode {
   if (root === null) failAt(line, "no root element");
   return root;
 }
+
+fn escapeText(s: string): string {
+  return s.split("&").join("&amp;").split("<").join("&lt;").split(">").join("&gt;");
+}
+
+fn escapeAttr(s: string): string {
+  let out = escapeText(s);
+  out = out.split("\"").join("&quot;");
+  out = out.split("\t").join("&#9;");
+  out = out.split("\n").join("&#10;");
+  out = out.split("\r").join("&#13;");
+  return out;
+}
+
+export fn stringify(node: XmlNode): string {
+  if (node.kind === "element") {
+    let out = "<" + node.name;
+    const keys = Object.keys(node.attrs);
+    let i = 0;
+    while (i < keys.length) {
+      out = out + " " + keys[i] + "=\"" + escapeAttr(node.attrs[keys[i]]) + "\"";
+      i = i + 1;
+    }
+    if (node.children.length === 0) return out + "/>";
+    out = out + ">";
+    let k = 0;
+    while (k < node.children.length) {
+      out = out + stringify(node.children[k]);
+      k = k + 1;
+    }
+    return out + "</" + node.name + ">";
+  }
+  if (node.kind === "text") return escapeText(node.text);
+  if (node.kind === "cdata") return "<![CDATA[" + node.text.split("]]>").join("]]]]><![CDATA[>") + "]]>";
+  if (node.kind === "comment") return "<!--" + node.text + "-->";
+  if (node.kind === "pi") {
+    if (node.text === "") return "<?" + node.name + "?>";
+    return "<?" + node.name + " " + node.text + "?>";
+  }
+  fail("unknown node kind '" + node.kind + "'");
+  return "";
+}
+
