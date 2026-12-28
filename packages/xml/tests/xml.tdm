@@ -47,5 +47,68 @@ assert(doc.children[2].text === "\n  ");
 assert(doc.children[3].name === "book");
 assert(doc.children[4].text === "\n");
 
+// entities in text and attributes
+const ent = parse("<a x=\"&lt;&amp;&gt;&quot;&apos;&#65;&#x42;&#x1F600;\">&amp;&lt;&gt;&quot;&apos;&#65;&#x42;&#x1F600;</a>");
+assert(attr(ent, "x") === "<&>\"'AB" + emoji);
+assert(text(ent) === "&<>\"'AB" + emoji);
+assert(stringify(ent) === "<a x=\"&lt;&amp;&gt;&quot;'AB" + emoji + "\">&amp;&lt;&gt;\"'AB" + emoji + "</a>");
+
+// attribute whitespace is normalized; character references are not
+const ws = parse("<a x=\"1" + tab + "2" + nl + "3\" y=\"&#10;&#9;\" z=\"a  b\"/>");
+assert(attr(ws, "x") === "1 2 3");
+assert(attr(ws, "y") === nl + tab);
+assert(attr(ws, "z") === "a  b");
+assert(stringify(ws) === "<a x=\"1 2 3\" y=\"&#10;&#9;\" z=\"a  b\"/>");
+assert(attr(parse(stringify(ws)), "y") === nl + tab);
+
+// comments, CDATA and processing instructions are nodes
+const mixed = parse(`<a>one<!-- c -->two<?pi data?><b/>three<![CDATA[<raw>&]]>four</a>`);
+assert(mixed.children.length === 8);
+assert(mixed.children[0].kind === "text" && mixed.children[0].text === "one");
+assert(mixed.children[1].kind === "comment" && mixed.children[1].text === " c ");
+assert(mixed.children[2].kind === "text" && mixed.children[2].text === "two");
+assert(mixed.children[3].kind === "pi" && mixed.children[3].name === "pi" && mixed.children[3].text === "data");
+assert(mixed.children[4].kind === "element" && mixed.children[4].name === "b");
+assert(mixed.children[5].kind === "text" && mixed.children[5].text === "three");
+assert(mixed.children[6].kind === "cdata" && mixed.children[6].text === "<raw>&");
+assert(mixed.children[7].kind === "text" && mixed.children[7].text === "four");
+assert(text(mixed) === "onetwothree<raw>&four");
+assert(elements(mixed).length === 1);
+assert(stringify(mixed) === "<a>one<!-- c -->two<?pi data?><b/>three<![CDATA[<raw>&]]>four</a>");
+
+// adjacent text is merged; CDATA stays separate
+const split = parse(`<a>one&amp;two<![CDATA[three]]>four</a>`);
+assert(split.children.length === 3);
+assert(split.children[0].kind === "text" && split.children[0].text === "one&two");
+assert(split.children[1].kind === "cdata" && split.children[1].text === "three");
+assert(split.children[2].kind === "text" && split.children[2].text === "four");
+assert(text(split) === "one&twothreefour");
+
+// a processing instruction without data
+const bare = parse(`<a><?target?></a>`);
+assert(bare.children.length === 1);
+assert(bare.children[0].kind === "pi" && bare.children[0].name === "target" && bare.children[0].text === "");
+assert(stringify(bare) === "<a><?target?></a>");
+
+// the XML declaration, BOM, CRLF and top-level comments and PIs
+const crlf = parse(bom + "<?xml version=\"1.0\"?>\r\n<!-- top -->\r\n<root>\r\n  <a>1</a>\r\n</root>\r\n<!-- after -->\r\n");
+assert(crlf.name === "root");
+assert(crlf.children.length === 3);
+assert(crlf.children[0].text === "\n  ");
+assert(crlf.children[1].name === "a");
+assert(crlf.children[2].text === "\n");
+assert(text(child(crlf, "a")) === "1");
+assert(stringify(crlf) === "<root>\n  <a>1</a>\n</root>");
+const topPi = parse("<?pi?><a/>");
+assert(topPi.name === "a" && topPi.children.length === 0);
+const spaced = parse("  \n<a/>\n  ");
+assert(spaced.name === "a");
+
+// self-closing and empty elements
+const empty = parse(`<a><b/><c></c><d x="1"/></a>`);
+assert(empty.children.length === 3);
+assert(empty.children[1].name === "c" && empty.children[1].children.length === 0);
+assert(stringify(empty) === "<a><b/><c/><d x=\"1\"/></a>");
+
 
 println("xml ok");
