@@ -1185,5 +1185,16 @@ else
   bad "drifted tarball gave status $status" "$out"
 fi
 
+# 88. a tree file the tarball lacks fails
+base_state
+printf 'export fn y(): number { return 4; }\n' > "$work/cat/packages/demo/src/extra.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'dist/demo-0.1.0.tar.gz is missing src/extra.tdm, which packages/demo has'; then
+  ok "a tarball missing a file the package tree has fails"
+else
+  bad "tarball missing a tree file gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
