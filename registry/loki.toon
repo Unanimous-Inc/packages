@@ -1,0 +1,11 @@
+entry: src/main.tdm
+deps: []
+targets[2]:
+  - name: registry
+    kind: binary
+    sources[1]: src/main.tdm
+    roots[1]: src
+  - name: unit
+    kind: test
+    sources[1]: tests/unit.tdm
+    roots[2]: src,tests
