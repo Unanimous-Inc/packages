@@ -332,6 +332,11 @@ check_tree_matches() {
   ( cd "packages/$ctm_dir" && find . -maxdepth 1 -type f \( -name package.tdm -o -name loki.toon \) ) > "$tmp/tree-members"
   ( cd "packages/$ctm_dir" && find ./src ./tests -type f 2>/dev/null ) >> "$tmp/tree-members"
   sort -o "$tmp/tree-members" "$tmp/tree-members"
+  ctm_missing=$(comm -13 "$tmp/tar-members" "$tmp/tree-members" | head -1)
+  if [ -n "$ctm_missing" ]; then
+    bad "$ctm_tar is missing ${ctm_missing#./}, which packages/$ctm_dir has"
+    return
+  fi
 }
 
 # ---- every entry: hash, layout, name, claim ---------------------------------
