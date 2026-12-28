@@ -54,14 +54,21 @@ optional offset.
 
 ## Example
 
-`examples/hello.tdm` imports the package by its bare name, as a consumer
-does; install `datetime` in a project (or run it through `loki`) to run it. The
-catalog's bare-import gate style-checks the example, and the package's tests
-run through `sh scripts/test-matrix.sh`.
+```tandem
+// Civil date arithmetic in UTC.
+//
+//   tandem run packages/datetime/examples/hello.tdm
+
+import { parseIso, addDays, fromParts, formatIso, dayOfWeek, isoWeek } from "datetime";
+
+const start = parseIso("2024-02-28T12:00:00Z");
+println(formatIso(addDays(start, 1)));
+println(formatIso(fromParts(2024, 3, 5, 7, 8, 9, 42)));
+const week = isoWeek(start);
+println("ISO week " + String(week.week) + " of " + String(week.year));
+println("ISO weekday " + String(dayOfWeek(start)));
+```
 
 ## Tests
 
-```
-tandem check tests/datetime.tdm
-tandem run tests/datetime.tdm
-```
+`scripts/test-matrix.sh` runs the package tests from the package tarball.

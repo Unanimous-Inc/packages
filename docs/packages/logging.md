@@ -60,14 +60,29 @@ println(lines[0]);
 
 ## Example
 
-`examples/hello.tdm` imports the package by its bare name, as a consumer
-does; install `logging` in a project (or run it through `loki`) to run it. The
-catalog's bare-import gate style-checks the example, and the package's tests
-run through `sh scripts/test-matrix.sh`.
+A complete program (it imports the package by its bare name, as a consumer
+does):
+
+```tandem
+// A logger with a text sink, a child for request context, and level filtering.
+//
+//   tandem run packages/logging/examples/hello.tdm
+
+import { logger, child, field, textSink, LEVEL_INFO, debug, info, error } from "logging";
+
+const lines: string[] = [];
+const app = logger(textSink(lines), LEVEL_INFO);
+const request = child(app, [field("service", "checkout"), field("request", "r-42")]);
+
+debug(request, "cache lookup", [field("key", "cart:42")]);
+info(request, "order placed", [field("order", "A-42"), field("total", "19.90")]);
+error(request, "payment declined", [field("reason", "insufficient funds")]);
+
+for (const line of lines) {
+  println(line);
+}
+```
 
 ## Tests
 
-```
-tandem check tests/logging.tdm
-tandem run tests/logging.tdm
-```
+`scripts/test-matrix.sh` runs the package tests from the package tarball.
