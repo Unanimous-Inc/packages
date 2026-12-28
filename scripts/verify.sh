@@ -312,44 +312,19 @@ check_bin_links() {
   fi
 }
 
-# Check that the latest tarball of an in-repo package is the package tree
-# beside it: the tree is what a pull request reviews, so a tarball that drifted
-# from it would publish code nobody approved. The members are package.tdm,
-# loki.toon, src/ and tests/; a README.md in the tree is not a tarball member.
-# $1 the directory under packages/, $2 the version, $3 the tarball.
-check_tree_matches() {
-  ctm_dir=$1
-  ctm_version=$2
-  ctm_tar=$3
-  ctm_work="$tmp/tree-$ctm_dir"
-  rm -rf "$ctm_work"
-  mkdir -p "$ctm_work"
-  if ! tar -xzf "$ctm_tar" -C "$ctm_work" 2>/dev/null; then
-    bad "$ctm_tar does not unpack for comparison with packages/$ctm_dir"
+# Check that a package folder in this repository is a manifest and nothing else:
+# the catalogue points at the project that owns the code, so `packages/<name>/`
+# holds `package.tdm` and `loki.toon` and no source, tests, scripts or vendored
+# files. The implementation ships in the package's tarball.
+# $1 the directory under packages/.
+check_manifest_only() {
+  cmo_dir=$1
+  cmo_extra=$(cd "packages/$cmo_dir" && find . -mindepth 1 -maxdepth 1 ! -name package.tdm ! -name loki.toon | sort | head -1)
+  if [ -n "$cmo_extra" ]; then
+    bad "packages/$cmo_dir holds ${cmo_extra#./}; a package folder holds only package.tdm and loki.toon"
     return
   fi
-  ( cd "$ctm_work" && find . -type f ) | sort > "$tmp/tar-members"
-  ( cd "packages/$ctm_dir" && find . -maxdepth 1 -type f \( -name package.tdm -o -name loki.toon \) ) > "$tmp/tree-members"
-  ( cd "packages/$ctm_dir" && find ./src ./tests -type f 2>/dev/null ) >> "$tmp/tree-members"
-  sort -o "$tmp/tree-members" "$tmp/tree-members"
-  ctm_missing=$(comm -13 "$tmp/tar-members" "$tmp/tree-members" | head -1)
-  if [ -n "$ctm_missing" ]; then
-    bad "$ctm_tar is missing ${ctm_missing#./}, which packages/$ctm_dir has"
-    return
-  fi
-  ctm_extra=$(comm -23 "$tmp/tar-members" "$tmp/tree-members" | head -1)
-  if [ -n "$ctm_extra" ]; then
-    bad "$ctm_tar holds ${ctm_extra#./}, which packages/$ctm_dir does not"
-    return
-  fi
-  while IFS= read -r ctm_member; do
-    [ -n "$ctm_member" ] || continue
-    if ! cmp -s "$ctm_work/$ctm_member" "packages/$ctm_dir/$ctm_member"; then
-      bad "$ctm_tar differs from packages/$ctm_dir at ${ctm_member#./}; rebuild the tarball from the tree"
-      return
-    fi
-  done < "$tmp/tar-members"
-  ok "tarball $ctm_dir $ctm_version matches packages/$ctm_dir"
+  ok "packages/$cmo_dir holds only package.tdm and loki.toon"
 }
 
 # ---- every entry: hash, layout, name, claim ---------------------------------
@@ -500,6 +475,7 @@ for manifest in packages/*/package.tdm; do
   pdir=${pdir%/package.tdm}
   pname=$(sed -n 's/^[[:space:]]*name[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" | head -1)
   psrc=$(sed -n 's/^[[:space:]]*source[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" | head -1)
+  check_manifest_only "$pdir"
   if [ ! -f "packages/$pdir/loki.toon" ]; then
     bad "$manifest has no loki.toon beside it"
     continue
@@ -613,7 +589,6 @@ for manifest in packages/*/package.tdm; do
       if [ -n "$tsource" ] && [ "$tsource" != "$psrc" ]; then
         bad "$manifest names source $psrc, but the latest tarball $ptar names '$tsource'"
       fi
-      check_tree_matches "$pdir" "$pver" "$ptar"
     fi
   fi
 done
