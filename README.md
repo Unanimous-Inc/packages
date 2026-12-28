@@ -151,6 +151,10 @@ pull request and push to `main`. It checks:
   source matching the claim, with no legacy install keys; `loki.toon` sits
   beside it, its `entry` exists, and every target source and root exists in the
   package directory; the manifest agrees with the latest published tarball;
+- the latest tarball of every in-repo package is the tree beside it: its
+  `package.tdm`, `loki.toon`, `src/` and `tests/` files are the files under
+  `packages/<name>/`, byte for byte (`README.md` there is not a tarball
+  member), so a tarball that drifted from the reviewed tree fails;
 - on a pull request: a new version's tarball carries `loki.toon`, its
   `package.tdm` declares `version` equal to the new index line, `source` equal
   to the claim and no legacy install keys, the author owns the claimed
