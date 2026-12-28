@@ -312,6 +312,28 @@ check_bin_links() {
   fi
 }
 
+# Check that the latest tarball of an in-repo package is the package tree
+# beside it: the tree is what a pull request reviews, so a tarball that drifted
+# from it would publish code nobody approved. The members are package.tdm,
+# loki.toon, src/ and tests/; a README.md in the tree is not a tarball member.
+# $1 the directory under packages/, $2 the version, $3 the tarball.
+check_tree_matches() {
+  ctm_dir=$1
+  ctm_version=$2
+  ctm_tar=$3
+  ctm_work="$tmp/tree-$ctm_dir"
+  rm -rf "$ctm_work"
+  mkdir -p "$ctm_work"
+  if ! tar -xzf "$ctm_tar" -C "$ctm_work" 2>/dev/null; then
+    bad "$ctm_tar does not unpack for comparison with packages/$ctm_dir"
+    return
+  fi
+  ( cd "$ctm_work" && find . -type f ) | sort > "$tmp/tar-members"
+  ( cd "packages/$ctm_dir" && find . -maxdepth 1 -type f \( -name package.tdm -o -name loki.toon \) ) > "$tmp/tree-members"
+  ( cd "packages/$ctm_dir" && find ./src ./tests -type f 2>/dev/null ) >> "$tmp/tree-members"
+  sort -o "$tmp/tree-members" "$tmp/tree-members"
+}
+
 # ---- every entry: hash, layout, name, claim ---------------------------------
 
 while read -r name version url sha; do
