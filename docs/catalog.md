@@ -91,7 +91,7 @@ Owner: `Unanimous-Inc/packages`
 
 | Version | Tarball | sha256 |
 | --- | --- | --- |
-| 0.2.0 | [uuid-0.2.0.tar.gz](https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/uuid-0.2.0.tar.gz) | `65485cc60d39763d6ea63752513e27d99c0d5151cca5e9456d05499703f9748f` |
+| 0.2.0 | [uuid-0.2.0.tar.gz](https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/uuid-0.2.0.tar.gz) | `776f372123b7e505f1a0e022bf74d8181dca98d3768155c08725d3d386078419` |
 | 0.1.0 | [uuid-0.1.0.tar.gz](https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/uuid-0.1.0.tar.gz) | `04e39d0e9d5a4a5417d1f584078b37c9788134c67870cf07d4cce0f946653232` |
 
 ## yaml
@@ -156,7 +156,7 @@ Owner: `Unanimous-Inc/packages`
 
 | Version | Tarball | sha256 |
 | --- | --- | --- |
-| 0.1.0 | [logging-0.1.0.tar.gz](https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/logging-0.1.0.tar.gz) | `7e2e3e2456bcd9e61055aec2bfa5cd382b119c527d0e93d4f6739f4d969eaf3f` |
+| 0.1.0 | [logging-0.1.0.tar.gz](https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/logging-0.1.0.tar.gz) | `a7ff0fe25396494791c254f0ece49840804ace527043a55b992702bb8c4b8308` |
 
 ## xml
 
