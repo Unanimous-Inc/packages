@@ -76,11 +76,10 @@ in the `index.tdm` line it proposes. The catalog CI on receipt:
   equal to the name's line in `claims.tdm`, carries `loki.toon`, and declares no
   legacy install keys (`entry`, `deps`, `require`, `catalog`, `targets`,
   `scripts`, `profiles`, `bin`, `links`);
-- fails unless the latest tarball of a package that lives under
-  `packages/<name>/` is that tree, byte for byte: the same `package.tdm`,
-  `loki.toon`, `src/` and `tests/` files, no more and no fewer (`README.md`
-  there is not a tarball member), so a tarball rebuilt from an older tree, or
-  a tree edited after the tarball was cut, is refused;
+- fails unless every `packages/<name>/` holds `package.tdm` and `loki.toon`
+  and nothing else: this repository keeps the manifest and the lock, never the
+  implementation, so a source file, a tests directory, a README, a script or
+  any vendored file in a package folder is refused;
 - fails unless every `loki.toon` (in a tarball or under `packages/<name>/`)
   passes its own checks: each `require` row names a claimed package at an exact
   published version or `rolling` (not resolved against this index when the
@@ -99,10 +98,11 @@ in the `index.tdm` line it proposes. The catalog CI on receipt:
 - checks every `packages/<name>/` in this repository: `package.tdm` must
   declare a valid `name` equal to its directory, a valid `version` equal to the
   latest published version, a `source` equal to the name's claim, and no legacy
-  install keys; `loki.toon` must sit beside it with an `entry` that is a file in
-  that directory and target sources and roots that exist there; its `name`,
-  `entry` and (when the tarball declares one) `source` must agree with the
-  latest published tarball for that name.
+  install keys; `loki.toon` must sit beside it with an `entry` and target
+  sources and roots that stay inside the package; its `name`, `entry` and (when
+  the tarball declares one) `source` must agree with the latest published
+  tarball for that name. The code the manifest describes lives in the project
+  that owns the package and ships in that tarball, never in the folder.
 
 The seeded `ansi`, `semver` and `args` 0.1.0 tarballs and `crush` 0.1.0 predate
 `loki.toon` (and `ansi`/`semver` predate `source` and `version` in
