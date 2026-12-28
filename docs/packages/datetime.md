@@ -52,6 +52,12 @@ optional offset.
   milliseconds are optional, and a fraction is padded to milliseconds.
 - Malformed input throws an `Error` whose message starts with `datetime:`.
 
+## Example
+
+```
+tandem run packages/datetime/examples/hello.tdm
+```
+
 ## Tests
 
 ```
