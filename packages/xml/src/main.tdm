@@ -1,0 +1,152 @@
+// xml: parse and write XML documents.
+//
+// `parse` reads an XML document into a tree of `XmlNode` values: elements
+// carry a name, attributes and children; text, CDATA, comments and
+// processing instructions are nodes too. `stringify` writes a tree back out.
+// Namespaces are kept as written (`ns:tag` is a literal name), DOCTYPE
+// declarations are refused, and the XML declaration is consumed rather than
+// kept in the tree.
+
+export interface XmlNode {
+  kind: string;
+  name: string;
+  attrs: Record<string, string>;
+  children: XmlNode[];
+  text: string;
+}
+
+fn fail(message: string): void {
+  throw new Error("xml: " + message);
+}
+
+fn failAt(line: number, message: string): void {
+  throw new Error("xml: line " + line + ": " + message);
+}
+
+fn hasKey(obj: Record<string, any>, key: string): boolean {
+  return Object.keys(obj).indexOf(key) >= 0;
+}
+
+fn elementNode(name: string): XmlNode {
+  const attrs: Record<string, string> = {};
+  const children: XmlNode[] = [];
+  const node: XmlNode = { kind: "element", name: name, attrs: attrs, children: children, text: "" };
+  return node;
+}
+
+fn leafNode(kind: string, name: string, text: string): XmlNode {
+  const attrs: Record<string, string> = {};
+  const children: XmlNode[] = [];
+  const node: XmlNode = { kind: kind, name: name, attrs: attrs, children: children, text: text };
+  return node;
+}
+
+fn isNameStart(c: string): boolean {
+  const code = c.charCodeAt(0);
+  if (code >= 65 && code <= 90) return true;
+  if (code >= 97 && code <= 122) return true;
+  if (code === 95 || code === 58) return true;
+  if (code >= 128) return true;
+  return false;
+}
+
+fn isNameChar(c: string): boolean {
+  if (isNameStart(c)) return true;
+  const code = c.charCodeAt(0);
+  if (code >= 48 && code <= 57) return true;
+  if (code === 45 || code === 46) return true;
+  return false;
+}
+
+fn isSpace(c: string): boolean {
+  return c === " " || c === "\t" || c === "\n";
+}
+
+fn countNewlines(s: string): number {
+  return s.split("\n").length - 1;
+}
+
+fn hexDigit(c: string): number {
+  const code = c.charCodeAt(0);
+  if (code >= 48 && code <= 57) return code - 48;
+  if (code >= 65 && code <= 70) return code - 55;
+  if (code >= 97 && code <= 102) return code - 87;
+  return -1;
+}
+
+fn isXmlChar(cp: number): boolean {
+  if (cp === 9 || cp === 10 || cp === 13) return true;
+  if (cp >= 32 && cp <= 55295) return true;
+  if (cp >= 57344 && cp <= 65533) return true;
+  if (cp >= 65536 && cp <= 1114111) return true;
+  return false;
+}
+
+fn decodeEntities(raw: string, startLine: number): string {
+  if (raw.indexOf("&") < 0) return raw;
+  let out = "";
+  let line = startLine;
+  let i = 0;
+  const n = raw.length;
+  while (i < n) {
+    const c = raw[i];
+    if (c === "\n") {
+      line = line + 1;
+      out = out + c;
+      i = i + 1;
+      continue;
+    }
+    if (c !== "&") {
+      out = out + c;
+      i = i + 1;
+      continue;
+    }
+    const semi = raw.indexOf(";", i + 1);
+    if (semi < 0) failAt(line, "unterminated entity reference");
+    const body = raw.slice(i + 1, semi);
+    if (body.length === 0) failAt(line, "empty entity reference");
+    if (body[0] === "#") {
+      let cp = 0;
+      if (body.length > 1 && (body[1] === "x" || body[1] === "X")) {
+        const hex = body.slice(2);
+        if (hex.length === 0) failAt(line, "empty character reference '&" + body + ";'");
+        let h = 0;
+        while (h < hex.length) {
+          const d = hexDigit(hex[h]);
+          if (d < 0) failAt(line, "invalid character reference '&" + body + ";'");
+          cp = cp * 16 + d;
+          if (cp > 1114111) failAt(line, "character reference out of range '&" + body + ";'");
+          h = h + 1;
+        }
+      } else {
+        const dec = body.slice(1);
+        if (dec.length === 0) failAt(line, "empty character reference '&" + body + ";'");
+        let h = 0;
+        while (h < dec.length) {
+          const d = dec[h].charCodeAt(0) - 48;
+          if (d < 0 || d > 9) failAt(line, "invalid character reference '&" + body + ";'");
+          cp = cp * 10 + d;
+          if (cp > 1114111) failAt(line, "character reference out of range '&" + body + ";'");
+          h = h + 1;
+        }
+      }
+      if (!isXmlChar(cp)) failAt(line, "character reference '&" + body + ";' is not an XML character");
+      out = out + String.fromCodePoint(cp);
+      i = semi + 1;
+      continue;
+    }
+    if (body === "amp") out = out + "&";
+    else if (body === "lt") out = out + "<";
+    else if (body === "gt") out = out + ">";
+    else if (body === "quot") out = out + "\"";
+    else if (body === "apos") out = out + "'";
+    else failAt(line, "unknown entity '&" + body + ";'");
+    i = semi + 1;
+  }
+  return out;
+}
+
+fn normalizeAttrSpace(raw: string): string {
+  return raw.split("\t").join(" ").split("\n").join(" ");
+}
+
