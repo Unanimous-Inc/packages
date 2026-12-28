@@ -1174,5 +1174,16 @@ else
 fi
 unset GH_PUBLIC
 
+# 87. a tarball whose source differs from the package tree fails
+base_state
+printf 'export fn x(): number { return 3; }\n' > "$work/cat/packages/demo/src/lib.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'dist/demo-0.1.0.tar.gz differs from packages/demo at src/lib.tdm; rebuild the tarball from the tree'; then
+  ok "a tarball whose source differs from the package tree fails"
+else
+  bad "drifted tarball gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
