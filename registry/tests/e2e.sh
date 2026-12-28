@@ -5,8 +5,8 @@
 #
 #   TANDEM=<tandem compiler> sh tests/e2e.sh
 #
-# REGISTRY names a registry binary that was built already (the latch keeps the
-# one lock for the compile step); without it the script builds one with TANDEM.
+# REGISTRY names a registry binary that was built already, so the shared build
+# lock is held only around that compile; without it the script builds one.
 # LOKI names the loki binary for the install leg; when unset the script looks
 # for `loki` on PATH. Without one the publish cases still run and the install
 # leg says it was skipped.
