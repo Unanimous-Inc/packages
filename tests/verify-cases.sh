@@ -1208,5 +1208,16 @@ else
   bad "tarball with an extra file gave status $status" "$out"
 fi
 
+# 90. a README.md in the package tree is not a tarball member
+base_state
+printf '# demo\n' > "$work/cat/packages/demo/README.md"
+commit_head
+run octocat
+if [ "$status" -eq 0 ]; then
+  ok "a README.md in the package tree is not required in the tarball"
+else
+  bad "README.md in the tree gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
