@@ -1102,5 +1102,17 @@ else
 fi
 unset GH_PUBLIC
 
+# 87. a package folder holding a source file fails
+base_state
+mkdir -p "$work/cat/packages/demo/src"
+printf 'export fn x(): number { return 2; }\n' > "$work/cat/packages/demo/src/lib.tdm"
+commit_head
+run octocat
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'packages/demo holds src; a package folder holds only package.tdm and loki.toon'; then
+  ok "a package folder holding a source directory fails"
+else
+  bad "source in a package folder gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
