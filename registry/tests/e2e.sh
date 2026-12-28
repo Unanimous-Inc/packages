@@ -204,7 +204,71 @@ else
   bad "claim conflict gave $code" "$(cat "$work/resp.json")"
 fi
 
-# (the install leg with loki follows in the next commit)
+# ---- install what was published, and run it --------------------------------
+
+if [ -z "$LOKI" ] || [ ! -x "$LOKI" ]; then
+  printf 'skip install leg: no loki binary (set LOKI or put `loki` on PATH)\n'
+else
+  # loki is rolling: serve a build.txt that names this binary's build so the
+  # rolling check lets the commands below run.
+  mkdir -p "$work/rolling"
+  build_id=$("$LOKI" --version | sed -n 's/.*(build \([^)]*\)).*/\1/p')
+  printf '%s\n' "$build_id" > "$work/rolling/build.txt"
+  roll_port=$(free_port)
+  ( cd "$work/rolling" && exec python3 -c 'import os, sys; os.closerange(3, 1024); os.execvp(sys.executable, [sys.executable, "-m", "http.server", sys.argv[1], "--bind", "127.0.0.1"])' "$roll_port" >/dev/null 2>&1 ) &
+  roll_pid=$!
+  wait_for "http://127.0.0.1:$roll_port/build.txt" || bad "the rolling-release fixture did not start"
+  export LOKI_UPDATE_SITE="http://127.0.0.1:$roll_port"
+
+  mkdir -p "$work/app/src"
+  printf 'name = "app"\nloki = "loki.toon"\n' > "$work/app/package.tdm"
+  printf 'entry: src/main.tdm\ndeps: []\ncatalog: "http://127.0.0.1:%s/index.tdm"\nrequire[1]{name,version}:\n  demo,0.1.0\n' \
+    "$port" > "$work/app/loki.toon"
+  printf 'import { greet } from "demo";\nprintln(greet("published"));\n' > "$work/app/src/main.tdm"
+
+  export TANDEM="$TANDEM"
+  export LOKI_HOME="$work/loki-home"
+  out=$(cd "$work/app" && "$LOKI" install 2>&1)
+  status=$?
+  if [ "$status" -eq 0 ] && [ -f "$LOKI_HOME/store/$sha/package.tdm" ]; then
+    ok "loki installs the published package from the registry's index into the store"
+  else
+    bad "loki install gave status $status" "$out"
+  fi
+
+  out=$(cd "$work/app" && "$LOKI" run 2>&1)
+  status=$?
+  if [ "$status" -eq 0 ] && printf '%s' "$out" | grep -q 'hello published'; then
+    ok "the installed package builds and runs its exported function"
+  else
+    bad "loki run gave status $status" "$out"
+  fi
+
+  out=$(cd "$work/app" && "$LOKI" verify 2>&1)
+  status=$?
+  if [ "$status" -eq 0 ]; then
+    ok "loki verify accepts the tree that was installed"
+  else
+    bad "loki verify gave status $status" "$out"
+  fi
+
+  # The recorded sha256 is the trust anchor: bytes changed after publishing
+  # are refused at install.
+  printf 'tampered' >> "$work/catalog/dist/demo-0.1.0.tar.gz"
+  mkdir -p "$work/app2/src"
+  printf 'name = "app2"\nloki = "loki.toon"\n' > "$work/app2/package.tdm"
+  printf 'entry: src/main.tdm\ndeps: []\ncatalog: "http://127.0.0.1:%s/index.tdm"\n' "$port" > "$work/app2/loki.toon"
+  printf 'println("app2");\n' > "$work/app2/src/main.tdm"
+  out=$(cd "$work/app2" && "$LOKI" add demo@0.1.0 2>&1)
+  status=$?
+  if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'checksum mismatch'; then
+    ok "a tarball that stopped hashing to the recorded sha256 is refused at install"
+  else
+    bad "tampered tarball gave status $status" "$out"
+  fi
+  kill "$roll_pid" 2>/dev/null
+  roll_pid=""
+fi
 
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
