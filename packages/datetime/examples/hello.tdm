@@ -2,7 +2,7 @@
 //
 //   tandem run packages/datetime/examples/hello.tdm
 
-import { parseIso, addDays, fromParts, formatIso, dayOfWeek, isoWeek } from "../src/main.tdm";
+import { parseIso, addDays, fromParts, formatIso, dayOfWeek, isoWeek } from "datetime";
 
 const start = parseIso("2024-02-28T12:00:00Z");
 println(formatIso(addDays(start, 1)));

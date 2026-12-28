@@ -60,8 +60,11 @@ println(lines[0]);
 
 ## Example
 
+`examples/hello.tdm` imports the package by its bare name, so it runs through
+the package test matrix, or from a project that has `logging` installed:
+
 ```
-tandem run packages/logging/examples/hello.tdm
+sh scripts/test-matrix.sh
 ```
 
 ## Tests

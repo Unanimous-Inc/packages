@@ -2,7 +2,7 @@
 //
 //   tandem run packages/logging/examples/hello.tdm
 
-import { logger, child, field, textSink, LEVEL_INFO, debug, info, error } from "../src/main.tdm";
+import { logger, child, field, textSink, LEVEL_INFO, debug, info, error } from "logging";
 
 const lines: string[] = [];
 const app = logger(textSink(lines), LEVEL_INFO);

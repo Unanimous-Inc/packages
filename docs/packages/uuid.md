@@ -56,8 +56,11 @@ println(v5(NAMESPACE_DNS, "www.widgets.com"));
 
 ## Example
 
+`examples/hello.tdm` imports the package by its bare name, so it runs through
+the package test matrix, or from a project that has `uuid` installed:
+
 ```
-tandem run packages/uuid/examples/hello.tdm
+sh scripts/test-matrix.sh
 ```
 
 ## Tests

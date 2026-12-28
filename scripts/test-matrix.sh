@@ -20,7 +20,15 @@ for dir in packages/*/; do
   for kind in tests examples; do
     for file in "$dir$kind"/*.tdm; do
       [ -f "$file" ] || continue
-      if "$tandem" check "$file" >"$work/out" 2>&1 && "$tandem" run "$file" >"$work/out" 2>&1; then
+      run_file=$file
+      if [ "$kind" = "examples" ]; then
+        rm -rf "$work/stage"
+        mkdir -p "$work/stage"
+        cp -R "$dir" "$work/stage/$name"
+        run_file="$work/stage/$name-$(basename "$file")"
+        cp "$file" "$run_file"
+      fi
+      if "$tandem" check "$run_file" >"$work/out" 2>&1 && "$tandem" run "$run_file" >"$work/out" 2>&1; then
         passed=$((passed + 1))
         printf 'ok   %s %s/%s\n' "$name" "$kind" "$(basename "$file")"
       else
