@@ -1,0 +1,160 @@
+// Unit cases for logging: levels, structured fields, formatters, sinks and
+// the child logger. `tandem run tests/logging.tdm`.
+
+import {
+  LEVEL_DEBUG, LEVEL_INFO, LEVEL_WARN, LEVEL_ERROR,
+  field, levelName, levelOf, logger, loggerAt, setLevel, child,
+  textFormat, jsonFormat, textSink, jsonSink, nullSink, emit,
+  debug, info, warn, error, LogEntry, Sink,
+} from "../src/main.tdm";
+
+fn caught(body: () => void): string {
+  try {
+    body();
+  } catch (e) {
+    return String(e);
+  }
+  return "";
+}
+
+// --- levels ---------------------------------------------------------------
+
+assert(LEVEL_DEBUG === 0 && LEVEL_INFO === 1 && LEVEL_WARN === 2 && LEVEL_ERROR === 3);
+assert(levelName(LEVEL_DEBUG) === "debug");
+assert(levelName(LEVEL_INFO) === "info");
+assert(levelName(LEVEL_WARN) === "warn");
+assert(levelName(LEVEL_ERROR) === "error");
+assert(levelOf("debug") === LEVEL_DEBUG);
+assert(levelOf("INFO") === LEVEL_INFO);
+assert(levelOf("Warn") === LEVEL_WARN);
+assert(levelOf("error") === LEVEL_ERROR);
+
+assert(caught(() => { levelName(4); }).indexOf("unknown level 4") === 0);
+assert(caught(() => { levelName(-1); }).indexOf("unknown level -1") === 0);
+assert(caught(() => { levelName(1.5); }).indexOf("unknown level 1.5") === 0);
+assert(caught(() => { levelOf("trace"); }).indexOf("unknown level 'trace'") === 0);
+
+// --- fields ---------------------------------------------------------------
+
+const f = field("user", "ada");
+assert(f.key === "user" && f.value === "ada");
+assert(caught(() => { field("", "x"); }).indexOf("needs a key") > 0);
+assert(caught(() => { field("a b", "x"); }).indexOf("not allowed") > 0);
+assert(caught(() => { field("a=b", "x"); }).indexOf("not allowed") > 0);
+assert(caught(() => { field("a\"b", "x"); }).indexOf("not allowed") > 0);
+
+// --- a logger, a deterministic clock and a collecting sink -----------------
+
+const entries: LogEntry[] = [];
+const collect: Sink = { name: "collect", emit: (entry: LogEntry): void => { entries.push(entry); } };
+const at = (): number => 1700000000123;
+const log = loggerAt(collect, LEVEL_INFO, at);
+assert(logger(nullSink(), LEVEL_WARN).level === LEVEL_WARN);
+assert(loggerAt(collect, LEVEL_DEBUG, at).level === LEVEL_DEBUG);
+
+// debug is below the minimum level and is dropped; info passes
+assert(debug(log, "dropped", []) === false);
+assert(entries.length === 0);
+assert(info(log, "started", [field("service", "api")]) === true);
+assert(entries.length === 1);
+const first = entries[0];
+assert(first.level === LEVEL_INFO);
+assert(first.levelName === "info");
+assert(first.message === "started");
+assert(first.timeMs === 1700000000123);
+assert(first.fields.length === 1);
+assert(first.fields[0].key === "service" && first.fields[0].value === "api");
+assert(warn(log, "slow", []) === true);
+assert(error(log, "failed", []) === true);
+assert(entries.length === 3);
+assert(entries[1].level === LEVEL_WARN && entries[2].level === LEVEL_ERROR);
+
+// setLevel moves the threshold; the old minimum no longer applies
+setLevel(log, LEVEL_DEBUG);
+assert(debug(log, "now visible", []) === true);
+assert(entries.length === 4);
+assert(entries[3].levelName === "debug");
+setLevel(log, LEVEL_ERROR);
+assert(warn(log, "hidden again", []) === false);
+assert(error(log, "still visible", []) === true);
+assert(entries.length === 5);
+assert(caught(() => { setLevel(log, 7); }).indexOf("not 0..3") > 0);
+
+// a sink is pluggable: emit hands it exactly the entry that was built
+const seen: string[] = [];
+const custom: Sink = {
+  name: "custom",
+  emit: (entry: LogEntry): void => { seen.push(entry.levelName + " " + entry.message); },
+};
+const handed = loggerAt(custom, LEVEL_INFO, at);
+assert(emit(handed, LEVEL_ERROR, "boom", []) === true);
+assert(seen.length === 1 && seen[0] === "error boom");
+assert(emit(handed, LEVEL_INFO, "quiet", []) === true);
+assert(seen.length === 2);
+
+// the null sink accepts everything and keeps nothing
+const quiet = loggerAt(nullSink(), LEVEL_DEBUG, at);
+assert(info(quiet, "nothing to see", []) === true);
+assert(debug(quiet, "nothing to see either", []) === true);
+
+// --- context fields --------------------------------------------------------
+
+const base = loggerAt(collect, LEVEL_INFO, at);
+const request = child(base, [field("request", "r-1"), field("user", "ada")]);
+assert(base.fields.length === 0);
+assert(request.fields.length === 2);
+info(request, "handled", [field("status", "200"), field("user", "grace")]);
+const withContext = entries[entries.length - 1];
+assert(withContext.fields.length === 3);
+assert(withContext.fields[0].key === "request" && withContext.fields[0].value === "r-1");
+assert(withContext.fields[1].key === "user" && withContext.fields[1].value === "grace");
+assert(withContext.fields[2].key === "status" && withContext.fields[2].value === "200");
+
+// --- formatters ------------------------------------------------------------
+
+const sample: LogEntry = {
+  level: LEVEL_WARN,
+  levelName: "warn",
+  message: "retrying",
+  timeMs: 1700000000123,
+  fields: [field("attempt", "2"), field("reason", "connection reset"), field("empty", ""), field("note", "a\"b")],
+};
+assert(textFormat(sample) === "2023-11-14T22:13:20.123Z warn retrying attempt=2 reason=\"connection reset\" empty=\"\" note=\"a\\\"b\"");
+
+const simple: LogEntry = {
+  level: LEVEL_INFO,
+  levelName: "info",
+  message: "ready",
+  timeMs: 0,
+  fields: [field("port", "8080"), field("path", "a\\b")],
+};
+assert(textFormat(simple) === "1970-01-01T00:00:00.000Z info ready port=8080 path=a\\\\b");
+assert(jsonFormat(simple) ===
+  "{\"level\":\"info\",\"time\":\"1970-01-01T00:00:00.000Z\",\"message\":\"ready\",\"fields\":{\"port\":\"8080\",\"path\":\"a\\\\b\"}}");
+const escaped: LogEntry = {
+  level: LEVEL_ERROR,
+  levelName: "error",
+  message: "line one\nline two",
+  timeMs: 1000,
+  fields: [field("quote", "say \"hi\"")],
+};
+assert(jsonFormat(escaped) ===
+  "{\"level\":\"error\",\"time\":\"1970-01-01T00:00:01.000Z\",\"message\":\"line one\\nline two\",\"fields\":{\"quote\":\"say \\\"hi\\\"\"}}");
+
+// --- built-in sinks --------------------------------------------------------
+
+const textLines: string[] = [];
+const textLog = loggerAt(textSink(textLines), LEVEL_DEBUG, at);
+info(textLog, "hello", [field("name", "world")]);
+assert(textLines.length === 1);
+assert(textLines[0] === "2023-11-14T22:13:20.123Z info hello name=world");
+
+const jsonLines: string[] = [];
+const jsonLog = loggerAt(jsonSink(jsonLines), LEVEL_ERROR, at);
+info(jsonLog, "not emitted", []);
+error(jsonLog, "boom", [field("code", "5")]);
+assert(jsonLines.length === 1);
+assert(jsonLines[0] ===
+  "{\"level\":\"error\",\"time\":\"2023-11-14T22:13:20.123Z\",\"message\":\"boom\",\"fields\":{\"code\":\"5\"}}");
+
+println("logging: 85 assertions ok");
