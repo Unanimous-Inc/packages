@@ -5,6 +5,8 @@
 #
 #   TANDEM=<tandem compiler> sh tests/e2e.sh
 #
+# REGISTRY names a registry binary that was built already (the latch keeps the
+# one lock for the compile step); without it the script builds one with TANDEM.
 # LOKI names the loki binary for the install leg; when unset the script looks
 # for `loki` on PATH. Without one the publish cases still run and the install
 # leg says it was skipped.
@@ -84,7 +86,11 @@ mkpackage() {
 
 # ---- build and start --------------------------------------------------------
 
-"$TANDEM" build "$reg/src/main.tdm" -o "$work/registry" || { echo "registry did not build" >&2; exit 1; }
+REGISTRY=${REGISTRY:-}
+if [ -z "$REGISTRY" ]; then
+  "$TANDEM" build "$reg/src/main.tdm" -o "$work/registry" || { echo "registry did not build" >&2; exit 1; }
+  REGISTRY="$work/registry"
+fi
 
 gh_port=$(free_port)
 port=$(free_port)
@@ -94,7 +100,7 @@ printf '# claims\n' > "$work/catalog/claims.tdm"
 
 python3 "$here/fake-github.py" "$gh_port" > "$work/gh.log" 2>&1 &
 gh_pid=$!
-"$work/registry" serve --root "$work/catalog" --port "$port" \
+"$REGISTRY" serve --root "$work/catalog" --port "$port" \
   --github-api "http://127.0.0.1:$gh_port" --public-url "http://127.0.0.1:$port" \
   > "$work/registry.log" 2>&1 &
 reg_pid=$!
@@ -259,7 +265,8 @@ else
   printf 'name = "app2"\nloki = "loki.toon"\n' > "$work/app2/package.tdm"
   printf 'entry: src/main.tdm\ndeps: []\ncatalog: "http://127.0.0.1:%s/index.tdm"\n' "$port" > "$work/app2/loki.toon"
   printf 'println("app2");\n' > "$work/app2/src/main.tdm"
-  out=$(cd "$work/app2" && "$LOKI" add demo@0.1.0 2>&1)
+  # A fresh store, so loki has to fetch the tarball again and sees the change.
+  out=$(cd "$work/app2" && LOKI_HOME="$work/loki-home2" "$LOKI" add demo@0.1.0 2>&1)
   status=$?
   if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'checksum mismatch'; then
     ok "a tarball that stopped hashing to the recorded sha256 is refused at install"
