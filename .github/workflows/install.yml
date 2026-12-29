@@ -1,0 +1,33 @@
+name: install
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: fetch the latest loki and tandem
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/tools/loki" "$RUNNER_TEMP/tools/tandem"
+          gh release download latest -R Unanimous-Inc/loki -p loki-linux-x86_64.tar.gz -D "$RUNNER_TEMP/tools/loki"
+          tar -xzf "$RUNNER_TEMP/tools/loki/loki-linux-x86_64.tar.gz" -C "$RUNNER_TEMP/tools/loki"
+          tag=$(gh api repos/Unanimous-Inc/tandem/releases --jq '.[0].tag_name')
+          gh release download "$tag" -R Unanimous-Inc/tandem -p 'tandem-*-linux-x86_64.tar.gz' -D "$RUNNER_TEMP/tools/tandem"
+          tar -xzf "$RUNNER_TEMP/tools/tandem"/tandem-*-linux-x86_64.tar.gz -C "$RUNNER_TEMP/tools/tandem"
+          echo "$RUNNER_TEMP/tools/loki" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/tools/tandem/bin" >> "$GITHUB_PATH"
+
+      - name: install and build each published package
+        run: sh scripts/install-check.sh
