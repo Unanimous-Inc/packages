@@ -89,5 +89,13 @@ else
   bad "empty names gave status $status" "$out"
 fi
 
+out=$( cd "$here" && LOKI="$work/bin/missing-loki" sh scripts/install-check.sh crush 2>&1 )
+status=$?
+if [ "$status" -eq 2 ] && printf '%s' "$out" | grep -q 'no loki at'; then
+  ok "a missing loki binary is reported"
+else
+  bad "missing loki gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
