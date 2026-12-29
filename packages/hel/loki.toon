@@ -1,0 +1,8 @@
+entry: src/index.tdm
+deps: []
+catalog: https://raw.githubusercontent.com/Unanimous-Inc/packages/main/index.tdm
+targets[1]:
+  - name: hel
+    kind: binary
+    sources[1]: src/main.tdm
+    roots[1]: src
