@@ -115,8 +115,9 @@ hel's 0.1.0 tarball does too, cut from `Unanimous-Inc/hel` on `hel-runtime` at
 Two more are named for the catalog and have **no release artefact yet**, so
 `index.tdm` has no line for them and no sha256 is recorded:
 
-- **bell** — `Unanimous-Inc/bell` has a `package.tdm` (`entry = "src/main.tdm"`),
-  but no tag and no release tarball.
+- **bell** — `Unanimous-Inc/bell` has a `package.tdm` (`name = "bell"`,
+  `loki = "loki.toon"`) with `loki.toon` carrying `entry: src/main.tdm`, but no
+  tag and no release tarball.
 - **discord-tdm** — `Unanimous-Inc/discord-tdm` has no package manifest yet, and
   no tag or release tarball.
 
