@@ -1,0 +1,32 @@
+entry: src/crush.tdm
+bin[1]: build/dev/crush/crush/src-main.bin
+deps: []
+targets[6]:
+  - name: crush
+    kind: binary
+    sources[1]: src/main.tdm
+    roots[1]: src
+  - name: lib
+    kind: library
+    roots[1]: src
+  - name: tests
+    kind: test
+    sources[1]: tests/crush.tdm
+    roots[2]: src,tests
+  - name: bwt-tests
+    kind: test
+    sources[1]: tests/bwt.tdm
+    roots[2]: src,tests
+  - name: deflate-tests
+    kind: test
+    sources[1]: tests/deflate.tdm
+    roots[2]: src,tests
+  - name: cdc-tests
+    kind: test
+    sources[1]: tests/cdc.tdm
+    roots[2]: src,tests
+profiles[2]:
+  - name: dev
+    flags[1]: "-O0"
+  - name: release
+    flags[1]: "-O3"
