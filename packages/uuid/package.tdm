@@ -1,6 +1,6 @@
 # uuid: generate and inspect RFC 9562 UUIDs.
 name     = "uuid"
-version  = "0.1.0"
+version  = "0.2.0"
 compiler = "4.13.0"
 source   = "Unanimous-Inc/packages"
 loki     = "loki.toon"

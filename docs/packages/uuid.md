@@ -54,9 +54,25 @@ println(v5(NAMESPACE_DNS, "www.widgets.com"));
   made at different milliseconds order by time under `compare`.
 - Errors throw an `Error` whose message starts with `uuid:`.
 
+## Example
+
+```tandem
+// Generate and inspect RFC 9562 UUIDs.
+//
+//   tandem run packages/uuid/examples/hello.tdm
+
+import { v4, v7, v5, validate, version, NAMESPACE_DNS } from "uuid";
+
+const id = v4();
+println(id + " (version " + String(version(id)) + ", valid " + String(validate(id)) + ")");
+println(v7());
+println(v5(NAMESPACE_DNS, "www.widgets.com"));
+```
+
 ## Tests
 
-```
-tandem check tests/uuid.tdm
-tandem run tests/uuid.tdm
-```
+`tests/uuid.tdm` covers the API and the RFC 4122 v3/v5 vectors;
+`tests/vectors.tdm` is the RFC 9562 v4/v7 vector set (version and variant
+nibbles, lowercase canonical shape, and the 48-bit big-endian timestamp
+prefixes a v7 carries). `scripts/test-matrix.sh` runs both from the package
+tarball.
