@@ -21,8 +21,12 @@ jobs:
         run: |
           set -eu
           mkdir -p "$RUNNER_TEMP/tools/loki" "$RUNNER_TEMP/tools/tandem"
-          gh release download latest -R Unanimous-Inc/loki -p loki-linux-x86_64.tar.gz -D "$RUNNER_TEMP/tools/loki"
-          tar -xzf "$RUNNER_TEMP/tools/loki/loki-linux-x86_64.tar.gz" -C "$RUNNER_TEMP/tools/loki"
+          gh release download latest -R Unanimous-Inc/loki -p VERSION -p SHA256SUMS -D "$RUNNER_TEMP/tools/loki"
+          loki_version=$(tr -d '[:space:]' < "$RUNNER_TEMP/tools/loki/VERSION")
+          loki_archive="loki-$loki_version-linux-x86_64.tar.gz"
+          gh release download latest -R Unanimous-Inc/loki -p "$loki_archive" -D "$RUNNER_TEMP/tools/loki"
+          ( cd "$RUNNER_TEMP/tools/loki" && grep " \./$loki_archive\$" SHA256SUMS | sha256sum -c - )
+          tar -xzf "$RUNNER_TEMP/tools/loki/$loki_archive" -C "$RUNNER_TEMP/tools/loki"
           tag=$(gh api repos/Unanimous-Inc/tandem/releases --jq '.[0].tag_name')
           gh release download "$tag" -R Unanimous-Inc/tandem -p 'tandem-*-linux-x86_64.tar.gz' -D "$RUNNER_TEMP/tools/tandem"
           tar -xzf "$RUNNER_TEMP/tools/tandem"/tandem-*-linux-x86_64.tar.gz -C "$RUNNER_TEMP/tools/tandem"
