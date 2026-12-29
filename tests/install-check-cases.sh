@@ -1,0 +1,47 @@
+#!/bin/sh
+# Offline cases for scripts/install-check.sh: a stub `loki` that answers
+# install and build, so the harness is tested without a compiler.
+
+set -u
+here=$(cd "$(dirname "$0")/.." && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT INT TERM
+
+fails=0
+count=0
+ok() { count=$((count + 1)); printf 'ok   %s\n' "$1"; }
+bad() {
+  count=$((count + 1))
+  fails=$((fails + 1))
+  printf 'FAIL %s\n' "$1"
+  if [ -n "${2:-}" ]; then printf '     %s\n' "$2"; fi
+}
+
+mkdir -p "$work/bin"
+cat > "$work/bin/loki" <<'STUB'
+#!/bin/sh
+cmd=$1
+name=$(sed -n 's/^  \([a-z0-9_-]*\),.*/\1/p' loki.toon | head -1)
+case "$cmd" in
+  install)
+    if [ "${STUB_FAIL_INSTALL:-}" = "$name" ]; then echo "loki: install bounced" >&2; exit 1; fi
+    printf 'loki.lock\n' > loki.lock
+    mkdir -p ".loki/apps/$name"
+    echo "     Wrote loki.lock: 0 path dependency(ies), 1 locked package(s)"
+    ;;
+  build)
+    if [ "${STUB_FAIL_BUILD:-}" = "$name" ]; then echo "loki: build broke" >&2; exit 1; fi
+    echo "     Finished dev"
+    ;;
+  *) exit 1 ;;
+esac
+STUB
+chmod +x "$work/bin/loki"
+
+run() {
+  out=$( cd "$here" && LOKI="$work/bin/loki" sh scripts/install-check.sh "$@" 2>&1 )
+  status=$?
+}
+
+printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
+[ "$fails" -eq 0 ]
