@@ -95,6 +95,12 @@ tarball carries the same four entries, cut from `Unanimous-Inc/spoke` at
   with WATCH/MULTI, pub/sub, client-side caching, scripting), sentinel
   discovery and failover, cluster routing with MOVED and ASK redirects, and
   connection and pool stats; `import { connect } from "redis-tandem"`.
+- **spoke** — `grep` and the core unix utilities rewritten in tandem: one
+  binary that dispatches on the name it is invoked under, installed with
+  symlinks for `grep`, `wc`, `head`, `tail`, `cut`, `tr`, `uniq`, `sort`,
+  `find`, `xargs`, `tee`, `sed`, `od`, `awk`, `diff`, `tar`, `ls` and `cp`.
+  `grep` holds a differential test against the GNU tool, and the manifest names
+  `bin[1]: build/dev/spoke/spoke/src-main.bin` with `links[18]`.
 
 Three more are named for the catalog and have **no release artefact yet**, so
 `index.tdm` has no line for them and no sha256 is recorded:
