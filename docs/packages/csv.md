@@ -45,6 +45,22 @@ println(nextObject(objects)["age"]); // "" for a short row
   `columns`.
 - `stringifyObjectsWith(rows, columns, delimiter)` — the same with a
   one-character delimiter.
+- `reader(text)` — start a streaming row reader over comma-separated CSV text.
+- `readerWith(text, delimiter)` — the same with a one-character delimiter.
+- `nextRow(reader)` — return the next row as `string[]`, or `null` when the
+  input is exhausted.
+- `eachRow(text, visit)` — call `visit` with each row.
+- `eachRowWith(text, delimiter, visit)` — the same with a one-character
+  delimiter.
+- `objectReader(text)` — start a streaming reader that maps a header row onto
+  each record as an object.
+- `objectReaderWith(text, delimiter)` — the same with a one-character
+  delimiter.
+- `nextObject(reader)` — return the next row as a `Record<string, string>`,
+  or `null` when the input is exhausted.
+- `eachObject(text, visit)` — call `visit` with each header-mapped object.
+- `eachObjectWith(text, delimiter, visit)` — the same with a one-character
+  delimiter.
 
 ## Rules
 
