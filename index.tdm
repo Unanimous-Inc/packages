@@ -23,6 +23,7 @@ crush  0.2.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist
 toml   0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/toml-0.1.0.tar.gz  2fea53338008691a7d6bd03c22e261c09b6b5d7babc214f23f4a2f4441a50ec7
 datetime 0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/datetime-0.1.0.tar.gz  cd2ba649de8174c9a7820c7aa34f0c65e2a7f67c55841a7d644d98fb5da3e5a3
 csv    0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/csv-0.1.0.tar.gz  33c91edf2605fa3aee1037bc6f3f15f9f37a7332c16e8894cce050c5c155c35c
+csv    0.2.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/csv-0.2.0.tar.gz  510bc275c1d7acb27ae1f9fca18dca4df3497894547c15cffd1eac283d6814a2
 uuid   0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/uuid-0.1.0.tar.gz  04e39d0e9d5a4a5417d1f584078b37c9788134c67870cf07d4cce0f946653232
 yaml   0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/yaml-0.1.0.tar.gz  18962fa4fcccf0b6d36a1659ed537d1e1e39b302900cc323ded232569ba556cf
 redis-tandem 0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/redis-tandem-0.1.0.tar.gz  0088b59d548b6d00eefcf478fb2865eaeb9ef7e6daeb0913bd669ace11828204
