@@ -11,12 +11,12 @@ manifest, and checks the pull request author against the name's claim.
 name version url sha256
 ```
 
-Nineteen packages are published today. Eighteen live in `packages/`; crush and
-redis-tandem keep their code in their own repositories, `Unanimous-Inc/crush`
-and `Unanimous-Inc/redis-tandem`. crush's 0.1.0 tarball is
-a legacy cut of that repository's package tree (`package.tdm`, `src/`,
-`tests/`); its 0.2.0 tarball carries `package.tdm`, `loki.toon`, `src/` and
-`tests/`, cut from `Unanimous-Inc/crush` at `4b2b4f7f`. redis-tandem's 0.1.0
+Nineteen packages are published today. Eighteen live in `packages/`;
+redis-tandem keeps its code in its own repository,
+`Unanimous-Inc/redis-tandem`. crush's 0.1.0 tarball is a legacy cut of its
+repository's package tree (`package.tdm`, `src/`, `tests/`); its 0.2.0 tarball
+carries `package.tdm`, `loki.toon`, `src/` and `tests/`, cut from
+`Unanimous-Inc/crush` at `4b2b4f7f`. redis-tandem's 0.1.0
 tarball carries `package.tdm`, `loki.toon`, `src/` and `tests/`. spoke's 0.1.0
 tarball carries the same four entries, cut from `Unanimous-Inc/spoke` at
 `577eeeb`; hel's 0.1.0 tarball does too, cut from `Unanimous-Inc/hel` on
