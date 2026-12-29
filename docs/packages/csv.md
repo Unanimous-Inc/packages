@@ -26,9 +26,14 @@ while (row !== null) {
 
 const objects = objectReader("name,age\nada,36\ngrace\n");
 const ada = nextObject(objects);
-println(ada["name"]);             // ada
-println(ada["age"]);              // 36
-println(nextObject(objects)["age"]); // "" for a short row
+if (ada !== null) {
+  println(ada["name"]);           // ada
+  println(ada["age"]);            // 36
+}
+const grace = nextObject(objects);
+if (grace !== null) {
+  println(grace["age"]);          // "" for a short row
+}
 ```
 
 ## API
