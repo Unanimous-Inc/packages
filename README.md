@@ -258,8 +258,9 @@ published version, runs `loki install` and then `loki build`, and prints one
 `scripts/install-check-names.txt`; `LOKI` names the loki binary and `tandem`
 on the PATH is the compiler loki builds with.
 
-The `install` workflow downloads the latest loki release and the newest tandem
-Linux release and runs the check on every pull request and push to main. The
+The `install` workflow downloads the latest loki release (the archive named by
+its `VERSION`, checked against `SHA256SUMS`) and the newest tandem Linux
+release, and runs the check on every pull request and push to main. The
 offline cases for the script's own plumbing run with:
 
 ```
