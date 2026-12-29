@@ -71,5 +71,41 @@ if [ "$served" -ne 0 ]; then
   exit 2
 fi
 
-echo "serving the catalog on 127.0.0.1:$port"
-exit 0
+for name in "$@"; do
+  version=$(awk -v n="$name" '$1 == n { print $2 }' "$here/index.tdm" | sort -V | tail -1)
+  if [ -z "$version" ]; then
+    bad "$name: index.tdm publishes no version"
+    continue
+  fi
+  proj="$tmp/proj-$name"
+  mkdir -p "$proj/src"
+  printf 'name     = "probe-%s"\nversion  = "0.1.0"\nloki     = "loki.toon"\n' "$name" > "$proj/package.tdm"
+  {
+    printf 'entry: src/main.tdm\n'
+    printf 'catalog: http://127.0.0.1:%s/index.tdm\n' "$port"
+    printf 'deps: []\n'
+    printf 'require[1]{name,version}:\n'
+    printf '  %s,%s\n' "$name" "$version"
+  } > "$proj/loki.toon"
+  printf 'export fn main(): number { return 0; }\n' > "$proj/src/main.tdm"
+  if ! out=$(cd "$proj" && "$loki" install 2>&1); then
+    bad "$name $version: loki install failed" 
+    printf '%s\n' "$out" | tail -3 | sed 's/^/     /'
+    continue
+  fi
+  if ! printf '%s' "$out" | grep -q "Wrote loki.lock"; then
+    bad "$name $version: loki install wrote no lock"
+    printf '%s\n' "$out" | tail -3 | sed 's/^/     /'
+    continue
+  fi
+  if ! out=$(cd "$proj" && "$loki" build 2>&1); then
+    bad "$name $version: loki build failed"
+    printf '%s\n' "$out" | tail -3 | sed 's/^/     /'
+    continue
+  fi
+  apps=$(ls "$proj/.loki/apps" 2>/dev/null | tr '\n' ' ')
+  ok "$name $version installs and builds${apps:+ (apps: $apps)}"
+done
+
+printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
+[ "$fails" -eq 0 ]
