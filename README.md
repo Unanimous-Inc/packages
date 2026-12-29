@@ -38,9 +38,11 @@ tarball carries `package.tdm`, `loki.toon`, `src/` and `tests/`:
   `addMonths`, `addYears`, `diffDays`, `compare`, `dayOfWeek`, `isoWeek` and
   more; `import { parseIso, addDays, formatIso } from "datetime"`.
 - **csv** — parse and write RFC 4180 CSV text: quoted fields with doubled
-  quotes, CRLF/LF/CR line endings, custom delimiters, header-row objects and
-  CRLF output; `import { parse, parseWith, parseObjects, stringify,
-  stringifyWith, stringifyObjects } from "csv"`.
+  quotes, CRLF/LF/CR line endings, custom delimiters, header-row objects,
+  CRLF output and streaming row and object iteration with `reader`, `nextRow`,
+  `eachRow`, `objectReader`, `nextObject` and `eachObject`; `import { parse,
+  parseWith, parseObjects, stringify, stringifyWith, stringifyObjects } from
+  "csv"`.
 - **uuid** — generate and inspect RFC 9562 UUIDs: `v4`, `v7`, `v7At`, `v3`,
   `v5`, `validate`, `version`, `variant`, `parse`, `stringify`, `compare`, the
   `NIL` and `MAX` constants and the four `NAMESPACE_*` UUIDs; `import { v4,
@@ -128,8 +130,8 @@ A package is two files in its folder — here and in its own source project:
 
 In a package's source project the same two files sit beside `src/` and `tests/`,
 typechecked with `tandem check tests/<name>.tdm`; `loki` reads both files. The
-0.2.0 releases of ansi, semver, args, crush and uuid, semver 0.3.0, and the
-0.1.0 releases of toml, datetime, csv, yaml, diff, ip, markdown, tar, ini,
+0.2.0 releases of ansi, semver, args, crush, uuid and csv, semver 0.3.0, and
+the 0.1.0 releases of toml, datetime, yaml, diff, ip, markdown, tar, ini,
 logging, xml and redis-tandem carry `loki.toon`; the 0.1.0 tarballs of ansi,
 semver and args predate the split and remain in the index for older loki.
 
