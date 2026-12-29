@@ -16,11 +16,12 @@ redis-tandem keep their code in their own repositories, `Unanimous-Inc/crush`
 and `Unanimous-Inc/redis-tandem`, and redis-tandem has no folder here. crush's
 0.1.0 tarball is a legacy cut of that repository's package tree (`package.tdm`,
 `src/`, `tests/`); its 0.2.0 tarball carries `package.tdm`, `loki.toon`, `src/`
-and `tests/`, cut from `Unanimous-Inc/crush` at `4b2b4f7f`. redis-tandem's 0.1.0
-tarball carries `package.tdm`, `loki.toon`, `src/` and `tests/`. spoke's 0.1.0
-tarball carries the same four entries, cut from `Unanimous-Inc/spoke` at
-`577eeeb`; hel's 0.1.0 tarball does too, cut from `Unanimous-Inc/hel` on
-`hel-runtime` at `6d0197f`, the merge of hel#25:
+and `tests/`, cut from `Unanimous-Inc/crush` at `4b2b4f7f`, and its 0.3.0
+tarball the same four entries, cut at `52b96b2`. redis-tandem's 0.1.0 tarball
+carries `package.tdm`, `loki.toon`, `src/` and `tests/`. spoke's 0.1.0 tarball
+carries the same four entries, cut from `Unanimous-Inc/spoke` at `577eeeb`;
+hel's 0.1.0 tarball does too, cut from `Unanimous-Inc/hel` on `hel-runtime` at
+`6d0197f`, the merge of hel#25:
 
 - **ansi** — SGR styling for a terminal: bold, dim, italic, underline, the usual
   eight colours, 256-colour foreground and background, and `strip` to take
