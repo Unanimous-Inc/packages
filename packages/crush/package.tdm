@@ -1,0 +1,7 @@
+# crush -- a lossless compressor in tandem, as a loki package.
+# The install and build information is in loki.toon beside this file.
+name     = "crush"
+version  = "0.3.0"
+compiler = "4.13.0"
+source   = "Unanimous-Inc/crush"
+loki     = "loki.toon"
