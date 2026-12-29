@@ -10,6 +10,27 @@ println(rows[1][1]);              // likes, commas
 println(stringify([["a", "b"], ["c", "d"]]));
 ```
 
+Read a large document one record at a time with a reader; `nextRow` returns
+`null` when the input is exhausted and `nextObject` maps the header row onto
+each record.
+
+```tandem
+import { reader, nextRow, objectReader, nextObject } from "csv";
+
+const stream = reader("name,note\nada,\"likes, commas\"\n");
+let row = nextRow(stream);
+while (row !== null) {
+  println(row.join("|"));
+  row = nextRow(stream);
+}
+
+const objects = objectReader("name,age\nada,36\ngrace\n");
+const ada = nextObject(objects);
+println(ada["name"]);             // ada
+println(ada["age"]);              // 36
+println(nextObject(objects)["age"]); // "" for a short row
+```
+
 ## API
 
 - `parse(text)` — parse comma-separated CSV text into rows of strings.
