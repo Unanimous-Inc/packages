@@ -144,8 +144,8 @@ A package is two files in its folder — here and in its own source project:
 
 In a package's source project the same two files sit beside `src/` and `tests/`,
 typechecked with `tandem check tests/<name>.tdm`; `loki` reads both files. The
-0.2.0 releases of ansi, semver, args, crush and uuid, semver 0.3.0, and the
-0.1.0 releases of toml, datetime, csv, yaml, diff, ip, markdown, tar, ini,
+0.2.0 releases of ansi, semver, args, crush and uuid, semver 0.3.0, crush 0.3.0,
+and the 0.1.0 releases of toml, datetime, csv, yaml, diff, ip, markdown, tar,
 logging, xml, spoke, hel and redis-tandem carry `loki.toon`; the 0.1.0 tarballs
 of ansi, semver and args predate the split and remain in the index for older
 loki.
