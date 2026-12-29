@@ -79,5 +79,15 @@ else
   bad "no-argument run gave status $status" "$out"
 fi
 
+mkdir -p "$work/lonely/scripts"
+cp "$here/scripts/install-check.sh" "$work/lonely/scripts/install-check.sh"
+out=$( cd "$work/lonely" && LOKI="$work/bin/loki" sh scripts/install-check.sh 2>&1 )
+status=$?
+if [ "$status" -eq 2 ] && printf '%s' "$out" | grep -q 'usage:'; then
+  ok "no names and no names file prints the usage and exits 2"
+else
+  bad "empty names gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
