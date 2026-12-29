@@ -102,8 +102,15 @@ tarball carries the same four entries, cut from `Unanimous-Inc/spoke` at
   `find`, `xargs`, `tee`, `sed`, `od`, `awk`, `diff`, `tar`, `ls` and `cp`.
   `grep` holds a differential test against the GNU tool, and the manifest names
   `bin[1]: build/dev/spoke/spoke/src-main.bin` with `links[18]`.
+- **hel** — a confined sandbox for JavaScript: lexer, parser, compiler, VM, heap
+  and built-ins in tandem source, with no host files, network, process or clock
+  unless the embedder registers a host function; a run can be suspended at a
+  host call, saved as bytes and resumed elsewhere; `import { make, execute,
+  host } from "hel"`. The manifest declares only a `binary` target for the CLI
+  and no `bin` entry, so an install gives the module and not a `hel` command
+  (`loki build` in the hel checkout writes the CLI).
 
-Three more are named for the catalog and have **no release artefact yet**, so
+Two more are named for the catalog and have **no release artefact yet**, so
 `index.tdm` has no line for them and no sha256 is recorded:
 
 - **bell** — `Unanimous-Inc/bell` has a `package.tdm` (`entry = "src/main.tdm"`),
