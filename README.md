@@ -11,7 +11,7 @@ manifest, and checks the pull request author against the name's claim.
 name version url sha256
 ```
 
-Seventeen packages are published today. The first fifteen live in `packages/`;
+Eighteen packages are published today. The first sixteen live in `packages/`;
 crush and redis-tandem are published from their own repositories,
 `Unanimous-Inc/crush` and `Unanimous-Inc/redis-tandem`. crush's 0.1.0 tarball is
 a legacy cut of that repository's package tree (`package.tdm`, `src/`,
