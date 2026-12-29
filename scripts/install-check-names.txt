@@ -1,3 +1,5 @@
 # Packages scripts/install-check.sh checks when it is run with no names:
 # one package name per line. Add a name here when its entry lands.
 crush
+hel
+spoke
