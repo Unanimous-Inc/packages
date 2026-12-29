@@ -89,8 +89,7 @@ tarball carries the same four entries, cut from `Unanimous-Inc/spoke` at
   times, deflate recompression for gzip and zip, and a command line (`a`, `x`,
   `l`, `t`, `z`); a project can `import { compress, compressFiles,
   compressTree, extract, list, dirs, links, verify, blocks, kindName } from
-  "crush"`. The 0.3.0 manifest declares `bin[1]:
-  build/dev/crush/crush/src-main.bin`, so an install links the `crush` command.
+  "crush"`.
 - **redis-tandem** — a Redis client speaking RESP over a socket: the RESP
   codec, a connection and a pool, the command surface (strings, keys, hashes,
   lists, sets, sorted sets, streams and consumer groups, SCAN, transactions
