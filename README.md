@@ -38,9 +38,11 @@ tarball carries `package.tdm`, `loki.toon`, `src/` and `tests/`:
   `addMonths`, `addYears`, `diffDays`, `compare`, `dayOfWeek`, `isoWeek` and
   more; `import { parseIso, addDays, formatIso } from "datetime"`.
 - **csv** — parse and write RFC 4180 CSV text: quoted fields with doubled
-  quotes, CRLF/LF/CR line endings, custom delimiters, header-row objects and
-  CRLF output; `import { parse, parseWith, parseObjects, stringify,
-  stringifyWith, stringifyObjects } from "csv"`.
+  quotes, CRLF/LF/CR line endings, custom delimiters, header-row objects,
+  CRLF output and streaming row and object iteration with `reader`, `nextRow`,
+  `eachRow`, `objectReader`, `nextObject` and `eachObject`; `import { parse,
+  parseWith, parseObjects, stringify, stringifyWith, stringifyObjects } from
+  "csv"`.
 - **uuid** — generate and inspect RFC 9562 UUIDs: `v4`, `v7`, `v7At`, `v3`,
   `v5`, `validate`, `version`, `variant`, `parse`, `stringify`, `compare`, the
   `NIL` and `MAX` constants and the four `NAMESPACE_*` UUIDs; `import { v4,
