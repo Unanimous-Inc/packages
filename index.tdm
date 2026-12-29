@@ -39,8 +39,8 @@ xml    0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist
 # carries <name>-<version>.tar.gz; do not guess a hash before then.
 #
 #   bell         Unanimous-Inc/bell: package.tdm (entry src/main.tdm), no tag or release
-#   hel          Unanimous-Inc/hel: package.tdm (entry src/index.tdm), no tag or release
 #   discord-tdm  Unanimous-Inc/discord-tdm: no package manifest yet, no tag or release
 uuid    0.2.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/uuid-0.2.0.tar.gz  776f372123b7e505f1a0e022bf74d8181dca98d3768155c08725d3d386078419
 logging 0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/logging-0.1.0.tar.gz  a7ff0fe25396494791c254f0ece49840804ace527043a55b992702bb8c4b8308
 spoke   0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/spoke-0.1.0.tar.gz  a220bc5fe973b5277d9dc1570d443860eb7fc1fcddc52fc815e9e61f201d1e3e
+hel    0.1.0  https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/hel-0.1.0.tar.gz  3bb3ebdcc3ad56ad610801b32bfe3105b374b9f9a25c6a2846bd70975626bb27
