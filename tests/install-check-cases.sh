@@ -64,5 +64,12 @@ else
   bad "failing install gave status $status" "$out"
 fi
 
+STUB_FAIL_BUILD=crush run crush
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'FAIL crush 0.2.0: loki build failed'; then
+  ok "a failing loki build is reported"
+else
+  bad "failing build gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
