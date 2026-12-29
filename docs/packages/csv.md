@@ -74,6 +74,14 @@ println(nextObject(objects)["age"]); // "" for a short row
   holds the delimiter, a quote or a line break.
 - `parseObjects` fills missing columns with `""` and throws on a row with more
   fields than the header, a duplicate column or an empty header.
+- A reader parses lazily: `nextRow` and `nextObject` decode one record per call,
+  return `null` at the end and keep returning `null` after that. A malformed
+  record throws on the call that reaches it, naming the line; `objectReader`
+  validates the header as soon as it is created.
+- `nextObject` numbers its rows from 2 (the header is row 1) when it reports a
+  row with too many fields, and matches `parseObjects` on short rows.
+- `eachRow`, `eachRowWith`, `eachObject` and `eachObjectWith` stop at the end
+  of the input and do not call `visit` for an empty document.
 - Malformed input throws an `Error` whose message starts with `csv:`; parse
   errors name the line.
 
