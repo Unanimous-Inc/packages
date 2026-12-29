@@ -43,5 +43,12 @@ run() {
   status=$?
 }
 
+run crush
+if [ "$status" -eq 0 ] && printf '%s' "$out" | grep -q 'ok   crush 0.2.0 installs and builds'; then
+  ok "a published package with a working loki installs and builds"
+else
+  bad "published package gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
