@@ -1,0 +1,7 @@
+# The spoke package manifest: metadata the compiler reads.
+# The install and build information is in loki.toon beside this file.
+name     = "spoke"
+version  = "0.1.0"
+source   = "Unanimous-Inc/spoke"
+compiler = "4.12.0"
+loki     = "loki.toon"
