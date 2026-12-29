@@ -1,0 +1,7 @@
+# hel -- a confined, resumable JavaScript runtime, as a loki package.
+# The install and build information is in loki.toon beside this file.
+name     = "hel"
+version  = "0.1.0"
+source   = "Unanimous-Inc/hel"
+compiler = "4.12.0"
+loki     = "loki.toon"
