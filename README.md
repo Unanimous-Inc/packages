@@ -231,3 +231,22 @@ the package repositories listed in `scripts/package-repos.txt`:
 The `bare imports` workflow runs the check on every pull request and push to
 main, fetching the repositories in `scripts/package-repos.txt` and running the
 offline fixtures in `tests/import-cases.sh`.
+
+## Install check
+
+`scripts/install-check.sh` proves that published packages are actually
+installable: it serves this catalog's `index.tdm`, `claims.tdm` and `dist/`
+over http on 127.0.0.1 with the tarball URLs pointed at the local server,
+builds a throwaway project that requires each named package at its latest
+published version, runs `loki install` and then `loki build`, and prints one
+`ok` or `FAIL` per name. With no arguments it checks the names in
+`scripts/install-check-names.txt`; `LOKI` names the loki binary and `tandem`
+on the PATH is the compiler loki builds with.
+
+The `install` workflow downloads the latest loki release and the newest tandem
+Linux release and runs the check on every pull request and push to main. The
+offline cases for the script's own plumbing run with:
+
+```
+sh tests/install-check-cases.sh
+```
