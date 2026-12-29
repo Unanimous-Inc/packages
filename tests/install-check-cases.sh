@@ -50,5 +50,12 @@ else
   bad "published package gave status $status" "$out"
 fi
 
+run ghost
+if [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'FAIL ghost: index.tdm publishes no version'; then
+  ok "an unpublished name fails"
+else
+  bad "unpublished name gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
