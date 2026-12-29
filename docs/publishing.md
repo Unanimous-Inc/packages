@@ -133,6 +133,13 @@ CI runs `scripts/verify.sh`, `tests/verify-cases.sh`,
 `scripts/catalog-page.sh --check` and `tests/catalog-page-cases.sh` on every
 pull request and on every push to `main`.
 
+A published entry is also installed for real: `scripts/install-check.sh`
+serves this catalog locally, requires each package in
+`scripts/install-check-names.txt` from a throwaway project, and runs
+`loki install` and `loki build`. The `install` workflow runs it with the latest
+loki and tandem releases, so an entry that resolves but does not install reds
+the pull request.
+
 ## What makes publishing easy
 
 One command, run in the package's repository:
