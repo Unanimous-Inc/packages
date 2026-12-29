@@ -71,5 +71,13 @@ else
   bad "failing build gave status $status" "$out"
 fi
 
+out=$( cd "$here" && LOKI="$work/bin/loki" sh scripts/install-check.sh 2>&1 )
+status=$?
+if [ "$status" -eq 0 ] && printf '%s' "$out" | grep -q 'ok   crush 0.2.0 installs and builds'; then
+  ok "no names checks every name in scripts/install-check-names.txt"
+else
+  bad "no-argument run gave status $status" "$out"
+fi
+
 printf '\n%d case(s), %d failure(s)\n' "$count" "$fails"
 [ "$fails" -eq 0 ]
