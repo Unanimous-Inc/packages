@@ -83,7 +83,7 @@ Owner: `Unanimous-Inc/packages`
 
 | Version | Tarball | sha256 |
 | --- | --- | --- |
-| 0.2.0 | [csv-0.2.0.tar.gz](https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/csv-0.2.0.tar.gz) | `510bc275c1d7acb27ae1f9fca18dca4df3497894547c15cffd1eac283d6814a2` |
+| 0.2.0 | [csv-0.2.0.tar.gz](https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/csv-0.2.0.tar.gz) | `520542a1118af0fa9ebbded3a75447d45bac16dfc8d913a5f1dbed20344656cd` |
 | 0.1.0 | [csv-0.1.0.tar.gz](https://raw.githubusercontent.com/Unanimous-Inc/packages/main/dist/csv-0.1.0.tar.gz) | `33c91edf2605fa3aee1037bc6f3f15f9f37a7332c16e8894cce050c5c155c35c` |
 
 ## uuid
